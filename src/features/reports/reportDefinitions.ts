@@ -277,6 +277,24 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
     ],
   },
   {
+    key: 'parking', label: 'Parkir', permission: 'report.financial', scope: 'period',
+    about: 'Kendaraan yang keluar pada periode ini (lama parkir, member, biaya) dan pembayaran langganan parkir bulanan.',
+    filter: { label: 'Jenis', field: 'kind', options: { TICKET: 'Tiket harian', SUBSCRIPTION: 'Langganan' } },
+    columns: [
+      { label: 'Waktu', as: 'stamp', value: (row) => row.createdAt }, { label: 'Jenis', value: (row) => (row.kind === 'TICKET' ? 'Tiket harian' : 'Langganan') },
+      { label: 'Nomor', value: (row) => row.code }, { label: 'Plat', value: (row) => row.vehiclePlate },
+      { label: 'Kendaraan', value: (row) => (row.type === 'CAR' ? 'Mobil' : row.type === 'MOTORCYCLE' ? 'Motor' : row.type) },
+      { label: 'Lama (menit)', as: 'number', value: (row) => row.minutes }, { label: 'Keterangan', value: (row) => row.description },
+      { label: 'Metode', value: (row) => name(PAYMENT_METHODS, row.method) }, { label: 'Kwitansi', value: (row) => row.receiptNumber },
+      { label: 'Jumlah', as: 'money', value: (row) => row.amount },
+    ],
+    totals: [
+      { label: 'Pendapatan tiket', as: 'money', value: (rows) => rows.filter((row) => row.kind === 'TICKET').reduce((sum, row) => sum + (row.amount ?? 0), 0) },
+      { label: 'Pendapatan langganan', as: 'money', value: (rows) => rows.filter((row) => row.kind === 'SUBSCRIPTION').reduce((sum, row) => sum + (row.amount ?? 0), 0) },
+      { label: 'Kendaraan keluar', as: 'number', value: (rows) => rows.filter((row) => row.kind === 'TICKET').length },
+    ],
+  },
+  {
     key: 'cashflow', label: 'Arus kas', permission: 'report.financial', scope: 'period',
     about: 'Semua uang masuk (pembayaran sewa yang sah, iuran gedung) dan keluar (pengeluaran, pengembalian deposit) pada periode. Transaksi yang dibatalkan tidak dihitung.',
     filter: { label: 'Arah', field: 'flow', options: CASH_FLOW },
@@ -362,6 +380,7 @@ export const REPORT_PAGES: Record<string, { title: string; subtitle: string; key
   maintenance: { title: 'Laporan maintenance', subtitle: 'Tiket perbaikan, status, dan biayanya.', keys: ['maintenance'] },
   'keuangan-gedung': { title: 'Arus kas & keuangan gedung', subtitle: 'Uang masuk dan keluar, pengeluaran, tagihan iuran ke pemilik, dan tunggakannya.', keys: ['cashflow', 'expenses', 'building-invoices', 'building-arrears'] },
   fasilitas: { title: 'Laporan fasilitas', subtitle: 'Pemakaian fasilitas, biaya, dan pembatalan reservasi.', keys: ['facilities'] },
+  parkir: { title: 'Laporan parkir', subtitle: 'Pendapatan tiket parkir harian dan langganan bulanan.', keys: ['parking'] },
   keamanan: { title: 'Laporan keamanan', subtitle: 'Kejadian keamanan dan kepatuhan ronde patroli.', keys: ['incidents', 'patrols'] },
   komplain: { title: 'Laporan komplain & helpdesk', subtitle: 'Jumlah komplain, ketepatan SLA, eskalasi, dan kepuasan pelapor.', keys: ['complaints'] },
 };

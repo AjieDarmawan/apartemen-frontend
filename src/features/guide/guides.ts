@@ -452,6 +452,25 @@ export const GUIDES: Record<string, Guide> = {
     ],
     next: ['/patroli', '/kejadian'],
   },
+  '/parkir': {
+    title: 'Parkir',
+    purpose: 'Mencatat kendaraan masuk-keluar dengan tiket ber-QR, menagih biaya parkir otomatis, dan mengelola kendaraan serta langganan bulanan penghuni.',
+    steps: [
+      { text: 'Kendaraan masuk: di tab [Gerbang parkir] pilih [Mobil] atau [Motor], ketik plat, lalu klik [Catat masuk & cetak tiket]. Tiket ber-QR tercetak di printer thermal.', need: ['parking.operate'] },
+      { text: 'Kendaraan penghuni yang langganannya masih berlaku otomatis tercatat sebagai member: gratis dan tidak perlu tiket.', need: ['parking.operate'] },
+      { text: 'Kendaraan keluar: pindai QR tiket atau ketik kode/plat, cek lama parkir dan biayanya, pilih metode bayar, lalu klik [Terima … & catat keluar]. Struk tercetak otomatis.', need: ['parking.operate'] },
+      { text: 'Tiket hilang: cari dengan plat, centang [Tiket hilang]; denda ditambahkan ke biaya.', need: ['parking.operate'] },
+      { text: 'Daftarkan kendaraan penghuni beserta nomor stikernya di tab [Kendaraan penghuni], lalu klik [Langganan] untuk mengaktifkan langganan bulanan.', need: ['parking.manage'] },
+      { text: 'Perpanjang atau akhiri langganan di tab [Langganan bulanan]. Saring [Jatuh tempo ≤ 7 hari] untuk menagih yang hampir habis.', need: ['parking.manage'] },
+      { text: 'Atur area, kapasitas, dan tarif di tab [Area & tarif].', need: ['parking.manage'] },
+    ],
+    tips: [
+      { text: 'Tarif: jam pertama + tiap jam berikutnya (dibulatkan ke atas), maksimal per 24 jam; parkir di bawah masa bebas gratis.' },
+      { text: 'Plat ditulis apa saja ("b1234xyz", "B-1234-XYZ") tetap dianggap plat yang sama "B 1234 XYZ".' },
+      { text: 'Masuk dan keluar parkir otomatis tercatat di log Pos jaga. Uang parkir masuk ke arus kas dan kas serah terima shift petugas.' },
+    ],
+    next: ['/pos-jaga', '/serah-terima', '/laporan/parkir'],
+  },
   '/barang-temuan': {
     title: 'Barang temuan & kehilangan',
     purpose: 'Mencatat barang yang ditemukan di gedung dan laporan kehilangan dari penghuni atau tamu, sampai barang kembali ke pemiliknya.',
