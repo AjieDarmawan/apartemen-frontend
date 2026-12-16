@@ -2,7 +2,8 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowRight, Building2, Monitor, Moon, Sun } from 'lucide-react';
+import { ArrowRight, Monitor, Moon, Sun } from 'lucide-react';
+import { BrandMark, BrandWordmark } from '@/components/Brand';
 import { useAuth } from '../../lib/auth';
 import { useTheme } from '../../lib/theme';
 import { ApiError } from '../../lib/api';
@@ -49,7 +50,7 @@ export function LoginPage() {
   return (
     <div className="login">
       <section className="lhero">
-        <div className="brand" style={{ padding: 0 }}><i><Building2 size={20} /></i>PropertyOS</div>
+        <div className="brand" style={{ padding: 0 }}><span className="mark-tile"><BrandMark size={48} /></span><BrandWordmark size={28} onDark /></div>
         <h1>Satu meja depan untuk seluruh apartemen Anda.</h1>
         <p>Booking, check-in, check-out, pembayaran dan deposit dalam satu layar — dibangun untuk receptionist, dikelola TIP untuk banyak pengelola apartemen.</p>
       </section>

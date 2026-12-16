@@ -11,7 +11,11 @@ import type { Unit } from '@/features/bookings/types';
 type Visitor = { id: string; name: string; unitNumber?: string; purpose: string; arrivedAt: string; departedAt?: string };
 type Ticket = { id: string; unitNumber?: string; description: string; priority: string; status: string; cost: number };
 type Notification = { id: string; message: string; readAt?: string; createdAt: string };
-type Settings = { contractRequired: boolean; holdMinutes: number; maxDiscountPct: number; lateHourlyRate: number; maintenanceLookaheadDays: number; allowAdminSelfVerification: boolean };
+type DownPaymentType = 'NONE' | 'PERCENT_TOTAL' | 'PERCENT_RENT' | 'FIXED';
+type Settings = {
+  contractRequired: boolean; holdMinutes: number; maxDiscountPct: number; lateHourlyRate: number; maintenanceLookaheadDays: number; allowAdminSelfVerification: boolean;
+  downPaymentType: DownPaymentType; downPaymentValue: number; checkinPaymentRule: 'FULL' | 'DOWN_PAYMENT'; cancelPaidPolicy: 'BLOCK' | 'FORFEIT' | 'REFUND' | 'CHOOSE';
+};
 
 const transitions: Record<string, [string, string][]> = {
   OPEN: [['ASSIGNED', 'Ambil tiket']], ASSIGNED: [['IN_PROGRESS', 'Mulai']],
@@ -107,7 +111,12 @@ export function SettingsPage() {
     holdMinutes: NumberField(form, 'holdMinutes'), maxDiscountPct: NumberField(form, 'maxDiscountPct'),
     lateHourlyRate: NumberField(form, 'lateHourlyRate'), maintenanceLookaheadDays: NumberField(form, 'maintenanceLookaheadDays'),
     allowAdminSelfVerification: form.has('allowAdminSelfVerification'),
+    downPaymentType: Text(form, 'downPaymentType'), downPaymentValue: Text(form, 'downPaymentType') === 'NONE' ? 0 : NumberField(form, 'downPaymentValue'),
+    checkinPaymentRule: Text(form, 'checkinPaymentRule'), cancelPaidPolicy: Text(form, 'cancelPaidPolicy'),
   }));
+  const [dpType, setDpType] = useState<DownPaymentType>();
+  const type = dpType ?? data?.downPaymentType ?? 'NONE';
+  const percent = type === 'PERCENT_TOTAL' || type === 'PERCENT_RENT';
   return <><PageHeader title="Pengaturan" subtitle="Atur aturan operasional untuk perusahaan Anda." />
     <Card title="Booking dan pembayaran"><QueryState pending={isPending} error={error}>
       {data && <Form onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error} action="Simpan pengaturan">
@@ -117,6 +126,28 @@ export function SettingsPage() {
         <label>Jendela maintenance (hari)<input name="maintenanceLookaheadDays" type="number" min={0} max={365} defaultValue={data.maintenanceLookaheadDays} required /></label>
         <label className="md:col-span-2 flex items-center"><input name="contractRequired" type="checkbox" defaultChecked={data.contractRequired} />Wajibkan kontrak ditandatangani sebelum check-in</label>
         <label className="md:col-span-2 flex items-center"><input name="allowAdminSelfVerification" type="checkbox" defaultChecked={data.allowAdminSelfVerification} />Izinkan Admin verifikasi pembayaran yang dicatat sendiri</label>
+        <h3 className="md:col-span-2 mt-2 border-t border-line pt-4 text-base font-semibold">Uang muka (DP)</h3>
+        <label>Jenis DP<select name="downPaymentType" value={type} onChange={(event) => setDpType(event.target.value as DownPaymentType)}>
+          <option value="NONE">Tanpa DP (harus lunas)</option>
+          <option value="PERCENT_TOTAL">Persen dari total booking (sewa + deposit)</option>
+          <option value="PERCENT_RENT">Persen dari biaya sewa</option>
+          <option value="FIXED">Nominal tetap</option>
+        </select></label>
+        {type !== 'NONE' ? <label>{percent ? 'Besar DP (%)' : 'Besar DP (Rp)'}
+          <input key={type} name="downPaymentValue" type="number" required min={1} max={percent ? 100 : 1_000_000_000_000} step={1}
+            defaultValue={type === data.downPaymentType ? data.downPaymentValue : percent ? 30 : 1_000_000} />
+        </label> : <p className="self-end text-sm text-muted">Booking terkonfirmasi setelah sewa dan deposit lunas.</p>}
+        <label>Syarat bayar untuk check-in<select name="checkinPaymentRule" defaultValue={data.checkinPaymentRule}>
+          <option value="FULL">Sewa dan deposit harus lunas</option>
+          <option value="DOWN_PAYMENT">Cukup DP (sisa dilunasi sebelum check-out)</option>
+        </select></label>
+        <label>Pembatalan booking yang sudah dibayar<select name="cancelPaidPolicy" defaultValue={data.cancelPaidPolicy}>
+          <option value="BLOCK">Tidak boleh dibatalkan</option>
+          <option value="FORFEIT">Boleh, pembayaran hangus</option>
+          <option value="REFUND">Boleh, pembayaran dikembalikan penuh</option>
+          <option value="CHOOSE">Boleh, petugas menentukan jumlah refund</option>
+        </select></label>
+        <p className="md:col-span-2 text-sm text-muted">Besar DP disimpan per booking saat tagihan terbit. Perubahan di sini hanya berlaku untuk booking berikutnya.</p>
       </Form>}
       {save.isSuccess && <p className="mt-3 text-sm text-primary" role="status">Pengaturan disimpan.</p>}
     </QueryState></Card>

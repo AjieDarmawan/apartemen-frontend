@@ -1,0 +1,179 @@
+import type { ReactNode } from 'react';
+import { INVOICE_STATUS, INVOICE_TYPES, PAYMENT_METHODS, terbilang } from '@/features/finance/labels';
+import { RENT_TYPES, RENT_UNITS, type BookingDetail, type Company, type DetailInvoice, type DetailPayment } from '@/features/bookings/types';
+import { rp } from '@/lib/format';
+
+/** Tanggal (dan jam) dalam zona waktu company. Kolom DATE (YYYY-MM-DD…) ditampilkan apa adanya tanpa geser zona. */
+export function docDate(value: string, timeZone: string, withTime = false) {
+  if (/^\d{4}-\d{2}-\d{2}(T00:00:00(\.000)?Z)?$/.test(value)) {
+    const [y, m, d] = value.slice(0, 10).split('-').map(Number);
+    return new Date(Date.UTC(y!, m! - 1, d!)).toLocaleDateString('id-ID', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
+  }
+  return new Date(value).toLocaleString('id-ID', { timeZone, day: 'numeric', month: 'long', year: 'numeric', ...(withTime ? { hour: '2-digit', minute: '2-digit' } : {}) });
+}
+
+export const fileTitle = (number: string) => number.replace(/[\\/]+/g, '-');
+
+const unitLine = (booking: BookingDetail) => `Unit ${booking.unit.number} · ${booking.unit.floor.tower.name}, ${booking.unit.floor.label}`;
+const period = (booking: BookingDetail, tz: string) => `${docDate(booking.startDate, tz)} – ${docDate(booking.endDate, tz)}`;
+
+/** Kop perusahaan: logo (bila ada), nama, alamat, kontak, NPWP. Dipakai dokumen cetak dan pratinjau di Profil perusahaan. */
+export function CompanyBlock({ company }: { company: Pick<Company, 'name' | 'address' | 'city' | 'phone' | 'email' | 'taxId' | 'logoUrl'> }) {
+  const address = [company.address, company.city].filter(Boolean).join(', ');
+  return <div className="company">
+    {/* eslint-disable-next-line @next/next/no-img-element -- URL presigned sementara dari storage */}
+    {company.logoUrl && <img src={company.logoUrl} alt="" className="logo" />}
+    <div>
+      <h2>{company.name}</h2>
+      {address && <p className="muted">{address}</p>}
+      {(company.phone || company.email) && <p className="muted">{[company.phone, company.email].filter(Boolean).join(' · ')}</p>}
+      {company.taxId && <p className="muted">NPWP {company.taxId}</p>}
+    </div>
+  </div>;
+}
+
+/** Pembayaran terverifikasi berurutan waktu verifikasi, untuk riwayat dan sisa tagihan per kwitansi. */
+const verified = (invoice: DetailInvoice) => invoice.payments.filter((payment) => payment.status === 'VERIFIED')
+  .sort((a, b) => (a.verifiedAt ?? a.createdAt).localeCompare(b.verifiedAt ?? b.createdAt));
+
+function invoiceLines(booking: BookingDetail, invoice: DetailInvoice): [ReactNode, number][] {
+  if (invoice.type === 'RENTAL') {
+    const lines: [ReactNode, number][] = [[<>Sewa {RENT_TYPES[booking.rentType]?.toLowerCase()} {booking.quantity} {RENT_UNITS[booking.rentType]}<br /><span className="muted">{unitLine(booking)}</span></>, booking.subtotal]];
+    if (booking.discount) lines.push(['Diskon', -booking.discount]);
+    if (booking.additionalCharges) lines.push(['Biaya tambahan', booking.additionalCharges]);
+    // Bila rincian tidak cocok dengan total invoice (mis. data lama), tampilkan satu baris agar total tetap benar.
+    if (lines.reduce((sum, [, amount]) => sum + amount, 0) === invoice.total) return lines;
+  }
+  return [[<>{INVOICE_TYPES[invoice.type] ?? invoice.type}{invoice.description && <><br /><span className="muted">{invoice.description}</span></>}</>, invoice.total]];
+}
+
+export function InvoiceDocument({ booking, invoice, timeZone }: { booking: BookingDetail; invoice: DetailInvoice; timeZone: string }) {
+  const payments = verified(invoice);
+  const remaining = invoice.total - invoice.paidAmount;
+  const paid = invoice.status === 'PAID';
+  return <article className="doc">
+    <header className="head">
+      <CompanyBlock company={booking.company} />
+      <div className="right">
+        <h1>INVOICE</h1>
+        <p><b>{invoice.number}</b></p>
+        <p className="muted">Terbit {docDate(invoice.createdAt, timeZone)}</p>
+        <p className="muted">Jatuh tempo {docDate(invoice.dueDate, timeZone)}</p>
+      </div>
+    </header>
+    <section className="cols">
+      <div>
+        <p className="label">Ditagihkan kepada</p>
+        <p><b>{booking.guest.fullName}</b></p>
+        <p>{booking.guest.phone}{booking.guest.email && ` · ${booking.guest.email}`}</p>
+        {booking.guest.address && <p className="muted">{booking.guest.address}</p>}
+      </div>
+      <div>
+        <p className="label">Booking</p>
+        <p><b>{booking.code}</b></p>
+        <p>{booking.unit.floor.tower.property.name}</p>
+        <p>{unitLine(booking)}</p>
+        <p className="muted">{period(booking, timeZone)}</p>
+      </div>
+    </section>
+    <table>
+      <thead><tr><th>Keterangan</th><th className="num">Jumlah</th></tr></thead>
+      <tbody>{invoiceLines(booking, invoice).map(([label, amount], index) => <tr key={index}><td>{label}</td><td className="num">{amount < 0 ? `− ${rp(-amount)}` : rp(amount)}</td></tr>)}</tbody>
+    </table>
+    <table className="totals"><tbody>
+      <tr className="grand"><td>Total</td><td className="num">{rp(invoice.total)}</td></tr>
+      <tr><td>Sudah dibayar</td><td className="num">{rp(invoice.paidAmount)}</td></tr>
+      <tr><td><b>Sisa tagihan</b></td><td className="num"><b>{rp(remaining)}</b></td></tr>
+    </tbody></table>
+    {payments.length > 0 && <>
+      <p className="label">Riwayat pembayaran</p>
+      <table>
+        <thead><tr><th>Tanggal</th><th>No. kwitansi</th><th>Metode</th><th className="num">Jumlah</th></tr></thead>
+        <tbody>{payments.map((payment) => <tr key={payment.id}>
+          <td>{docDate(payment.verifiedAt ?? payment.createdAt, timeZone)}</td><td>{payment.receiptNumber ?? '—'}</td>
+          <td>{PAYMENT_METHODS[payment.method] ?? payment.method} · {payment.reference}</td><td className="num">{rp(payment.amount)}</td>
+        </tr>)}</tbody>
+      </table>
+    </>}
+    {!paid && booking.company.paymentInstructions && <section className="pay-info">
+      <p className="label">Cara pembayaran</p>
+      <p className="whitespace-pre-line">{booking.company.paymentInstructions}</p>
+    </section>}
+    <div className="sign">
+      <span className={`stamp ${paid ? 'paid' : 'due'}`}>{paid ? 'LUNAS' : (INVOICE_STATUS[invoice.status] ?? invoice.status).toUpperCase()}</span>
+      <div className="who"><p className="muted">Hormat kami,</p><p className="line">{booking.company.name}</p></div>
+    </div>
+    <p className="foot">Dicetak {docDate(new Date().toISOString(), timeZone, true)} · Mohon cantumkan nomor invoice saat melakukan pembayaran. · Dibuat dengan MKASIR Rent</p>
+  </article>;
+}
+
+function receiptFacts(booking: BookingDetail, invoice: DetailInvoice, payment: DetailPayment) {
+  const upTo = verified(invoice);
+  const index = upTo.findIndex((row) => row.id === payment.id);
+  const paidSoFar = upTo.slice(0, index + 1).reduce((sum, row) => sum + row.amount, 0);
+  return {
+    number: payment.receiptNumber ?? `${invoice.number} (ref. ${payment.reference})`,
+    remaining: Math.max(0, invoice.total - paidSoFar),
+    // Keterangan invoice sudah memuat jenis dan kode booking (mis. "Sewa BK-… periode …"); tanpa keterangan, susun sendiri.
+    purpose: invoice.description ?? `${INVOICE_TYPES[invoice.type] ?? invoice.type} ${booking.code}`,
+    receivedBy: (payment.verifiedBy && booking.users[payment.verifiedBy]) ?? '',
+  };
+}
+
+/** Kwitansi A5 (landscape) untuk pembayaran terverifikasi. */
+export function ReceiptDocument({ booking, invoice, payment, timeZone }: { booking: BookingDetail; invoice: DetailInvoice; payment: DetailPayment; timeZone: string }) {
+  const facts = receiptFacts(booking, invoice, payment);
+  return <article className="doc">
+    <header className="head">
+      <CompanyBlock company={booking.company} />
+      <div className="right"><h1>KWITANSI</h1><p><b>{facts.number}</b></p></div>
+    </header>
+    <dl className="kv">
+      <dt>Telah terima dari</dt><dd>{booking.guest.fullName}</dd>
+      <dt>Uang sejumlah</dt><dd><span className="words">{terbilang(payment.amount)}</span></dd>
+      <dt>Untuk pembayaran</dt><dd>{facts.purpose}<br /><span className="muted">Invoice {invoice.number} · {unitLine(booking)} · {period(booking, timeZone)}</span></dd>
+      <dt>Metode</dt><dd>{PAYMENT_METHODS[payment.method] ?? payment.method} · ref. {payment.reference}</dd>
+      <dt>Sisa tagihan</dt><dd>{facts.remaining ? rp(facts.remaining) : 'Lunas'}</dd>
+    </dl>
+    <div className="sign">
+      <span className="amount">{rp(payment.amount)}</span>
+      <div className="who">
+        <p className="muted">{[booking.company.city, docDate(payment.verifiedAt ?? payment.createdAt, timeZone)].filter(Boolean).join(', ')}</p>
+        <p className="muted">Diterima oleh,</p>
+        <p className="line">{facts.receivedBy || booking.company.name}</p>
+      </div>
+    </div>
+  </article>;
+}
+
+/** Struk thermal 80mm untuk pembayaran terverifikasi. */
+export function ThermalReceipt({ booking, invoice, payment, timeZone }: { booking: BookingDetail; invoice: DetailInvoice; payment: DetailPayment; timeZone: string }) {
+  const facts = receiptFacts(booking, invoice, payment);
+  const row = (label: string, value: ReactNode) => <div className="row"><span>{label}</span><span>{value}</span></div>;
+  return <article className="doc thermal">
+    <div className="center">
+      <p className="big">{booking.company.name}</p>
+      {booking.company.address && <p>{booking.company.address}</p>}
+      {booking.company.phone && <p>{booking.company.phone}</p>}
+    </div>
+    <hr />
+    <p className="center"><b>BUKTI PEMBAYARAN</b></p>
+    <p className="center">{facts.number}</p>
+    <p className="center">{docDate(payment.verifiedAt ?? payment.createdAt, timeZone, true)}</p>
+    <hr />
+    {row('Booking', booking.code)}
+    {row('Unit', booking.unit.number)}
+    {row('Penyewa', booking.guest.fullName)}
+    {row('Invoice', invoice.number)}
+    <p>{facts.purpose}</p>
+    <hr />
+    {row('Metode', PAYMENT_METHODS[payment.method] ?? payment.method)}
+    {row('Ref.', payment.reference)}
+    <div className="row big"><span>BAYAR</span><span>{rp(payment.amount)}</span></div>
+    {row('Sisa tagihan', facts.remaining ? rp(facts.remaining) : 'LUNAS')}
+    <hr />
+    {facts.receivedBy && <p className="center">Diterima oleh {facts.receivedBy}</p>}
+    <p className="center">Terima kasih</p>
+    <p className="center muted">MKASIR Rent</p>
+  </article>;
+}

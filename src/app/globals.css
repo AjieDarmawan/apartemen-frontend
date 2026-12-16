@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Design system PropertyOS — diambil dari prototype/index.html. Token = CSS variables; tema lewat data-theme di <html>. */
+/* Design system MKASIR Rent. Token warna = brand MKASIR (sama dengan mobile/lib/core/theme.dart); tema lewat data-theme di <html>. */
 @theme inline {
   --color-surface: var(--panel);
   --color-canvas: var(--bg);
@@ -15,13 +15,15 @@
 @layer components {
 
 :root{color-scheme:light dark;
---bg:light-dark(#f4f6f6,#090f0e);--panel:light-dark(#ffffff,#101918);--panel2:light-dark(#fbfcfc,#131e1c);
---ink:light-dark(#0f1c1b,#e7efed);--mute:light-dark(#62716f,#8fa29f);--faint:light-dark(#94a3a1,#5f716e);
---line:light-dark(#e3eae9,#1e2a28);--line2:light-dark(#d3dddb,#2a3a37);--soft:light-dark(#f0f5f4,#16211f);
---pri:light-dark(#0f766e,#2dd4bf);--pri2:light-dark(#0d9488,#5eead4);--on:light-dark(#fff,#03201c);
+--bg:light-dark(#f4f7f5,#08100c);--panel:light-dark(#ffffff,#0f1914);--panel2:light-dark(#fafcfb,#121d17);
+--ink:light-dark(#0f1c16,#e6efea);--mute:light-dark(#5f6f67,#8ea398);--faint:light-dark(#93a39b,#5e7268);
+--line:light-dark(#e2eae5,#1d2a23);--line2:light-dark(#d2ddd6,#293a31);--soft:light-dark(#eff5f1,#15211b);
+--pri:light-dark(#20945c,#3dd68c);--pri2:light-dark(#26a869,#6ee7a8);--on:light-dark(#fff,#04210f);
 --tint:color-mix(in srgb,var(--pri) 10%,transparent);
---side:light-dark(#ffffff,#0c1413);--sink:light-dark(#3d4c4a,#b5c7c4);
---acc:light-dark(#0369a1,#38bdf8);
+--side:light-dark(#ffffff,#0b140f);--sink:light-dark(#3d4c45,#b5c7bd);
+--acc:light-dark(#0f673c,#86efac);
+/* Warna brand tetap (dari logo MKASIR), tidak berubah per tema */
+--brand-green:#20945c;--brand-green-dark:#0f673c;--brand-green-deep:#0b3a23;--brand-gold:#ffaf1b;
 --red:light-dark(#dc2626,#f87171);--amb:light-dark(#c2410c,#fbbf24);--blu:light-dark(#0369a1,#7dd3fc);--vio:light-dark(#4f46e5,#a5b4fc);
 --cya:light-dark(#0e7490,#67e8f9);--grn:light-dark(#15803d,#4ade80);--gry:light-dark(#64748b,#94a3b8);
 --sh:light-dark(0 1px 2px rgba(15,28,27,.04),0 0 0 transparent);--sh2:light-dark(0 1px 2px rgba(15,28,27,.05),0 4px 16px -4px rgba(15,28,27,.08));
@@ -60,7 +62,14 @@ a.btn,.qa a{text-decoration:none;color:inherit}a.btn.p{color:var(--on)}
 .app{display:grid;grid-template-columns:256px minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100%;transition:grid-template-columns .28s var(--ease)}
 .side{background:var(--side);color:var(--sink);display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;border-right:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:11px;padding:18px 18px 16px;font:800 18px "Inter Tight",sans-serif;color:var(--ink);letter-spacing:-.02em;white-space:nowrap}
-.brand i{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#14b8a6,#0f766e);display:grid;place-items:center;color:#fff;flex:none;box-shadow:0 4px 12px -2px rgba(15,118,110,.45)}
+.brand i{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--brand-green),var(--brand-green-dark));display:grid;place-items:center;color:#fff;flex:none;box-shadow:0 4px 12px -2px rgba(15,118,110,.45)}
+.brand-mark{flex:none;display:block;box-shadow:0 4px 12px -3px rgba(15,103,60,.45)}
+.wordmark{display:inline-flex;align-items:center;gap:.3em;font-family:var(--font-brand),"Poppins",Inter,system-ui,sans-serif;font-weight:500;letter-spacing:.14em;line-height:1;color:var(--pri);white-space:nowrap}
+.wordmark .m{font-weight:inherit;color:var(--brand-gold)}
+.wordmark.on-dark{color:#fff}
+.wordmark .rent{font-size:.5em;font-weight:700;letter-spacing:.08em;padding:.28em .6em .24em;border-radius:.45em;background:var(--brand-gold);color:var(--brand-green-deep)}
+.mark-tile{display:inline-grid;place-items:center;padding:3px;border-radius:14px;background:#fff;box-shadow:0 8px 20px -6px rgba(0,0,0,.3)}
+.mark-tile .brand-mark{box-shadow:none}
 .org{margin:0 12px 6px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:12.5px;color:var(--mute);display:flex;gap:10px;align-items:center;white-space:nowrap}
 .org b{display:block;color:var(--ink);font-size:14px}
 .org .av{width:32px;height:32px;border-radius:9px;background:var(--tint);color:var(--pri);font-size:12px}
@@ -90,7 +99,7 @@ a.btn,.qa a{text-decoration:none;color:inherit}a.btn.p{color:var(--on)}
 .ib:hover{background:var(--soft);color:var(--ink)}
 .ib b{position:absolute;top:2px;right:1px;background:var(--red);color:#fff;font-size:10.5px;border-radius:99px;padding:0 5px;line-height:16px;border:2px solid var(--panel)}
 .me{display:flex;align-items:center;gap:10px;font-size:13px;line-height:1.25;padding-left:8px;margin-left:2px;border-left:1px solid var(--line)}
-.me i{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#14b8a6,#0e7490);color:#fff;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px;flex:none}
+.me i{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--brand-green),var(--brand-green-dark));color:#fff;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px;flex:none}
 .me span{color:var(--mute)}
 .burger{display:none}
 main{overflow:auto;padding:28px 28px 40px;flex:1;min-height:0;scroll-behavior:smooth}
@@ -119,7 +128,7 @@ main>.pg.in{animation:rise .32s var(--ease)}
 .qa :is(button,a){display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:15px;border-radius:var(--r);border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600;font-size:14px;text-align:left;box-shadow:var(--sh2);transition:transform .2s var(--ease),border-color .2s,box-shadow .2s}
 .qa :is(button,a):hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--pri) 45%,var(--line));box-shadow:0 10px 24px -10px rgba(15,118,110,.35)}
 .qa :is(button,a) .ic{color:var(--pri);background:var(--tint);border-radius:10px;padding:8px;width:38px;height:38px}
-.qa :is(button,a):first-child{background:linear-gradient(135deg,#14b8a6,#0f766e);color:#fff;border-color:transparent}
+.qa :is(button,a):first-child{background:linear-gradient(135deg,var(--brand-green),var(--brand-green-dark));color:#fff;border-color:transparent}
 .qa :is(button,a):first-child .ic{color:#fff;background:rgba(255,255,255,.18)}
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 10px 3px 8px;border-radius:99px;color:color-mix(in srgb,var(--c) 88%,var(--ink));background:color-mix(in srgb,var(--c) 12%,transparent);white-space:nowrap;line-height:1.4}
 .chip:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c)}
@@ -240,17 +249,17 @@ dialog .mh h2{font-size:18px;display:flex;gap:10px;align-items:center;flex-wrap:
 dialog .mb{padding:20px 22px;display:grid;gap:16px}
 dialog .mf{display:flex;justify-content:flex-end;gap:8px;padding:14px 22px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--panel2);flex-wrap:wrap}
 .toast{position:fixed;bottom:22px;right:22px;background:light-dark(#0f1c1b,#e7efed);color:light-dark(#ecfdf9,#0b1514);padding:12px 16px;border-radius:12px;font-size:14px;font-weight:500;box-shadow:var(--sh3);display:flex;gap:10px;align-items:center;z-index:99;max-width:calc(100vw - 44px);animation:tin .35s var(--ease)}
-.toast .ic{color:#2dd4bf}.toast.err .ic{color:#f87171}
+.toast .ic{color:#3dd68c}.toast.err .ic{color:#f87171}
 @keyframes tin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .note{font-size:13px;color:var(--mute)}
 .rcpt{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:16px;font-size:14px}
 .rcpt dl{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;margin:10px 0}.rcpt dt{color:var(--mute)}.rcpt dd{margin:0}
 /* login */
 .login{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);height:100%;overflow:auto}
-.lhero{background:radial-gradient(120% 80% at 0% 0%,#0f5a53 0%,#093733 55%,#06231f 100%);color:#e2f5f1;padding:clamp(24px,5vw,56px);display:flex;flex-direction:column;gap:22px;overflow:hidden}
+.lhero{background:radial-gradient(120% 80% at 0% 0%,#1f8a56 0%,#0f673c 50%,#0b3a23 100%);color:#e3f5ea;padding:clamp(24px,5vw,56px);display:flex;flex-direction:column;gap:22px;overflow:hidden}
 .lhero .brand{color:#fff}
 .lhero h1{color:#fff;font-size:clamp(32px,4vw,50px);line-height:1.05;max-width:14ch}
-.lhero p{max-width:48ch;margin:0;color:#a9d3cc;font-size:16px}
+.lhero p{max-width:48ch;margin:0;color:#b6e0c6;font-size:16px}
 .lhero svg{width:100%;height:auto;max-height:360px;margin-top:auto;border-radius:16px}
 .lform{padding:clamp(24px,5vw,56px);display:flex;flex-direction:column;justify-content:center;gap:14px;max-width:560px;width:100%;margin:0 auto;animation:rise .4s var(--ease)}
 .acct{display:flex;gap:14px;align-items:center;text-align:left;padding:16px;border-radius:14px;border:1px solid var(--line);background:var(--panel);cursor:pointer;box-shadow:var(--sh2);transition:transform .2s var(--ease),border-color .2s,box-shadow .2s}
@@ -270,3 +279,51 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 
 }
+
+/* ===== Dokumen cetak (invoice, kwitansi, struk thermal) =====
+   Konten dicetak lewat portal .print-root; saat body.printing semua elemen lain disembunyikan. Di luar layer agar menang. */
+.print-root{display:none}
+@media print{
+  html,body{height:auto!important;overflow:visible!important;background:#fff!important}
+  body.printing>:not(.print-root){display:none!important}
+  body.printing .print-root{display:block}
+}
+.doc{color:#111;background:#fff;font:10.5pt/1.45 Inter,system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.doc *{color:inherit}
+.doc h1{font-size:20pt;letter-spacing:.06em;margin:0;font-weight:800}
+.doc h2{font-size:12pt;margin:0 0 2pt;font-weight:700}
+.doc p{margin:0}
+.doc .muted{color:#555}
+.doc .head{display:flex;justify-content:space-between;gap:16pt;padding-bottom:10pt;border-bottom:2pt solid #111;margin-bottom:12pt}
+.doc .head .right{text-align:right}
+.doc .cols{display:grid;grid-template-columns:1fr 1fr;gap:16pt;margin-bottom:12pt}
+.doc .label{font-size:8.5pt;text-transform:uppercase;letter-spacing:.08em;color:#555;font-weight:700;margin-bottom:2pt}
+.doc table{width:100%;border-collapse:collapse;font-size:10pt;margin:4pt 0 10pt}
+.doc th{text-align:left;background:#f1f1f1!important;color:#111;border:0;border-bottom:1pt solid #111;border-radius:0!important;padding:5pt 6pt;font-size:8.5pt;text-transform:uppercase;letter-spacing:.06em}
+.doc td{border:0;border-bottom:.5pt solid #ccc;padding:5pt 6pt;vertical-align:top}
+.doc .num{text-align:right;white-space:nowrap}
+.doc .totals{margin-left:auto;width:55%;border-collapse:collapse}
+.doc .totals td{border:0;padding:2pt 6pt}
+.doc .totals .grand td{border-top:1pt solid #111;font-weight:800;font-size:11.5pt;padding-top:5pt}
+.doc .stamp{display:inline-block;border:2pt solid currentColor;border-radius:4pt;padding:2pt 10pt;font-weight:800;letter-spacing:.12em;transform:rotate(-4deg)}
+.doc .stamp.paid{color:#0a7a3e}.doc .stamp.due{color:#b3261e}
+.doc .kv{display:grid;grid-template-columns:34mm 1fr;gap:4pt 8pt;margin:10pt 0}
+.doc .kv dt{color:#555}.doc .kv dd{margin:0;font-weight:600}
+.doc .words{font-style:italic;background:#f4f4f4!important;padding:4pt 8pt;border-radius:3pt}
+.doc .amount{display:inline-block;border:1.5pt solid #111;padding:5pt 12pt;font-size:14pt;font-weight:800}
+.doc .sign{display:flex;justify-content:space-between;align-items:flex-end;gap:16pt;margin-top:14pt}
+.doc .sign .who{text-align:center;min-width:45mm}.doc .sign .who .line{margin-top:40pt;border-top:.75pt solid #111;padding-top:2pt;font-weight:700}
+.doc .foot{margin-top:16pt;padding-top:6pt;border-top:.5pt solid #ccc;font-size:8pt;color:#666}
+/* Struk thermal 80mm: satu kolom, huruf kecil, tanpa kotak */
+.doc.thermal{font:8.5pt/1.35 ui-monospace,Menlo,Consolas,monospace;width:72mm}
+.doc.thermal .center{text-align:center}
+.doc.thermal hr{border:0;border-top:1px dashed #111;margin:5pt 0}
+.doc.thermal .row{display:flex;justify-content:space-between;gap:6pt}
+.doc.thermal .row span:last-child{text-align:right}
+.doc.thermal .big{font-size:11pt;font-weight:800}
+/* Kop perusahaan dengan logo + instruksi pembayaran */
+.doc .company{display:flex;gap:10pt;align-items:flex-start}
+.doc .company .logo{max-height:46pt;max-width:110pt;object-fit:contain;flex:none}
+.doc .pay-info{border:.75pt solid #bbb;border-radius:4pt;padding:6pt 8pt;margin:4pt 0 8pt;font-size:9.5pt}
+.doc .pay-info .label{margin-bottom:3pt}
+.doc .whitespace-pre-line{white-space:pre-line}

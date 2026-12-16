@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { LogOut as LogoutIcon, Menu, Monitor, Moon, PanelLeft, Search, Sun, Building2 } from 'lucide-react';
+import { LogOut as LogoutIcon, Menu, Monitor, Moon, PanelLeft, Search, Sun } from 'lucide-react';
+import { BrandMark, BrandWordmark } from './Brand';
 import { useAuth } from '../lib/auth';
 import { useTheme } from '../lib/theme';
 import { initials } from '../lib/format';
@@ -37,7 +38,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className={`app${mini ? ' mini' : ''}`}>
       <aside className={`side${open ? ' open' : ''}`}>
-        <div className="brand"><i><Building2 size={20} /></i><span>PropertyOS</span></div>
+        <div className="brand"><BrandMark /><span><BrandWordmark /></span></div>
         <div className="org">
           <span className="av">{platform ? 'TIP' : initials(user.company?.name ?? '')}</span>
           <div><b>{platform ? 'TIP Platform' : user.company?.name}</b>{platform ? 'Super Admin console' : `Kode ${user.company?.code}`}</div>

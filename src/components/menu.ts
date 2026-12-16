@@ -1,5 +1,5 @@
 import {
-  Activity, BarChart3, Bell, Building2, CalendarDays, CreditCard, DoorOpen, IdCard, Layers, LayoutGrid, LogIn, LogOut,
+  Activity, BarChart3, Bell, Building2, CalendarDays, CreditCard, DoorOpen, IdCard, Landmark, Layers, LayoutGrid, LogIn, LogOut,
   Settings, Shield, Users, Wallet, Wrench, type LucideIcon,
 } from 'lucide-react';
 
@@ -29,6 +29,7 @@ export const TENANT_MENU: MenuGroup[] = [
     { path: '/laporan', label: 'Laporan', icon: BarChart3, anyOf: ['report.operational', 'report.financial'] },
   ] },
   { label: 'Pengaturan', items: [
+    { path: '/perusahaan', label: 'Profil perusahaan', icon: Landmark, anyOf: ['settings.manage'] },
     { path: '/properti', label: 'Properti & gedung', icon: Building2, anyOf: ['property.manage'] },
     { path: '/pengguna', label: 'User & role', icon: Shield, anyOf: ['user.manage'] },
     { path: '/pengaturan', label: 'Pengaturan', icon: Settings, anyOf: ['settings.manage'] },
