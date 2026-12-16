@@ -137,7 +137,12 @@ export function BookingCreatePage() {
           {estimate ? <div className="space-y-3">
             <p>{estimate.data.nights} malam · Check-out {fd(estimate.data.endDate)}</p>
             <dl className="grid grid-cols-[1fr_auto] gap-2">
+              {estimate.data.breakdown?.map((row, i) => <div className="contents" key={i}>
+                <dt>{row.name} ({row.percent > 0 ? '+' : ''}{row.percent}%)</dt><dd>{row.nights} × {rupiah(row.rate)}</dd>
+              </div>)}
               <dt>Sewa</dt><dd>{rupiah(estimate.data.subtotal)}</dd>
+              {estimate.data.discount > 0 && <><dt>Diskon</dt><dd>−{rupiah(estimate.data.discount)}</dd></>}
+              {estimate.data.additionalCharges > 0 && <><dt>Biaya tambahan</dt><dd>{rupiah(estimate.data.additionalCharges)}</dd></>}
               <dt>Deposit</dt><dd>{rupiah(estimate.data.deposit)}</dd>
               <dt className="font-bold">Total</dt><dd className="font-bold">{rupiah(estimate.data.total)}</dd>
             </dl>
@@ -145,8 +150,8 @@ export function BookingCreatePage() {
             {estimate.data.approvalRequired && <p>Diskon membutuhkan persetujuan.</p>}
             {save.error && <ErrorState error={save.error} />}
             <div className="flex flex-wrap gap-2">
-              <button className="btn p" disabled={save.isPending || !estimate.data.available || !guestId || !(occupants > 0)} onClick={() => save.mutate({ ...estimate.input, guestId, occupantsCount: occupants, notes })}>Buat booking</button>
-              <button className="btn" disabled={save.isPending || !guestId || !(occupants > 0)} onClick={() => save.mutate({ ...estimate.input, guestId, occupantsCount: occupants, notes, draft: true })}>Simpan draft</button>
+              <button className="btn p" disabled={save.isPending || !estimate.data.available || !guestId || !(occupants > 0)} onClick={() => save.mutate({ ...estimate.input, expectedTotal: estimate.data.total, guestId, occupantsCount: occupants, notes })}>Buat booking</button>
+              <button className="btn" disabled={save.isPending || !guestId || !(occupants > 0)} onClick={() => save.mutate({ ...estimate.input, expectedTotal: estimate.data.total, guestId, occupantsCount: occupants, notes, draft: true })}>Simpan draft</button>
             </div>
           </div> : <p className="text-muted">Tarif muncul setelah periode diperiksa.</p>}
         </Card>

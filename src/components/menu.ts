@@ -1,6 +1,6 @@
 import {
-  Activity, BarChart3, Bell, Building2, CalendarDays, CreditCard, DoorOpen, IdCard, Layers, LayoutGrid, LogIn, LogOut,
-  Settings, Shield, Users, Wallet, Wrench, type LucideIcon,
+  Activity, BarChart3, Building2, CalendarDays, CreditCard, DoorOpen, IdCard, Layers, LayoutGrid, LogIn, LogOut,
+  Tags, Settings, Shield, Users, Wallet, Wrench, type LucideIcon,
 } from 'lucide-react';
 
 export interface MenuItem {
@@ -15,6 +15,7 @@ export const TENANT_MENU: MenuGroup[] = [
     { path: '/dasbor', label: 'Dashboard', icon: LayoutGrid, anyOf: ['dashboard.view'] },
   ] },
   { label: 'Planning', items: [
+    { path: '/harga', label: 'Manajemen harga', icon: Tags, anyOf: ['settings.manage'] },
     { path: '/kalender', label: 'Kalender booking', icon: Layers, anyOf: ['booking.view'] },
     { path: '/booking', label: 'Booking', icon: CalendarDays, anyOf: ['booking.view'] },
   ] },
@@ -22,7 +23,7 @@ export const TENANT_MENU: MenuGroup[] = [
     { path: '/unit', label: 'Unit', icon: DoorOpen, anyOf: ['unit.view'] },
     { path: '/penyewa', label: 'Data penyewa', icon: Users, anyOf: ['guest.view'] },
     { path: '/properti', label: 'Properti & gedung', icon: Building2, anyOf: ['property.manage'] },
-    { path: '/pengguna', label: 'Pengguna & peran', icon: Shield, anyOf: ['user.manage'] },
+    { path: '/pengguna', label: 'Tim & hak akses', icon: Shield, anyOf: ['user.manage'] },
   ] },
   { label: 'Actuating', items: [
     { path: '/check-in', label: 'Check-in', icon: LogIn, anyOf: ['checkin.process'] },
@@ -34,7 +35,6 @@ export const TENANT_MENU: MenuGroup[] = [
     { path: '/pembayaran', label: 'Pembayaran & tagihan', icon: CreditCard, anyOf: ['invoice.view'] },
     { path: '/deposit', label: 'Deposit & denda', icon: Wallet, anyOf: ['deposit.refund.approve'] },
     { path: '/laporan', label: 'Laporan', icon: BarChart3, anyOf: ['report.operational', 'report.financial'] },
-    { path: '/notifikasi', label: 'Notifikasi', icon: Bell, anyOf: ['dashboard.view'] },
   ] },
 ];
 

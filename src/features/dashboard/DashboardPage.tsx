@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Card, ErrorState, Kpi, Loading, PageHeader } from '@/components/ui';
 import { get } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { fd, longDate, UNIT_STATUS } from '@/lib/format';
+import { fd, longDate, rp, UNIT_STATUS } from '@/lib/format';
 import { VerticalBarChart } from './VerticalBarChart';
 
 interface DashboardData {
@@ -15,6 +15,7 @@ interface DashboardData {
   counts: Record<string, number>;
   schedule: { date: string; checkIns: number; checkOuts: number }[];
   expiringLeases: number;
+  financial?: { billed: number; paid: number; balance: number };
 }
 
 function Overview({ data, canViewUnits }: { data: DashboardData; canViewUnits: boolean }) {
@@ -38,6 +39,14 @@ function Overview({ data, canViewUnits }: { data: DashboardData; canViewUnits: b
   }));
 
   return <>
+    {data.financial && <section className="owner-summary">
+      <h2>Tagihan sewa jatuh tempo bulan ini</h2>
+      <dl>
+        <div><dt>Total tagihan</dt><dd>{rp(data.financial.billed)}</dd></div>
+        <div><dt>Sudah dibayar</dt><dd>{rp(data.financial.paid)}</dd></div>
+        <div><dt>Sisa tagihan</dt><dd>{rp(data.financial.balance)}</dd></div>
+      </dl>
+    </section>}
     <div className="kpis dashboard-kpis" aria-label="Ringkasan hari ini">
       <Kpi label="Total unit" value={total} sub={`${counts.AVAILABLE ?? 0} tersedia`} icon={DoorOpen} />
       <Kpi label="Unit terisi" value={occupied} sub={`${occupancy}% dari ${active} unit aktif`} icon={BedDouble} color="--vio" />
@@ -74,7 +83,8 @@ export function DashboardPage() {
   });
 
   return <div className="dashboard">
-    <PageHeader title="Dashboard operasional" subtitle={[user?.company?.name, data && longDate(data.today)].filter(Boolean).join(' · ')} />
+    <PageHeader title={can('report.financial') ? 'Kinerja properti' : 'Operasional harian'}
+      actions={can('settings.manage') && <Link className="btn p" href="/harga">Kelola harga <ArrowUpRight size={16} /></Link>} subtitle={[user?.company?.name, data && longDate(data.today)].filter(Boolean).join(' · ')} />
     {isPending && <Loading />}
     {error && <ErrorState error={error} retry={() => refetch()} />}
     {data && <Overview data={data} canViewUnits={can('unit.view')} />}

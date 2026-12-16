@@ -433,4 +433,18 @@ dialog:has(.booking-slip) .mb { padding: 16px; background: var(--panel2); }
   .profile-trigger { padding-inline: 4px; }
 }
 
+
+.owner-summary { padding: 20px 22px; margin-bottom: 16px; border-radius: var(--r); background: linear-gradient(115deg, #13223a, color-mix(in srgb, var(--pri) 35%, #13223a)); color: white; }
+.owner-summary h2 { font-size: 14px; font-weight: 550; }
+.owner-summary dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 18px; gap: 16px; }
+.owner-summary dt { font-size: 13px; color: #d5dfed; }
+.owner-summary dd { margin-top: 3px; font-size: clamp(17px, 1.7vw, 26px); font-weight: 650; letter-spacing: -.025em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.login .lhero { justify-content: center; }
+.login .lhero .brand svg { height: 20px; width: 20px; margin: 0; border-radius: 0; }
+.login .lform { max-width: 480px; }
+@media(max-width: 720px) {
+  .owner-summary dl { grid-template-columns: 1fr; gap: 10px; }
+  .owner-summary dl div { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; }
+}
+.top .ib[aria-current="page"] { background: var(--tint); color: var(--pri); }
 }

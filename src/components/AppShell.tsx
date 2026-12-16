@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { LogOut as LogoutIcon, Menu, Moon, PanelLeft, Search, Sun, Building2, X } from 'lucide-react';
+import { Bell, LogOut as LogoutIcon, Menu, Moon, PanelLeft, Search, Sun, Building2, X } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { applyTheme, NEXT_THEME, THEME_LABEL } from '../lib/theme';
 import { initials } from '../lib/format';
@@ -50,7 +50,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     .filter((g) => g.items.length);
   groups.push({ label: 'Akun', items: [{ ...TENANT_SETTINGS, path: platform ? '/platform/pengaturan' : TENANT_SETTINGS.path }] });
   const ThemeIcon = theme === 'light' ? Sun : Moon;
-  const roleLabel = platform ? 'TIP Super Admin' : user.permissions.includes('user.manage') ? 'Tenant Administrator' : user.permissions.includes('payment.verify') ? 'Finance' : user.permissions.includes('checkin.process') ? 'Receptionist' : 'Staf';
+  const roleLabel = platform ? 'TIP Super Admin' : user.permissions.includes('user.manage') ? 'Admin properti' : user.permissions.includes('payment.verify') ? 'Finance' : user.permissions.includes('checkin.process') ? 'Resepsionis' : can('report.financial') ? 'Pemilik' : can('property.manage') ? 'Manajer properti' : 'Staf';
 
   return (
     <div className={`app${mini ? ' mini' : ''}`}>
@@ -93,6 +93,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             <kbd>/</kbd>
           </form>}
           <span style={{ flex: 1 }} />
+          {!platform && can('dashboard.view') && (
+            <Link className="ib" href="/notifikasi" title="Notifikasi" aria-label="Notifikasi"
+              aria-current={pathname === '/notifikasi' ? 'page' : undefined}>
+              <Bell size={19} aria-hidden />
+            </Link>
+          )}
           <button className="ib" disabled={appearanceSaving} onClick={() => updateAppearance({ theme: NEXT_THEME[theme] })} aria-label={`Tema: ${THEME_LABEL[theme]}. Ganti tema`} title={THEME_LABEL[theme]}><ThemeIcon size={19} /></button>
           <button className="me profile-trigger" type="button" aria-label="Ubah foto profil" onClick={() => setProfileOpen(true)}>
             <ProfileAvatar name={user.name} photo={user.appearance.photo} /><div><b>{user.name}</b><br /><span>{roleLabel}</span></div>

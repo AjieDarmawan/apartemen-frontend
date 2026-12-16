@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Card, Modal, PageHeader } from '@/components/ui';
 import { Form, NumberField, QueryState, Text, useResource, useWrite } from '@/components/Workspace';
+import { useAuth } from '@/lib/auth';
 import { post } from '@/lib/api';
 import { Attachments } from '@/components/Attachments';
 
@@ -19,6 +20,7 @@ type Action =
 const names = { property: 'Properti', tower: 'Tower', floor: 'Lantai', type: 'Tipe unit', unit: 'Unit', price: 'Tarif tipe unit' };
 
 export function PropertiesPage() {
+  const { can } = useAuth();
   const list = useResource<Property[]>('/properties');
   const [action, setAction] = useState<Action>();
   const [files, setFiles] = useState<Property>();
@@ -51,7 +53,7 @@ export function PropertiesPage() {
           </section>)}</div>
           <div className="space-y-2">{property.unitTypes.map((type) => <div key={type.id} className="flex flex-wrap items-center justify-between gap-2 rounded-panel border border-line p-3">
             <span>{type.name} · {type.areaM2} m² · {type.capacity} orang</span>
-            <button className="btn s" onClick={() => open({ kind: 'price', type })}>Tambah tarif</button>
+            {can('settings.manage') && <button className="btn s" onClick={() => open({ kind: 'price', type })}>Tambah tarif</button>}
           </div>)}</div>
         </div>
       </Card>)}</div>
