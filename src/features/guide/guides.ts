@@ -1,6 +1,7 @@
 import { BOOKING_COLORS, BOOKING_STATUS } from '@/features/bookings/types';
 import { DEPOSIT_STATUS, FINANCE_COLORS, INVOICE_STATUS, PAYMENT_STATUS } from '@/features/finance/labels';
 import { COMPANY_STATUS, UNIT_STATUS } from '@/lib/format';
+import { TICKET_COLORS, TICKET_STATUS } from '@/features/operations/labels';
 
 /** Teks di dalam [kurung siku] ditampilkan tebal: pakai untuk nama tombol, isian, atau status persis seperti di layar. */
 export interface GuideStep {
@@ -338,31 +339,26 @@ export const GUIDES: Record<string, Guide> = {
   },
   '/maintenance': {
     title: 'Maintenance',
-    purpose: 'Melaporkan kerusakan dan memantau perbaikannya sampai selesai.',
+    purpose: 'Mencatat perbaikan unit dan area bersama, serta perawatan berkala yang membuat tiket otomatis.',
     steps: [
-      { text: 'Pilih unit dan prioritas, jelaskan masalahnya, lalu klik [Buat tiket].', need: ['maintenance.create'] },
-      { text: 'Pantau perkembangan tiket di [Daftar tiket]. Saring menurut status atau prioritas.' },
-      { text: 'Teknisi: klik [Ambil tiket], lalu [Mulai] saat pekerjaan dimulai.', need: ['maintenance.manage'] },
-      { text: 'Klik [Tunggu suku cadang] bila tertunda, dan [Lanjutkan] setelah barang datang.', need: ['maintenance.manage'] },
-      { text: 'Catat pengeluaran lewat [Tambah biaya].', need: ['maintenance.manage'] },
-      { text: 'Klik [Selesai dikerjakan], cek hasilnya, lalu [Verifikasi] dan [Tutup tiket].', need: ['maintenance.manage'] },
+      { text: 'Tab [Tiket]: pilih unit, atau Area / aset bersama (lift, lobi, pompa), isi kategori dan masalahnya, lalu klik [Buat tiket].', need: ['maintenance.create'] },
+      { text: 'Klik [Detail] pada tiket untuk menugaskan teknisi, mengubah status, mencentang checklist, mencatat biaya, dan mengunggah foto sebelum/sesudah.' },
+      { text: 'Tab [Jadwal preventive]: klik [Tambah jadwal], isi pekerjaan, unit atau aset, frekuensi (mis. tiap 3 bulan), jatuh tempo pertama, dan checklist.', need: ['maintenance.manage'] },
+      { text: 'Saat jatuh tempo (atau H-lead time), sistem membuat tiket untuk setiap unit dan memberi tahu teknisi. Jadwal maju otomatis ke periode berikutnya.' },
+      { text: 'Tiket dengan checklist hanya bisa ditandai Selesai dikerjakan setelah semua item dicentang.' },
     ],
-    statuses: [
-      { label: 'Baru', color: '--red', meaning: 'Belum ada yang menangani.' },
-      { label: 'Ditugaskan', color: '--vio', meaning: 'Sudah diambil, belum dikerjakan.' },
-      { label: 'Dikerjakan', color: '--blu', meaning: 'Perbaikan sedang berjalan.' },
-      { label: 'Menunggu suku cadang', color: '--amb', meaning: 'Tertunda menunggu barang.' },
-      { label: 'Selesai dikerjakan', color: '--cya', meaning: 'Menunggu hasilnya dicek.' },
-      { label: 'Terverifikasi', color: '--grn', meaning: 'Hasil sudah dicek, tinggal ditutup.' },
-      { label: 'Ditutup', color: '--gry', meaning: 'Tiket selesai.' },
-    ],
+    statuses: explain(TICKET_STATUS, TICKET_COLORS, {
+      OPEN: 'Belum ada teknisi.', ASSIGNED: 'Sudah ada teknisi, belum mulai.', IN_PROGRESS: 'Sedang dikerjakan.', WAITING_PARTS: 'Menunggu suku cadang.',
+      COMPLETED: 'Selesai dikerjakan, menunggu diperiksa.', VERIFIED: 'Hasil sudah diperiksa.', CLOSED: 'Tiket ditutup.',
+    }),
     tips: [
-      { text: 'Klik [Foto] pada tiket untuk mengunggah foto sebelum dan sesudah perbaikan.' },
+      { text: 'Tombol [Preventive] / [Perbaikan] di atas daftar menyaring sumber tiket.' },
+      { text: '[Buat tiket sekarang] di jadwal menerbitkan tiket jatuh tempo berikutnya lebih awal.', need: ['maintenance.manage'] },
       { text: 'Tiket tidak mengubah status unit. Ubah unit ke Maintenance, lalu kembali ke Siap huni, lewat menu Unit.', need: ['unit.status.update'] },
-      { text: 'Tulis masalah dengan jelas, misalnya “AC kamar utama menetes”, supaya teknisi membawa alat yang tepat.', need: ['maintenance.create'] },
     ],
-    next: ['/unit'],
+    next: ['/unit', '/komplain', '/laporan/maintenance'],
   },
+
   '/pembayaran': {
     title: 'Invoice',
     purpose: 'Mencatat uang masuk dan memastikan setiap pembayaran benar-benar diterima.',

@@ -1,6 +1,6 @@
 import { BOOKING_STATUS, RENT_TYPES } from '@/features/bookings/types';
 import { DEPOSIT_STATUS, INVOICE_STATUS, INVOICE_TYPES, PAYMENT_METHODS } from '@/features/finance/labels';
-import { GUEST_STATUS, PRIORITIES, TICKET_STATUS } from '@/features/operations/labels';
+import { GUEST_STATUS, MAINTENANCE_CATEGORIES, PRIORITIES, TICKET_STATUS } from '@/features/operations/labels';
 import { COMPLAINT_CATEGORIES, COMPLAINT_STATUS } from '@/features/frontoffice/labels';
 import { UNIT_STATUS } from '@/lib/format';
 
@@ -11,13 +11,14 @@ export interface ReportRow {
   startDate?: string; endDate?: string; dueDate?: string; rentType?: string; nights?: number; emptyNights?: number; occupancy?: number; bookings?: number;
   amount?: number; subtotal?: number; discount?: number; additionalCharges?: number; rent?: number; depositAmount?: number; total?: number; paid?: number; paidAmount?: number; outstanding?: number; revenue?: number; lateDays?: number;
   received?: number; deducted?: number; refunded?: number; held?: number; state?: string; refundedAt?: string | null; refundMethod?: string | null; refundReference?: string | null;
-  unitType?: string; location?: string; operationalStatus?: string;
+  unitType?: string; location?: string | null; operationalStatus?: string;
   kind?: string; reason?: string | null; invoiceStatus?: string; refundStatus?: string; paidAt?: string | null; paidBy?: string | null; daysLeft?: number;
   unitStatus?: string; guestName?: string | null; until?: string | null; currentCode?: string | null; nextCode?: string | null; nextStart?: string | null;
   fullName?: string; phone?: string; email?: string | null; guestStatus?: string; lastStay?: string | null;
   name?: string; purpose?: string; vehiclePlate?: string | null; arrivedAt?: string; departedAt?: string | null; minutes?: number | null;
   priority?: string; ticketStatus?: string; cost?: number; assignedTo?: string | null; reportedBy?: string | null;
   category?: string; complaintStatus?: string; reporterName?: string; resolvedAt?: string | null; hours?: number; slaMet?: boolean; escalated?: boolean; rating?: number | null; reopened?: number;
+  source?: string; scheduledFor?: string | null;
   booking?: { id: string; code: string; guest: { fullName: string; phone: string }; unit: { number: string; unitType: { name: string } } };
   guest?: { fullName: string; phone?: string }; unit?: { number: string; unitType?: { name: string } };
 }
@@ -211,11 +212,14 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
     about: 'Tiket perbaikan yang dibuat pada periode ini, dengan biaya dan petugasnya.',
     filter: { label: 'Status', field: 'ticketStatus', options: TICKET_STATUS },
     columns: [
-      { label: 'Dibuat', as: 'stamp', value: (row) => row.createdAt }, unit, { label: 'Masalah', value: (row) => row.description },
+      { label: 'Dibuat', as: 'stamp', value: (row) => row.createdAt }, unit, { label: 'Area / aset', value: (row) => row.location },
+      { label: 'Kategori', value: (row) => name(MAINTENANCE_CATEGORIES, row.category ?? 'GENERAL') },
+      { label: 'Sumber', value: (row) => (row.source === 'PREVENTIVE' ? 'Preventive' : 'Perbaikan') }, { label: 'Jatuh tempo', as: 'day', value: (row) => row.scheduledFor },
+      { label: 'Masalah', value: (row) => row.description },
       { label: 'Prioritas', value: (row) => name(PRIORITIES, row.priority) }, { label: 'Status', value: (row) => name(TICKET_STATUS, row.ticketStatus) },
       { label: 'Pelapor', value: (row) => row.reportedBy }, { label: 'Teknisi', value: (row) => row.assignedTo }, money('Biaya', 'cost'),
     ],
-    totals: [total('Biaya perbaikan', 'cost'), { label: 'Belum ditutup', as: 'number', value: (rows) => rows.filter((row) => row.ticketStatus !== 'CLOSED').length }],
+    totals: [total('Biaya perbaikan', 'cost'), { label: 'Preventive', as: 'number', value: (rows) => rows.filter((row) => row.source === 'PREVENTIVE').length }, { label: 'Belum ditutup', as: 'number', value: (rows) => rows.filter((row) => row.ticketStatus !== 'CLOSED').length }],
   },
   {
     key: 'complaints', label: 'Komplain', permission: 'report.operational', scope: 'period',

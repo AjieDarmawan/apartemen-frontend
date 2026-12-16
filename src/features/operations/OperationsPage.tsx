@@ -1,21 +1,18 @@
 'use client';
 
-import { PRIORITIES, TICKET_STATUS } from './labels';
 import { useState } from 'react';
-import { Card, Chip, ErrorState, Modal, PageHeader } from '@/components/ui';
+import { Card, Chip, ErrorState, PageHeader } from '@/components/ui';
 import { DataTable, Form, NumberField, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
 import { ListFilters, useFilters } from '@/components/ListFilters';
 import { patch, post } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { ChangePassword } from '@/features/settings/ChangePassword';
 import { SlaSettings } from '@/features/frontoffice/SlaSettings';
-import { Attachments } from '@/components/Attachments';
 import { AppearanceSettings } from '@/features/settings/AppearanceSettings';
-import { fd, rp } from '@/lib/format';
+import { fd } from '@/lib/format';
 import type { Unit } from '@/features/bookings/types';
 
 type Visitor = { id: string; name: string; unitNumber?: string; purpose: string; arrivedAt: string; departedAt?: string };
-type Ticket = { id: string; unitNumber?: string; description: string; priority: string; status: string; cost: number; createdAt: string };
 type Notification = { id: string; message: string; readAt?: string; createdAt: string };
 type DownPaymentType = 'NONE' | 'PERCENT_TOTAL' | 'PERCENT_RENT' | 'FIXED';
 type Settings = {
@@ -23,15 +20,6 @@ type Settings = {
   downPaymentType: DownPaymentType; downPaymentValue: number; checkinPaymentRule: 'FULL' | 'DOWN_PAYMENT'; cancelPaidPolicy: 'BLOCK' | 'FORFEIT' | 'REFUND' | 'CHOOSE';
 };
 
-const PRIORITY_COLORS: Record<string, string> = { LOW: '--gry', NORMAL: '--blu', HIGH: '--amb', URGENT: '--red' };
-const TICKET_COLORS: Record<string, string> = {
-  OPEN: '--red', ASSIGNED: '--vio', IN_PROGRESS: '--blu', WAITING_PARTS: '--amb', COMPLETED: '--cya', VERIFIED: '--grn', CLOSED: '--gry',
-};
-const transitions: Record<string, [string, string][]> = {
-  OPEN: [['ASSIGNED', 'Ambil tiket']], ASSIGNED: [['IN_PROGRESS', 'Mulai']],
-  IN_PROGRESS: [['WAITING_PARTS', 'Tunggu suku cadang'], ['COMPLETED', 'Selesai dikerjakan']],
-  WAITING_PARTS: [['IN_PROGRESS', 'Lanjutkan']], COMPLETED: [['VERIFIED', 'Verifikasi']], VERIFIED: [['CLOSED', 'Tutup tiket']],
-};
 
 export function VisitorsPage() {
   const units = useResource<Unit[]>('/units');
@@ -66,54 +54,6 @@ export function VisitorsPage() {
 
 function UnitField({ units }: { units?: Unit[] }) {
   return <label>Unit<select name="unitId" required><option value="">Pilih unit</option>{units?.map((unit) => <option key={unit.id} value={unit.id}>{unit.number}</option>)}</select></label>;
-}
-
-export function MaintenancePage() {
-  const { can } = useAuth();
-  const units = useResource<Unit[]>('/units');
-  const filters = useFilters({}, 'priority');
-  const list = useList<Ticket>(`/maintenance-tickets?${filters.params}`);
-  const save = useWrite((form: FormData) => post('/maintenance-tickets', { unitId: Text(form, 'unitId'), description: Text(form, 'description'), priority: Text(form, 'priority') }));
-  const transition = useWrite(({ id, status }: { id: string; status: string }) => post(`/maintenance-tickets/${id}/transition`, { status }));
-  const [costTicket, setCostTicket] = useState<Ticket>();
-  const [photoTicket, setPhotoTicket] = useState<Ticket>();
-  const cost = useWrite((form: FormData) => post(`/maintenance-tickets/${costTicket!.id}/costs`, { amount: NumberField(form, 'amount'), reason: Text(form, 'reason') }), () => setCostTicket(undefined));
-
-  return <><PageHeader title="Maintenance" subtitle="Pantau perbaikan unit, penugasan, dan biaya." />
-    <div className="space-y-4">
-      {can('maintenance.create') && <Card title="Tiket baru"><Form onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error ?? units.error} action="Buat tiket">
-        <UnitField units={units.data} />
-        <label>Prioritas<select name="priority" defaultValue="NORMAL"><option value="LOW">Rendah</option><option value="NORMAL">Normal</option><option value="HIGH">Tinggi</option><option value="URGENT">Mendesak</option></select></label>
-        <label className="md:col-span-2">Masalah<textarea name="description" required minLength={3} maxLength={600} /></label>
-      </Form>{save.isSuccess && <p className="mt-3 text-sm text-primary" role="status">Tiket dibuat.</p>}</Card>}
-      <Card title="Daftar tiket"><ListFilters filters={filters} search="Masalah" status={TICKET_STATUS} kind={{ label: 'Prioritas', options: PRIORITIES }} periodLabel="Tanggal lapor" />
-        <QueryState pending={list.result.isPending} error={list.result.error}>
-        {transition.error && <ErrorState error={transition.error} />}
-        <DataTable rows={list.result.data?.data ?? []} columns={[
-          { label: 'Unit', render: (row) => row.unitNumber }, { label: 'Masalah', render: (row) => row.description },
-          { label: 'Dilaporkan', render: (row) => new Date(row.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) },
-          { label: 'Prioritas', render: (row) => <Chip color={PRIORITY_COLORS[row.priority] ?? '--gry'}>{PRIORITIES[row.priority] ?? row.priority}</Chip> },
-          { label: 'Status', render: (row) => <Chip color={TICKET_COLORS[row.status] ?? '--gry'}>{TICKET_STATUS[row.status] ?? row.status}</Chip> },
-          { label: 'Biaya', render: (row) => rp(row.cost) },
-          { label: 'Aksi', render: (row) => <div className="flex flex-wrap gap-2">
-            <button className="btn s" onClick={() => setPhotoTicket(row)}>Foto</button>
-            {can('maintenance.manage') && transitions[row.status]?.map(([status, label]) => <button className="btn s" key={status} disabled={transition.isPending} onClick={() => transition.mutate({ id: row.id, status })}>{label}</button>)}
-            {can('maintenance.manage') && row.status !== 'CLOSED' && <button className="btn s" onClick={() => { cost.reset(); setCostTicket(row); }}>Tambah biaya</button>}
-          </div> },
-        ]} />{list.pages}
-      </QueryState></Card>
-      {costTicket && <Card title={`Biaya unit ${costTicket.unitNumber}`} actions={<button className="btn s" onClick={() => setCostTicket(undefined)}>Tutup</button>}><Form onSubmit={(form) => cost.mutate(form)} pending={cost.isPending} error={cost.error} action="Simpan biaya">
-        <label>Jumlah (Rp)<input name="amount" required type="number" min={1} /></label><label>Keterangan<input name="reason" required minLength={3} maxLength={300} /></label>
-      </Form></Card>}
-    </div>
-    <Modal open={!!photoTicket} title={photoTicket && `Foto perbaikan unit ${photoTicket.unitNumber}`} onClose={() => setPhotoTicket(undefined)}>
-      {photoTicket && <div className="space-y-3">
-        <p className="text-sm text-muted">{photoTicket.description}</p>
-        <p className="text-sm text-muted">Unggah <b>Foto sebelum</b> saat melapor, dan <b>Foto sesudah</b> setelah perbaikan sebagai bukti ke pelapor dan pemilik.</p>
-        <Attachments ownerType="MAINTENANCE_TICKET" ownerId={photoTicket.id} readOnly={photoTicket.status === 'CLOSED'} addOnly={photoTicket.status === 'VERIFIED'} />
-      </div>}
-    </Modal>
-  </>;
 }
 
 export function NotificationsPage() {
