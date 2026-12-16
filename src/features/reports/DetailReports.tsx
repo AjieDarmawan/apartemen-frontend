@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
-import { Card, Empty } from '@/components/ui';
+import { Card, Chip, Empty } from '@/components/ui';
 import { QueryState } from '@/components/Workspace';
 import { get } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -12,6 +12,7 @@ import { downloadCsv } from '@/lib/csv';
 import { fd, rp } from '@/lib/format';
 import { pastPresets, shiftDate, todayIn } from '@/lib/period';
 import { DETAIL_REPORTS, type ReportColumn, type ReportRow } from './reportDefinitions';
+import { ReportCharts } from './ReportCharts';
 import { PeriodFilter } from './PeriodFilter';
 
 const STEP = 100;
@@ -54,12 +55,14 @@ export function DetailReports({ keys }: { keys: string[] }) {
   const cell = (column: ReportColumn, row: ReportRow): ReactNode => {
     const value = column.value(row);
     if (value === null || value === undefined || value === '') return '—';
+    if (column.color) return <Chip color={column.color(row) ?? '--gry'}>{value}</Chip>;
     switch (column.as) {
       case 'money': return rp(Number(value));
       case 'number': return Number(value).toLocaleString('id-ID');
       case 'day': return fd(String(value).slice(0, 10), true);
       case 'stamp': return stamp(String(value));
       case 'booking': return <Link href={`/booking/${row.booking?.id ?? row.id}`} className="font-bold underline-offset-2 hover:underline">{value}</Link>;
+      case 'map': return <a className="underline underline-offset-2" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${value}`}>Lihat peta{row.accuracyM ? ` ±${row.accuracyM} m` : ''}</a>;
       default: return value;
     }
   };
@@ -93,6 +96,7 @@ export function DetailReports({ keys }: { keys: string[] }) {
       <label>Cari<input type="search" placeholder="Penyewa, unit, nomor…" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
       <button type="button" className="btn" disabled={!rows.length || isPlaceholderData} onClick={exportCsv}><Download size={16} />Unduh CSV (Excel)</button>
     </PeriodFilter>
+    {report.charts && valid && rows.length > 0 && <div className={isPlaceholderData ? 'report-body stale' : 'report-body'}><ReportCharts charts={report.charts} rows={rows} range={dated ? range : undefined} timeZone={timeZone} /></div>}
     <Card title={report.label} subtitle={report.about}>
       {!valid ? <Empty>Pilih tanggal mulai dan selesai yang benar.</Empty> : <QueryState pending={isPending || (!all && !error)} error={error}>
         <div className={isPlaceholderData ? 'report-body stale' : 'report-body'} aria-busy={isPlaceholderData}>

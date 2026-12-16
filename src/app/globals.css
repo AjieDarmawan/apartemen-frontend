@@ -711,3 +711,22 @@ a.metric:hover{border-color:var(--pri);background:var(--tint)}
 
 .stat-label{line-height:1.25}
 .bar-chart.wide-axis{--axis:58px}
+
+/* Grafik laporan */
+.report-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.report-charts .card{margin:0}
+.report-charts>:last-child:nth-child(odd){grid-column:1/-1}
+@media(max-width:1000px){.report-charts{grid-template-columns:minmax(0,1fr)}}
+.chart-legend{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--mute)}
+.chart-legend li{display:inline-flex;align-items:center;gap:6px}.chart-legend b{color:var(--ink);font-variant-numeric:tabular-nums}
+.rank-chart{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.rank-chart li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;font-size:13px}
+.rank-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank-chart li b{font-weight:600;font-variant-numeric:tabular-nums}
+.rank-track{grid-column:1/-1;height:8px;border-radius:4px;background:var(--soft);overflow:hidden}
+.rank-track>div{display:flex;gap:2px;height:100%;min-width:4px}.rank-track i{display:block;height:100%}.rank-track i:last-child{border-radius:0 4px 4px 0}
+.rank-chart .rank-rest{display:block;color:var(--mute);font-size:12.5px}
+.sub-h a{float:right;font-weight:600;color:var(--pri);text-transform:none;letter-spacing:0}
+.patrol-findings{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px;font-size:13px}
+.patrol-findings li{border-left:3px solid var(--red);padding-left:10px}.patrol-findings small{display:block;color:var(--mute)}
+@media(min-width:1200px){.report-charts .bar-chart{min-width:0}}

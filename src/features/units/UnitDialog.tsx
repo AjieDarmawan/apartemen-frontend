@@ -56,7 +56,7 @@ export function UnitDialog({ id, onClose }: { id: string | null; onClose: () => 
           <div className="grid g2">
             <div className="rcpt"><dl>
               <dt>Tipe</dt><dd>{u.unitType.name} · {u.unitType.bedrooms || 'Studio'} KT / {u.unitType.bathrooms} KM</dd>
-              <dt>Lokasi</dt><dd>{u.tower.name} · Lantai {u.floor}</dd>
+              <dt>Lokasi</dt><dd>{u.tower.name}{u.block ? ` · ${u.block}` : ''} · Lantai {u.floor}</dd>
               <dt>Luas</dt><dd>{u.areaM2} m² · kapasitas {u.unitType.capacity} orang</dd>
               <dt>Status fisik</dt><dd>{OP_LABEL[u.operationalStatus]}</dd>
               {u.pricing && <><dt>Harga</dt><dd>{rp(u.pricing.daily)}/malam · {rp(u.pricing.weekly)}/minggu · {rp(u.pricing.monthly)}/bulan</dd><dt>Deposit</dt><dd>{rp(u.pricing.deposit)}</dd></>}

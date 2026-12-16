@@ -1,7 +1,7 @@
 import type { Price } from '../properties/types';
 
 export interface UnitRow {
-  id: string; number: string; propertyId: string;
+  id: string; number: string; block: string | null; propertyId: string;
   tower: { id: string; code: string; name: string }; floor: number;
   unitType: { id: string; name: string; bedrooms: number; bathrooms: number; capacity: number };
   areaM2: number; operationalStatus: 'READY' | 'CLEANING' | 'MAINTENANCE' | 'INACTIVE'; status: string;

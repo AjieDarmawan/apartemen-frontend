@@ -39,7 +39,7 @@ export function PatrolPage() {
   const tabs = TABS.filter(([, , permission]) => !permission || can(permission));
   const tab = tabs.some(([value]) => value === requested) ? requested : tabs[0]?.[0] ?? '';
   return <>
-    <PageHeader title="Patroli & CCTV" subtitle="Ronde patroli dengan pindai QR di setiap titik, dan pengecekan kamera CCTV." />
+    <PageHeader title="Patroli & CCTV" subtitle="Ronde patroli dengan pindai QR di setiap titik, dan pengecekan kamera CCTV." actions={can('report.operational') && <Link className="btn" href="/laporan/patroli">Laporan patroli</Link>} />
     <div className="tabs mb-4" role="tablist" aria-label="Tampilan patroli">
       {tabs.map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value} className={tab === value ? 'on' : ''}
         onClick={() => router.replace(value ? `/patroli?tab=${value}` : '/patroli', { scroll: false })}>{label}</button>)}

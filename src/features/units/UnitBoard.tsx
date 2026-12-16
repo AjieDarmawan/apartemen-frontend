@@ -38,7 +38,7 @@ export function UnitBoard({ units, onOpen }: { units: UnitRow[]; onOpen: (id: st
               {rooms.map((unit) => {
                 const status = UNIT_STATUS[unit.status]!;
                 return <button key={unit.id} className="unit-tile" style={cssVar(status.color)} onClick={() => onOpen(unit.id)}>
-                  <span className="unit-tile-heading"><strong>{unit.number}</strong><span className="unit-tile-type">{unit.unitType.name}</span></span>
+                  <span className="unit-tile-heading"><strong>{unit.number}</strong><span className="unit-tile-type">{unit.block ? `${unit.block} · ` : ''}{unit.unitType.name}</span></span>
                   <span className="unit-tile-status">{status.label}</span>
                 </button>;
               })}

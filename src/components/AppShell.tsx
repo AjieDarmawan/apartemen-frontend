@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Bell, ChevronRight, CircleHelp, LogOut as LogoutIcon, Menu, Moon, PanelLeft, Search, Sun, X } from 'lucide-react';
 import { BrandMark, BrandWordmark } from './Brand';
@@ -24,6 +24,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const pathname = usePathname();
+  const tab = useSearchParams().get('tab');
   const router = useRouter();
   const guide = useGuide(pathname);
   const canSearch = user?.scope === 'PLATFORM' ? can('platform.company.manage') : can('unit.view');
@@ -51,8 +52,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (!user) return null;
   const platform = user.scope === 'PLATFORM';
   const groups = visibleMenu(platform ? PLATFORM_MENU : TENANT_MENU, can);
-  // Tautan paling spesifik yang cocok dengan halaman ini (mis. /booking/baru, bukan /booking).
-  const activePath = allItems(groups).map((item) => item.path)
+  // Tautan paling spesifik yang cocok dengan halaman ini (mis. /booking/baru, bukan /booking; /parkir?tab=area, bukan /parkir).
+  const paths = allItems(groups).map((item) => item.path);
+  const activePath = paths.find((path) => tab && path === `${pathname}?tab=${tab}`) ?? paths
     .filter((path) => pathname === path || (path !== '/platform' && pathname.startsWith(path + '/')))
     .sort((first, second) => second.length - first.length)[0];
   const ThemeIcon = theme === 'light' ? Sun : Moon;

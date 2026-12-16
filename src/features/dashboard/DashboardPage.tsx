@@ -12,6 +12,7 @@ import { get } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fd, longDate, rp, rpShort, UNIT_STATUS } from '@/lib/format';
 import { COMPLAINT_CATEGORIES } from '@/features/frontoffice/labels';
+import { when } from '@/features/security/labels';
 import { MAINTENANCE_CATEGORIES } from '@/features/operations/labels';
 import { VerticalBarChart } from './VerticalBarChart';
 
@@ -32,7 +33,7 @@ interface Overview {
     visitorsToday: number; visitorsInside: number; parcelsWaiting: number; visitorsWeek: { date: string; count: number }[];
     complaints: { open: number; inProgress: number; overdue: number; byCategory: { category: string; count: number }[] };
   };
-  security?: { incidentsOpen: number; emergencies: number; incidents30: number; patrolsToday: number; checkpoints: number; camerasProblem: number; camerasTotal: number; parkingInside: number; parkingCapacity: number };
+  security?: { patrolWeek?: { rounds: number; safe: number; issues: number; missed: number; findings: { id: string; createdAt: string; checkpointName: string; reason: string | null; guard: string | null; incidentCode: string | null }[] }; incidentsOpen: number; emergencies: number; incidents30: number; patrolsToday: number; checkpoints: number; camerasProblem: number; camerasTotal: number; parkingInside: number; parkingCapacity: number };
   maintenance?: { open: number; urgent: number; overdue: number; mine: number; byCategory: { category: string; count: number }[] };
   staff?: { frontOffice: Leader[]; technicians: Leader[]; security: Leader[] };
 }
@@ -86,6 +87,19 @@ function Breakdown({ rows, labels, empty }: { rows: { category: string; count: n
     <span>{labels[row.category] ?? row.category}</span><b>{row.count}</b>
     <i style={{ width: `${pct(row.count, top)}%` }} />
   </li>)}</ul>;
+}
+
+/** Hasil pindai titik patroli 7 hari: aman, bermasalah, terlewat, dan temuan terakhir. */
+function PatrolWeek({ patrol, href }: { patrol: NonNullable<NonNullable<Overview['security']>['patrolWeek']>; href: string }) {
+  const rows = [{ label: 'Aman', color: '--grn', count: patrol.safe }, { label: 'Ada masalah', color: '--red', count: patrol.issues }, { label: 'Terlewat', color: '--gry', count: patrol.missed }];
+  return <>
+    <h3 className="sub-h">Hasil patroli 7 hari <Link href={href}>Lihat laporan</Link></h3>
+    {patrol.safe + patrol.issues + patrol.missed > 0 ? <>
+      <div className="stack-bar" aria-hidden>{rows.filter((row) => row.count).map((row) => <i key={row.label} style={{ flex: row.count, background: `var(${row.color})` }} />)}</div>
+      <ul className="chart-legend">{rows.map((row) => <li key={row.label}><span className="dot" style={{ background: `var(${row.color})` }} />{row.label} <b>{row.count}</b></li>)}</ul>
+      {patrol.findings.length > 0 && <ul className="patrol-findings">{patrol.findings.map((row) => <li key={row.id}><b>{row.checkpointName}</b>: {row.reason}<small>{[when(row.createdAt), row.guard, row.incidentCode ?? 'belum ada laporan kejadian'].filter(Boolean).join(' · ')}</small></li>)}</ul>}
+    </> : <p className="note">Belum ada titik yang dipindai dalam 7 hari.</p>}
+  </>;
 }
 
 function ModuleCard({ title, icon: Icon, color, href, linkLabel, children }: { title: string; icon: LucideIcon; color: string; href?: string; linkLabel?: string; children: ReactNode }) {
@@ -237,6 +251,7 @@ export function DashboardPage() {
           <Meter label="Parkir terisi" value={sec.parkingInside} max={sec.parkingCapacity} color={pct(sec.parkingInside, sec.parkingCapacity) >= 90 ? '--red' : '--vio'} note={`${sec.parkingInside} / ${sec.parkingCapacity}`} />
           <Meter label="Kamera normal" value={sec.camerasTotal - sec.camerasProblem} max={sec.camerasTotal} color="--grn" />
         </div>
+        {sec.patrolWeek && <PatrolWeek patrol={sec.patrolWeek} href={can('report.operational') ? '/laporan/patroli' : '/patroli'} />}
         <div className="dash-links">
           <Link href="/pos-jaga"><Footprints size={16} aria-hidden />Pos jaga</Link>
           <Link href="/parkir"><Car size={16} aria-hidden />Parkir</Link>

@@ -164,7 +164,7 @@ export const GUIDES: Record<string, Guide> = {
     next: ['/booking/baru', '/booking'],
   },
   '/properti': {
-    title: 'Properti & harga',
+    title: 'Properti & unit',
     purpose: 'Menyiapkan gedung, lantai, tipe unit, tarif, dan unit. Biasanya dikerjakan sekali di awal.',
     steps: [
       { text: 'Klik [Tambah properti], isi nama, kode, dan alamat.' },
@@ -430,12 +430,13 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Di setiap titik, pindai QR (atau ketik kodenya), pilih kondisi [Aman] atau [Ada masalah], lalu klik [Catat titik].', need: ['security.patrol'] },
       { text: 'Setelah semua titik, klik [Selesaikan ronde]. Titik yang terlewat wajib dijelaskan di catatan.', need: ['security.patrol'] },
       { text: 'Di tab [CCTV], klik [Cek] pada kamera dan catat kondisinya.' },
+      { text: 'Klik [Laporan patroli] untuk melihat titik mana yang aman, bermasalah, atau terlewat.', need: ['report.operational'] },
     ],
     tips: [
       { text: 'Satu petugas hanya bisa menjalankan satu ronde pada satu waktu.' },
       { text: 'Kamera yang dicatat mati atau rusak otomatis dibuatkan tiket maintenance berprioritas tinggi, sekali selama tiketnya masih terbuka.' },
     ],
-    next: ['/kejadian', '/maintenance', '/laporan/keamanan'],
+    next: ['/kejadian', '/maintenance', '/laporan/patroli'],
   },
   '/patroli/scan': {
     title: 'Pindai patroli',
@@ -588,6 +589,22 @@ export const GUIDES: Record<string, Guide> = {
     ],
     next: ['/pembayaran', '/check-out'],
   },
+  '/penghuni': {
+    title: 'Penghuni & kartu akses',
+    purpose: 'Melihat siapa yang tinggal di tiap unit (penyewa atau pemilik), anggota keluarganya, kendaraan, kartu akses, dan riwayat penghuni unit.',
+    steps: [
+      { text: 'Daftar hunian terisi otomatis dari penyewa yang sudah check-in. Untuk unit yang ditempati pemiliknya sendiri, klik [Catat pemilik tinggal].' },
+      { text: 'Klik [Detail] pada unit untuk menambah anggota hunian (suami/istri, anak, ART) dan melihat kendaraan serta riwayat unit.', need: ['resident.manage'] },
+      { text: 'Terbitkan kartu akses dari detail unit (untuk penyewa atau anggota), atau dari tab [Kartu akses] untuk staf dan pihak lain.', need: ['access.card.manage'] },
+      { text: 'Kartu yang hilang tandai [Hilang] dengan alasannya; kartu yang diserahkan kembali tandai [Dikembalikan].', need: ['access.card.manage'] },
+    ],
+    tips: [
+      { text: 'Saat penyewa check-out, kartu akses penyewa dan anggotanya otomatis diblokir dan anggotanya dicatat pindah.' },
+      { text: 'Kartu penyewa berlaku sampai akhir masa sewa bila tanggal berlaku dikosongkan.' },
+      { text: 'Nomor identitas anggota hanya disimpan 4 digit terakhir.' },
+    ],
+    next: ['/penyewa', '/parkir', '/check-out'],
+  },
   '/laporan': {
     title: 'Laporan',
     purpose: 'Melihat hasil usaha dan data operasional. Pilih jenis laporan di submenu Laporan.',
@@ -598,6 +615,8 @@ export const GUIDES: Record<string, Guide> = {
       { text: '[Unit & okupansi]: status unit hari ini dan kinerja tiap unit.' },
       { text: '[Penyewa & tamu] dan [Maintenance]: daftar penyewa, kunjungan tamu, dan tiket perbaikan.', need: ['report.operational'] },
       { text: '[Kinerja petugas]: check-in/out, pembayaran, tamu, paket, komplain selesai (dan ketepatan SLA), tiket selesai, patroli, dan log pos jaga per petugas.', need: ['report.operational'] },
+      { text: '[Patroli]: hasil setiap titik yang dipindai satpam (aman, ada masalah, terlewat), titik yang perlu perhatian, dan rekap ronde.', need: ['report.operational'] },
+      { text: 'Grafik di atas tabel mengikuti periode, filter, dan pencarian yang dipilih.' },
       { text: 'Pilih laporan di tab atas, atur periode atau properti, lalu klik [Unduh CSV (Excel)] untuk mengolahnya.' },
     ],
     tips: [

@@ -48,7 +48,7 @@ export function PropertiesPage() {
   const manageUnits = can('unit.manage');
   const manageProperty = can('property.manage');
 
-  return <><PageHeader title="Properti & harga" subtitle="Atur harga sewa, tipe unit, unit, tower, dan lantai."
+  return <><PageHeader title="Properti & unit" subtitle="Atur harga sewa, tipe unit, unit, tower, dan lantai."
     actions={manageProperty && <button className="btn p" onClick={() => open({ kind: 'property' })}>Tambah properti</button>} />
     <QueryState pending={list.isPending} error={list.error}>
       {!list.data?.length && <Card><Empty>Belum ada properti. Mulai dari Tambah properti, lalu isi tower, lantai, tipe unit, harga, dan unitnya.</Empty></Card>}
