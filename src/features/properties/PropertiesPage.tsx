@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Card, Modal, PageHeader } from '@/components/ui';
 import { Form, NumberField, QueryState, Text, useResource, useWrite } from '@/components/Workspace';
 import { post } from '@/lib/api';
+import { Attachments } from '@/components/Attachments';
 
 type Floor = { id: string; label: string; unitCount: number };
 type Tower = { id: string; name: string; code: string; floors: Floor[] };
@@ -20,6 +21,7 @@ const names = { property: 'Properti', tower: 'Tower', floor: 'Lantai', type: 'Ti
 export function PropertiesPage() {
   const list = useResource<Property[]>('/properties');
   const [action, setAction] = useState<Action>();
+  const [files, setFiles] = useState<Property>();
   const write = useWrite(async (form: FormData) => {
     if (!action) return;
     switch (action.kind) {
@@ -37,6 +39,7 @@ export function PropertiesPage() {
     <QueryState pending={list.isPending} error={list.error}>
       <div className="space-y-4">{list.data?.map((property) => <Card key={property.id} title={property.name} subtitle={[property.code, property.address].filter(Boolean).join(' · ')}
         actions={<div className="flex flex-wrap gap-2">
+          <button className="btn s" onClick={() => setFiles(property)}>Dokumen & foto</button>
           <button className="btn s" onClick={() => open({ kind: 'tower', property })}>Tambah tower</button>
           <button className="btn s" onClick={() => open({ kind: 'type', property })}>Tambah tipe</button>
           <button className="btn s" disabled={!property.unitTypes.length || !property.towers.some((tower) => tower.floors.length)} onClick={() => open({ kind: 'unit', property })}>Tambah unit</button>
@@ -70,6 +73,9 @@ export function PropertiesPage() {
           {([['daily', 'Harian'], ['weekly', 'Mingguan'], ['monthly', 'Bulanan'], ['deposit', 'Deposit']] as const).map(([name, label]) => <label key={name}>{label} (Rp)<input name={name} type="number" min={0} max={1000000000000} required /></label>)}
         </>}
       </Form>}
+    </Modal>
+    <Modal open={!!files} wide title={files ? `${files.name} · dokumen & foto` : ''} onClose={() => setFiles(undefined)}>
+      {files && <Attachments ownerType="PROPERTY" ownerId={files.id} />}
     </Modal>
   </>;
 }

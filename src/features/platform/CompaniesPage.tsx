@@ -3,10 +3,11 @@
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Lock, Plus } from 'lucide-react';
+import { Lock, Pencil, Plus } from 'lucide-react';
 import { get, post } from '../../lib/api';
 import { COMPANY_STATUS, fd, rp } from '../../lib/format';
 import { Card, Chip, ErrorState, Loading, Modal, PageHeader, useToast } from '../../components/ui';
+import { CompanyAdminsPanel, CompanyEditForm } from './CompanyProfilePanel';
 import { SubscriptionPanel } from './SubscriptionPanel';
 import type { CompanyRow, Plan } from './types';
 
@@ -14,9 +15,11 @@ export function CompaniesPage({ usageView = false }: { usageView?: boolean }) {
   const params = useSearchParams();
   const [q, setQ] = useState(params.get('q') ?? '');
   const [st, setSt] = useState('');
-  const [sel, setSel] = useState<CompanyRow | null>(null);
+  const [selId, setSelId] = useState<string>();
   const [creating, setCreating] = useState(false);
   const list = useQuery({ queryKey: ['companies'], queryFn: () => get<CompanyRow[]>('/platform/companies').then((r) => r.data) });
+  // dialog selalu membaca data terbaru dari daftar (setelah edit / ganti paket)
+  const sel = list.data?.find((c) => c.id === selId) ?? null;
   const rows = (list.data ?? []).filter((c) => (!st || c.status === st) && (!q || `${c.name} ${c.code}`.toLowerCase().includes(q.toLowerCase())));
 
   return (
@@ -46,13 +49,13 @@ export function CompaniesPage({ usageView = false }: { usageView?: boolean }) {
                   <td>{c.usage.lastLoginAt ? new Date(c.usage.lastLoginAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '—'}</td>
                 </> : <><td>{c.usage.units}/{quota ?? 'custom'}</td><td>{c.subscription ? fd(c.subscription.endsAt, true) : '—'}</td></>}
                 <td><Chip color={s.color}>{s.label}</Chip></td>
-                {!usageView && <td><button className="btn s" onClick={() => setSel(c)}>Kelola</button></td>}
+                {!usageView && <td><button className="btn s" onClick={() => setSelId(c.id)}>Kelola</button></td>}
               </tr>
             );
           })}
         </tbody></table></div>}
       </Card>
-      <CompanyDialog company={sel} onClose={() => setSel(null)} />
+      <CompanyDialog key={selId} company={sel} onClose={() => setSelId(undefined)} />
       <CreateCompanyDialog open={creating} onClose={() => setCreating(false)} />
     </>
   );
@@ -62,6 +65,7 @@ function CompanyDialog({ company: c, onClose }: { company: CompanyRow | null; on
   const qc = useQueryClient();
   const toast = useToast();
   const [reason, setReason] = useState('');
+  const [editing, setEditing] = useState(false);
   const m = useMutation({
     mutationFn: (status: string) => post(`/platform/companies/${c!.id}/status`, { status, reason: reason || undefined }),
     onSuccess: () => { toast('Status perusahaan diperbarui'); qc.invalidateQueries({ queryKey: ['companies'] }); qc.invalidateQueries({ queryKey: ['platform-dash'] }); onClose(); },
@@ -73,14 +77,17 @@ function CompanyDialog({ company: c, onClose }: { company: CompanyRow | null; on
     <Modal open={!!c} wide onClose={onClose} title={c ? <>{c.name} <Chip color={COMPANY_STATUS[c.status]!.color}>{COMPANY_STATUS[c.status]!.label}</Chip></> : ''}
       footer={c && <>{actions.map((a) => <button key={a} className={`btn${a === 'ACTIVE' ? ' p' : ' d'}`} disabled={m.isPending} onClick={() => m.mutate(a)}>{LBL[a]}</button>)}</>}>
       {c && <>
-        <div className="grid g2">
-          <div className="rcpt"><dl><dt>Kode</dt><dd>{c.code}</dd><dt>PIC</dt><dd>{c.picName ?? '—'}</dd><dt>Email</dt><dd>{c.email ?? '—'}</dd><dt>Alamat</dt><dd>{c.address ?? '—'}</dd></dl></div>
+        <div className="flex items-center justify-between gap-2"><h3>Profil perusahaan</h3>
+          <button className="btn s" onClick={() => setEditing(!editing)}>{editing ? 'Batal ubah' : <><Pencil size={14} />Ubah data</>}</button></div>
+        {editing ? <CompanyEditForm company={c} onDone={() => setEditing(false)} /> : <div className="grid g2">
+          <div className="rcpt"><dl><dt>Kode</dt><dd>{c.code}</dd><dt>Jenis usaha</dt><dd>{c.businessType}</dd><dt>PIC</dt><dd>{c.picName ?? '—'}</dd><dt>Telepon</dt><dd>{c.phone ?? '—'}</dd><dt>Email</dt><dd>{c.email ?? '—'}</dd><dt>Alamat</dt><dd>{c.address ?? '—'}</dd><dt>Zona waktu</dt><dd>{c.timezone}</dd></dl></div>
           <div className="rcpt"><dl>
             <dt>Paket</dt><dd>{c.subscription ? `${c.subscription.plan} · ${rp(c.subscription.priceMonthly)}/bln` : '—'}</dd>
             <dt>Penggunaan</dt><dd>{c.usage.properties} properti · {c.usage.units} unit · {c.usage.users} user</dd>
           </dl></div>
-        </div>
+        </div>}
         <SubscriptionPanel company={c} />
+        <CompanyAdminsPanel company={c} />
         <h3>Status perusahaan</h3>
         <label>Alasan perubahan status (tercatat di audit log)<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Contoh: tagihan lewat jatuh tempo" /></label>
         <div className="alert" style={{ ['--c' as string]: 'var(--blu)' }}><Lock size={18} className="ic" /><div>Suspend/nonaktif langsung mencabut sesi semua user perusahaan ini. Detail penghuni & transaksi tidak ditampilkan untuk TIP.</div></div>

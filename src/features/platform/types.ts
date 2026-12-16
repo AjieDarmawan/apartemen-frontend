@@ -1,5 +1,5 @@
 export interface CompanyRow {
-  id: string; code: string; name: string; businessType: string; picName: string | null; email: string | null; phone: string | null; address: string | null;
+  id: string; code: string; name: string; businessType: string; picName: string | null; email: string | null; phone: string | null; address: string | null; timezone: string;
   status: 'TRIAL' | 'ACTIVE' | 'SUSPENDED' | 'INACTIVE'; createdAt: string;
   subscription: Subscription | null;
   usage: { properties: number; units: number; users: number; lastLoginAt: string | null };
