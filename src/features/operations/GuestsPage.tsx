@@ -1,5 +1,6 @@
 'use client';
 
+import { GUEST_STATUS } from './labels';
 import { useState } from 'react';
 import { Card, Chip, Modal, PageHeader } from '@/components/ui';
 import { DataTable, Form, QueryState, Text, useList, useWrite } from '@/components/Workspace';
@@ -9,7 +10,6 @@ import { ListFilters, useFilters } from '@/components/ListFilters';
 import { Attachments } from '@/components/Attachments';
 import type { Guest } from '@/features/bookings/types';
 
-const GUEST_STATUS: Record<string, string> = { PROSPECTIVE: 'Calon penyewa', ACTIVE: 'Aktif', INACTIVE: 'Tidak aktif', BLACKLISTED: 'Daftar hitam' };
 const GUEST_COLORS: Record<string, string> = { PROSPECTIVE: '--blu', ACTIVE: '--grn', INACTIVE: '--gry', BLACKLISTED: '--red' };
 
 export function GuestsPage() {

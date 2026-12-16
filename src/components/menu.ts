@@ -43,7 +43,14 @@ export const TENANT_MENU: MenuGroup[] = [
     { path: '/tamu', label: 'Pengunjung (buku tamu)', icon: 'identification-card', anyOf: ['visitor.manage'] },
   ] },
   { label: 'Manajemen bisnis', items: [
-    { path: '/laporan', label: 'Laporan & analitik', icon: 'bar-chart', anyOf: ['report.operational', 'report.financial'] },
+    { label: 'Laporan & analitik', icon: 'bar-chart', children: [
+      { path: '/laporan', label: 'Penjualan & pendapatan', icon: 'chart-increasing', anyOf: ['report.financial'] },
+      { path: '/laporan/keuangan', label: 'Keuangan', icon: 'money-bag', anyOf: ['report.financial'] },
+      { path: '/laporan/booking', label: 'Booking & sewa', icon: 'calendar', anyOf: ['report.operational', 'report.financial'] },
+      { path: '/laporan/unit', label: 'Unit & okupansi', icon: 'door', anyOf: ['report.operational', 'report.financial'] },
+      { path: '/laporan/penyewa', label: 'Penyewa & tamu', icon: 'people-hugging', anyOf: ['report.operational'] },
+      { path: '/laporan/maintenance', label: 'Maintenance', icon: 'hammer-and-wrench', anyOf: ['report.operational'] },
+    ] },
     { path: '/pengguna', label: 'Manajemen tim (user)', icon: 'shield', anyOf: ['user.manage'] },
   ] },
   { label: 'Konfigurasi & sistem', items: [

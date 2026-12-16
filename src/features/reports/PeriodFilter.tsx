@@ -3,18 +3,18 @@
 import type { ReactNode } from 'react';
 import { useResource } from '@/components/Workspace';
 import { useAuth } from '@/lib/auth';
-import { pastPresets, type Period } from '@/lib/period';
+import { pastPresets, schedulePresets, type Period } from '@/lib/period';
 
 /** Baris filter laporan: periode cepat, tanggal, dan properti (bila lebih dari satu). Tanpa `range`, pilihan periode tidak tampil. */
-export function PeriodFilter({ today, range, onRange, propertyId, onProperty, children }: {
-  today: string; range?: Period; onRange: (range: Period) => void;
+export function PeriodFilter({ today, range, onRange, propertyId, onProperty, upcoming = false, children }: {
+  upcoming?: boolean; today: string; range?: Period; onRange: (range: Period) => void;
   propertyId: string; onProperty: (id: string) => void; children?: ReactNode;
 }) {
   const { can } = useAuth();
   const properties = useResource<{ id: string; name: string }[]>('/properties', can('unit.view'));
   return <div className="report-filters">
     {range && <>
-      <div className="tabs" role="group" aria-label="Pilihan periode">{pastPresets(today).map((option) => {
+      <div className="tabs" role="group" aria-label="Pilihan periode">{(upcoming ? schedulePresets(today) : pastPresets(today)).map((option) => {
         const on = option.from === range.from && option.to === range.to;
         return <button key={option.label} type="button" className={on ? 'on' : ''} aria-pressed={on} onClick={() => onRange({ from: option.from, to: option.to })}>{option.label}</button>;
       })}</div>

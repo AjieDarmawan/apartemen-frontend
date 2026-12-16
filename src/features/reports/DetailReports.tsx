@@ -10,19 +10,21 @@ import { get } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { downloadCsv } from '@/lib/csv';
 import { fd, rp } from '@/lib/format';
-import { pastPresets, todayIn } from '@/lib/period';
+import { pastPresets, shiftDate, todayIn } from '@/lib/period';
 import { DETAIL_REPORTS, type ReportColumn, type ReportRow } from './reportDefinitions';
 import { PeriodFilter } from './PeriodFilter';
 
 const STEP = 100;
 
-export function DetailReports() {
+/** Laporan dalam tab; `keys` = laporan yang tampil di halaman submenu ini. */
+export function DetailReports({ keys }: { keys: string[] }) {
   const { user, can } = useAuth();
   const timeZone = user?.company?.timezone ?? 'Asia/Jakarta';
   const [today] = useState(() => todayIn(timeZone));
-  const reports = DETAIL_REPORTS.filter((report) => can(report.permission));
+  const reports = keys.map((key) => DETAIL_REPORTS.find((report) => report.key === key)!).filter((report) => report && can(report.permission));
   const [key, setKey] = useState(reports[0]?.key);
-  const [range, setRange] = useState(() => { const { from, to } = pastPresets(today)[2]!; return { from, to }; });
+  const past = () => { const { from, to } = pastPresets(today)[2]!; return { from, to }; };
+  const [range, setRange] = useState(() => (reports[0]?.upcoming ? { from: today, to: shiftDate(today, 29) } : past()));
   const [propertyId, setPropertyId] = useState('');
   const [search, setSearch] = useState('');
   const [choice, setChoice] = useState('');
@@ -74,12 +76,17 @@ export function DetailReports() {
     report.columns.map((column) => column.label), ...rows.map((row) => report.columns.map((column) => plain(column, row))),
     [], ['Jumlah baris', rows.length], ...totals.map(({ label, amount }) => [label, amount]),
   ]);
-  const pick = (next: string) => { setKey(next); setSearch(''); setChoice(''); setLimit(STEP); };
+  const pick = (next: string) => {
+    const target = reports.find((row) => row.key === next);
+    // Laporan ke depan dan laporan lampau punya periode bawaan yang berbeda.
+    if (target && !!target.upcoming !== !!report.upcoming) setRange(target.upcoming ? { from: today, to: shiftDate(today, 29) } : past());
+    setKey(next); setSearch(''); setChoice(''); setLimit(STEP);
+  };
 
   return <>
-    <div className="tabs report-tabs" role="group" aria-label="Jenis laporan detail">{reports.map((row) =>
-      <button key={row.key} type="button" className={row.key === key ? 'on' : ''} aria-pressed={row.key === key} onClick={() => pick(row.key)}>{row.label}</button>)}</div>
-    <PeriodFilter today={today} range={dated ? range : undefined} onRange={setRange} propertyId={propertyId} onProperty={setPropertyId}>
+    {reports.length > 1 && <div className="tabs report-tabs" role="group" aria-label="Jenis laporan">{reports.map((row) =>
+      <button key={row.key} type="button" className={row.key === key ? 'on' : ''} aria-pressed={row.key === key} onClick={() => pick(row.key)}>{row.label}</button>)}</div>}
+    <PeriodFilter today={today} upcoming={report.upcoming} range={dated ? range : undefined} onRange={setRange} propertyId={propertyId} onProperty={setPropertyId}>
       {report.filter && <label>{report.filter.label}<select value={choice} onChange={(event) => setChoice(event.target.value)}>
         <option value="">Semua</option>{Object.entries(report.filter.options).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select></label>}

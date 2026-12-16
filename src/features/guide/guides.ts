@@ -338,18 +338,21 @@ export const GUIDES: Record<string, Guide> = {
   },
   '/laporan': {
     title: 'Laporan',
-    purpose: 'Melihat hasil usaha dan data operasional dalam periode tertentu.',
+    purpose: 'Melihat hasil usaha dan data operasional. Pilih jenis laporan di submenu Laporan & analitik.',
     steps: [
-      { text: 'Di tab [Penjualan & pendapatan], pilih periode cepat atau isi tanggal sendiri.', need: ['report.financial'] },
-      { text: 'Baca pendapatan, okupansi, dan unit terlaris. Klik [Lihat tabel] untuk angka per tanggal.', need: ['report.financial'] },
-      { text: 'Klik [Unduh CSV (Excel)] untuk mengolah atau mengirim laporan.', need: ['report.financial'] },
-      { text: 'Di tab [Laporan detail], pilih jenisnya: transaksi, booking terjual, kinerja unit, tagihan terbuka, atau deposit. Saring, cari, lalu unduh.' },
+      { text: '[Penjualan & pendapatan]: pendapatan, booking terjual, okupansi, dan unit terlaris.', need: ['report.financial'] },
+      { text: '[Keuangan]: transaksi pembayaran, tagihan terbuka, deposit, denda & biaya, dan pengembalian deposit.', need: ['report.financial'] },
+      { text: '[Booking & sewa]: booking terjual, semua booking, check-in, check-out, dan sewa yang akan berakhir.' },
+      { text: '[Unit & okupansi]: status unit hari ini dan kinerja tiap unit.' },
+      { text: '[Penyewa & tamu] dan [Maintenance]: daftar penyewa, kunjungan tamu, dan tiket perbaikan.', need: ['report.operational'] },
+      { text: 'Pilih laporan di tab atas, atur periode atau properti, lalu klik [Unduh CSV (Excel)] untuk mengolahnya.' },
     ],
     tips: [
       { text: 'Pendapatan hanya menghitung pembayaran yang sudah diterima. Deposit tidak ikut dihitung karena titipan.', need: ['report.financial'] },
-      { text: 'Nilai booking terjual bisa berbeda dari pendapatan karena belum tentu semuanya sudah dibayar.', need: ['report.financial'] },
+      { text: 'Sewa akan berakhir memakai periode ke depan, bawaan 30 hari. Hubungi penyewanya untuk perpanjangan.' },
+      { text: 'Laporan okupansi dan daftar penyewa menunjukkan posisi saat ini, tanpa pilihan periode.' },
     ],
-    next: ['/pembayaran', '/booking'],
+    next: ['/booking', '/pembayaran'],
   },
   '/notifikasi': {
     title: 'Notifikasi',
@@ -467,5 +470,5 @@ export const GUIDES: Record<string, Guide> = {
 };
 
 export function guideFor(pathname: string): Guide | undefined {
-  return GUIDES[pathname] ?? (/^\/booking\/[^/]+$/.test(pathname) ? GUIDES['/booking/:id'] : undefined);
+  return GUIDES[pathname] ?? (/^\/booking\/[^/]+$/.test(pathname) ? GUIDES['/booking/:id'] : pathname.startsWith('/laporan/') ? GUIDES['/laporan'] : undefined);
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { PRIORITIES, TICKET_STATUS } from './labels';
 import { useState } from 'react';
 import { Card, Chip, ErrorState, PageHeader } from '@/components/ui';
 import { DataTable, Form, NumberField, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
@@ -19,12 +20,7 @@ type Settings = {
   downPaymentType: DownPaymentType; downPaymentValue: number; checkinPaymentRule: 'FULL' | 'DOWN_PAYMENT'; cancelPaidPolicy: 'BLOCK' | 'FORFEIT' | 'REFUND' | 'CHOOSE';
 };
 
-const PRIORITIES: Record<string, string> = { LOW: 'Rendah', NORMAL: 'Normal', HIGH: 'Tinggi', URGENT: 'Mendesak' };
 const PRIORITY_COLORS: Record<string, string> = { LOW: '--gry', NORMAL: '--blu', HIGH: '--amb', URGENT: '--red' };
-const TICKET_STATUS: Record<string, string> = {
-  OPEN: 'Baru', ASSIGNED: 'Ditugaskan', IN_PROGRESS: 'Dikerjakan', WAITING_PARTS: 'Menunggu suku cadang',
-  COMPLETED: 'Selesai dikerjakan', VERIFIED: 'Terverifikasi', CLOSED: 'Ditutup',
-};
 const TICKET_COLORS: Record<string, string> = {
   OPEN: '--red', ASSIGNED: '--vio', IN_PROGRESS: '--blu', WAITING_PARTS: '--amb', COMPLETED: '--cya', VERIFIED: '--grn', CLOSED: '--gry',
 };

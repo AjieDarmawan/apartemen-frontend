@@ -1,5 +1,6 @@
 import { BOOKING_STATUS, RENT_TYPES } from '@/features/bookings/types';
-import { INVOICE_TYPES, PAYMENT_METHODS } from '@/features/finance/labels';
+import { DEPOSIT_STATUS, INVOICE_STATUS, INVOICE_TYPES, PAYMENT_METHODS } from '@/features/finance/labels';
+import { GUEST_STATUS, PRIORITIES, TICKET_STATUS } from '@/features/operations/labels';
 import { UNIT_STATUS } from '@/lib/format';
 
 /** Satu bentuk longgar untuk semua baris laporan; tiap laporan hanya mengisi kolomnya sendiri. */
@@ -10,6 +11,11 @@ export interface ReportRow {
   amount?: number; subtotal?: number; discount?: number; additionalCharges?: number; rent?: number; depositAmount?: number; total?: number; paid?: number; paidAmount?: number; outstanding?: number; revenue?: number; lateDays?: number;
   received?: number; deducted?: number; refunded?: number; held?: number; state?: string; refundedAt?: string | null; refundMethod?: string | null; refundReference?: string | null;
   unitType?: string; location?: string; operationalStatus?: string;
+  kind?: string; reason?: string | null; invoiceStatus?: string; refundStatus?: string; paidAt?: string | null; paidBy?: string | null; daysLeft?: number;
+  unitStatus?: string; guestName?: string | null; until?: string | null; currentCode?: string | null; nextCode?: string | null; nextStart?: string | null;
+  fullName?: string; phone?: string; email?: string | null; guestStatus?: string; lastStay?: string | null;
+  name?: string; purpose?: string; vehiclePlate?: string | null; arrivedAt?: string; departedAt?: string | null; minutes?: number | null;
+  priority?: string; ticketStatus?: string; cost?: number; assignedTo?: string | null; reportedBy?: string | null;
   booking?: { id: string; code: string; guest: { fullName: string; phone: string }; unit: { number: string; unitType: { name: string } } };
   guest?: { fullName: string; phone?: string }; unit?: { number: string; unitType?: { name: string } };
 }
@@ -24,6 +30,8 @@ export interface ReportDefinition {
   key: string; label: string; permission: 'report.financial' | 'report.operational'; about: string;
   /** now = posisi saat ini, tanpa pilihan periode. */
   scope: 'period' | 'now';
+  /** Periode ke depan (mis. sewa akan berakhir); bawaan 30 hari ke depan. */
+  upcoming?: boolean;
   columns: ReportColumn[];
   totals: { label: string; value: (rows: ReportRow[]) => number; as?: 'money' | 'number' }[];
   filter?: { label: string; field: keyof ReportRow; options: Record<string, string> };
@@ -32,6 +40,7 @@ export interface ReportDefinition {
 export const DEPOSIT_STATE: Record<string, string> = {
   HELD: 'Ditahan selama sewa', NOT_REQUESTED: 'Belum dikembalikan', WAITING_APPROVAL: 'Menunggu persetujuan', READY_TO_PAY: 'Disetujui, belum dibayar', SETTLED: 'Selesai',
 };
+const PENALTY_KIND: Record<string, string> = { PENALTY_INVOICE: 'Invoice denda', ADDITIONAL_INVOICE: 'Biaya tambahan', DEPOSIT_DEDUCTION: 'Potongan deposit' };
 const OPERATIONAL: Record<string, string> = { READY: 'Siap huni', CLEANING: UNIT_STATUS.CLEANING!.label, MAINTENANCE: UNIT_STATUS.MAINTENANCE!.label, INACTIVE: 'Nonaktif' };
 
 const name = (labels: Record<string, string>, key?: string | null) => (key ? labels[key] ?? key : null);
@@ -119,7 +128,103 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
       total('Sudah dikembalikan', 'refunded'), total('Dipotong', 'deducted'),
     ],
   },
+  {
+    key: 'penalties', label: 'Denda & biaya', permission: 'report.financial', scope: 'period',
+    about: 'Tagihan denda dan biaya tambahan yang terbit pada periode ini, ditambah potongan deposit saat check-out.',
+    filter: { label: 'Jenis', field: 'kind', options: PENALTY_KIND },
+    columns: [
+      { label: 'Tanggal', as: 'stamp', value: (row) => row.date }, { label: 'Jenis', value: (row) => name(PENALTY_KIND, row.kind) }, { label: 'Invoice', value: (row) => row.number },
+      bookingCode, guest, unit, { label: 'Keterangan', value: (row) => row.reason }, money('Jumlah', 'amount'), money('Terbayar', 'paid'), money('Sisa', 'outstanding'),
+      { label: 'Status', value: (row) => name(INVOICE_STATUS, row.invoiceStatus) },
+    ],
+    totals: [total('Total denda & biaya', 'amount'), total('Belum dibayar', 'outstanding')],
+  },
+  {
+    key: 'refunds', label: 'Pengembalian deposit', permission: 'report.financial', scope: 'period',
+    about: 'Pengembalian deposit yang diajukan pada periode ini beserta status dan bukti pembayarannya.',
+    filter: { label: 'Status', field: 'refundStatus', options: DEPOSIT_STATUS },
+    columns: [
+      { label: 'Diajukan', as: 'stamp', value: (row) => row.createdAt }, bookingCode, guest, phone, unit, money('Jumlah', 'amount'),
+      { label: 'Status', value: (row) => name(DEPOSIT_STATUS, row.refundStatus) }, { label: 'Dibayar', as: 'stamp', value: (row) => row.paidAt },
+      { label: 'Via', value: (row) => name(PAYMENT_METHODS, row.method) }, { label: 'Referensi', value: (row) => row.reference }, { label: 'Petugas', value: (row) => row.paidBy },
+      { label: 'Keterangan', value: (row) => row.reason },
+    ],
+    totals: [
+      { label: 'Sudah dikembalikan', as: 'money', value: (rows) => sum('amount')(rows.filter((row) => row.refundStatus === 'PAID')) },
+      { label: 'Masih diproses', as: 'money', value: (rows) => sum('amount')(rows.filter((row) => ['PENDING_APPROVAL', 'APPROVED'].includes(row.refundStatus ?? ''))) },
+    ],
+  },
+  {
+    key: 'expiring', label: 'Sewa akan berakhir', permission: 'report.operational', scope: 'period', upcoming: true,
+    about: 'Sewa terkonfirmasi atau sedang berjalan yang berakhir pada periode ini. Hubungi penyewanya untuk perpanjangan atau persiapan check-out.',
+    filter: { label: 'Status', field: 'status', options: { CONFIRMED: BOOKING_STATUS.CONFIRMED!, CHECKED_IN: BOOKING_STATUS.CHECKED_IN! } },
+    columns: [
+      { label: 'Berakhir', as: 'day', value: (row) => row.endDate }, { label: 'Sisa hari', as: 'number', value: (row) => row.daysLeft }, bookingCode, guest, phone, unit,
+      { label: 'Mulai', as: 'day', value: (row) => row.startDate }, { label: 'Jenis sewa', value: (row) => name(RENT_TYPES, row.rentType) }, status, money('Tagihan terbuka', 'outstanding'),
+    ],
+    totals: [total('Tagihan terbuka', 'outstanding')],
+  },
+  {
+    key: 'occupancy', label: 'Okupansi & ketersediaan', permission: 'report.operational', scope: 'now',
+    about: 'Status setiap unit hari ini: siapa yang menempati, sampai kapan, dan booking berikutnya.',
+    filter: { label: 'Status', field: 'unitStatus', options: Object.fromEntries(Object.entries(UNIT_STATUS).map(([key, value]) => [key, value.label])) },
+    columns: [
+      { label: 'Unit', value: (row) => row.number }, { label: 'Tipe', value: (row) => row.unitType }, { label: 'Lokasi', value: (row) => row.location },
+      { label: 'Status', value: (row) => UNIT_STATUS[row.unitStatus ?? '']?.label ?? row.unitStatus }, { label: 'Penghuni', value: (row) => row.guestName },
+      { label: 'Sampai', as: 'day', value: (row) => row.until }, { label: 'Booking berikutnya', value: (row) => row.nextCode }, { label: 'Mulai', as: 'day', value: (row) => row.nextStart },
+    ],
+    totals: [
+      { label: 'Terisi', as: 'number', value: (rows) => rows.filter((row) => row.unitStatus === 'OCCUPIED').length },
+      { label: 'Kosong siap sewa', as: 'number', value: (rows) => rows.filter((row) => row.unitStatus === 'AVAILABLE').length },
+      { label: 'Okupansi (%)', as: 'number', value: (rows) => {
+        const active = rows.filter((row) => row.operationalStatus !== 'INACTIVE').length;
+        return active ? Math.round(rows.filter((row) => row.unitStatus === 'OCCUPIED').length / active * 1000) / 10 : 0;
+      } },
+    ],
+  },
+  {
+    key: 'guests', label: 'Daftar penyewa', permission: 'report.operational', scope: 'now',
+    about: 'Semua penyewa dengan jumlah sewa dan masa tinggalnya. Nomor identitas tidak ditampilkan.',
+    filter: { label: 'Status', field: 'guestStatus', options: GUEST_STATUS },
+    columns: [
+      { label: 'Nama', value: (row) => row.fullName }, { label: 'Telepon', value: (row) => row.phone }, { label: 'Email', value: (row) => row.email },
+      { label: 'Status', value: (row) => name(GUEST_STATUS, row.guestStatus) }, { label: 'Jumlah sewa', as: 'number', value: (row) => row.bookings },
+      { label: 'Total malam', as: 'number', value: (row) => row.nights }, { label: 'Sewa terakhir sampai', as: 'day', value: (row) => row.lastStay },
+      { label: 'Terdaftar', as: 'stamp', value: (row) => row.createdAt },
+    ],
+    totals: [total('Total sewa', 'bookings', 'number'), total('Total malam', 'nights', 'number')],
+  },
+  {
+    key: 'visitors', label: 'Buku tamu', permission: 'report.operational', scope: 'period',
+    about: 'Tamu yang berkunjung ke unit pada periode ini.',
+    columns: [
+      { label: 'Datang', as: 'stamp', value: (row) => row.arrivedAt }, { label: 'Pulang', as: 'stamp', value: (row) => row.departedAt },
+      { label: 'Lama (menit)', as: 'number', value: (row) => row.minutes }, { label: 'Nama tamu', value: (row) => row.name }, unit,
+      { label: 'Keperluan', value: (row) => row.purpose }, { label: 'Kendaraan', value: (row) => row.vehiclePlate },
+    ],
+    totals: [{ label: 'Masih di dalam', as: 'number', value: (rows) => rows.filter((row) => !row.departedAt).length }],
+  },
+  {
+    key: 'maintenance', label: 'Maintenance', permission: 'report.operational', scope: 'period',
+    about: 'Tiket perbaikan yang dibuat pada periode ini, dengan biaya dan petugasnya.',
+    filter: { label: 'Status', field: 'ticketStatus', options: TICKET_STATUS },
+    columns: [
+      { label: 'Dibuat', as: 'stamp', value: (row) => row.createdAt }, unit, { label: 'Masalah', value: (row) => row.description },
+      { label: 'Prioritas', value: (row) => name(PRIORITIES, row.priority) }, { label: 'Status', value: (row) => name(TICKET_STATUS, row.ticketStatus) },
+      { label: 'Pelapor', value: (row) => row.reportedBy }, { label: 'Teknisi', value: (row) => row.assignedTo }, money('Biaya', 'cost'),
+    ],
+    totals: [total('Biaya perbaikan', 'cost'), { label: 'Belum ditutup', as: 'number', value: (rows) => rows.filter((row) => row.ticketStatus !== 'CLOSED').length }],
+  },
   operational('bookings', 'Semua booking', 'Semua booking yang mulai pada periode ini, apa pun statusnya. Maksimal 500 baris terbaru.'),
   operational('check-ins', 'Check-in', 'Penyewa yang sudah masuk, menurut tanggal mulai sewa. Maksimal 500 baris terbaru.'),
   operational('check-outs', 'Check-out', 'Penyewa yang sudah keluar, menurut tanggal selesai sewa. Maksimal 500 baris terbaru.'),
 ];
+
+/** Submenu Laporan: setiap halaman berisi beberapa laporan dalam tab. */
+export const REPORT_PAGES: Record<string, { title: string; subtitle: string; keys: string[] }> = {
+  keuangan: { title: 'Laporan keuangan', subtitle: 'Uang masuk, tagihan terbuka, deposit, denda, dan pengembaliannya.', keys: ['transactions', 'receivables', 'deposits', 'penalties', 'refunds'] },
+  booking: { title: 'Laporan booking & sewa', subtitle: 'Booking terjual, semua booking, check-in, check-out, dan sewa yang akan berakhir.', keys: ['sold', 'bookings', 'check-ins', 'check-outs', 'expiring'] },
+  unit: { title: 'Laporan unit & okupansi', subtitle: 'Status unit hari ini dan kinerja tiap unit pada periode.', keys: ['occupancy', 'units'] },
+  penyewa: { title: 'Laporan penyewa & tamu', subtitle: 'Daftar penyewa dan kunjungan tamu.', keys: ['guests', 'visitors'] },
+  maintenance: { title: 'Laporan maintenance', subtitle: 'Tiket perbaikan, status, dan biayanya.', keys: ['maintenance'] },
+};

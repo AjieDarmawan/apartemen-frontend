@@ -1,20 +1,21 @@
 'use client';
 
-import { useState } from 'react';
-import { PageHeader } from '@/components/ui';
+import { Card, Empty, PageHeader } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { DetailReports } from '@/features/reports/DetailReports';
+import { REPORT_PAGES } from '@/features/reports/reportDefinitions';
 import { SalesReport } from '@/features/reports/SalesReport';
 
+/** /laporan: ringkasan penjualan & pendapatan. Tanpa izin keuangan, tampilkan laporan booking. */
 export function ReportsPage() {
   const { can } = useAuth();
-  const sales = can('report.financial');
-  const [tab, setTab] = useState<'sales' | 'detail'>(sales ? 'sales' : 'detail');
-  return <><PageHeader title="Laporan" subtitle="Ringkasan penjualan dan rincian tiap transaksi, booking, unit, tagihan, dan deposit." />
-    {sales && <div className="tabs" role="group" aria-label="Jenis laporan">
-      <button type="button" className={tab === 'sales' ? 'on' : ''} aria-pressed={tab === 'sales'} onClick={() => setTab('sales')}>Penjualan & pendapatan</button>
-      <button type="button" className={tab === 'detail' ? 'on' : ''} aria-pressed={tab === 'detail'} onClick={() => setTab('detail')}>Laporan detail</button>
-    </div>}
-    {tab === 'sales' ? <SalesReport /> : <DetailReports />}
-  </>;
+  if (!can('report.financial')) return <ReportCategoryPage page="booking" />;
+  return <><PageHeader title="Penjualan & pendapatan" subtitle="Pendapatan, booking terjual, okupansi, dan unit terlaris pada periode." /><SalesReport /></>;
+}
+
+/** Halaman submenu laporan (/laporan/<page>). */
+export function ReportCategoryPage({ page }: { page: string }) {
+  const definition = REPORT_PAGES[page];
+  if (!definition) return <Card><Empty>Laporan tidak ditemukan.</Empty></Card>;
+  return <><PageHeader title={definition.title} subtitle={definition.subtitle} /><DetailReports key={page} keys={definition.keys} /></>;
 }
