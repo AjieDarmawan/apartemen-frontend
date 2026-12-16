@@ -7,6 +7,7 @@ import { Lock, Plus } from 'lucide-react';
 import { get, post } from '../../lib/api';
 import { COMPANY_STATUS, fd, rp } from '../../lib/format';
 import { Card, Chip, ErrorState, Loading, Modal, PageHeader, useToast } from '../../components/ui';
+import { SubscriptionPanel } from './SubscriptionPanel';
 import type { CompanyRow, Plan } from './types';
 
 export function CompaniesPage({ usageView = false }: { usageView?: boolean }) {
@@ -69,17 +70,18 @@ function CompanyDialog({ company: c, onClose }: { company: CompanyRow | null; on
   const actions = c ? ({ TRIAL: ['ACTIVE', 'SUSPENDED'], ACTIVE: ['SUSPENDED', 'INACTIVE'], SUSPENDED: ['ACTIVE', 'INACTIVE'], INACTIVE: ['ACTIVE'] } as const)[c.status] : [];
   const LBL = { ACTIVE: 'Aktifkan', SUSPENDED: 'Suspend', INACTIVE: 'Nonaktifkan' } as const;
   return (
-    <Modal open={!!c} onClose={onClose} title={c ? <>{c.name} <Chip color={COMPANY_STATUS[c.status]!.color}>{COMPANY_STATUS[c.status]!.label}</Chip></> : ''}
+    <Modal open={!!c} wide onClose={onClose} title={c ? <>{c.name} <Chip color={COMPANY_STATUS[c.status]!.color}>{COMPANY_STATUS[c.status]!.label}</Chip></> : ''}
       footer={c && <>{actions.map((a) => <button key={a} className={`btn${a === 'ACTIVE' ? ' p' : ' d'}`} disabled={m.isPending} onClick={() => m.mutate(a)}>{LBL[a]}</button>)}</>}>
       {c && <>
         <div className="grid g2">
           <div className="rcpt"><dl><dt>Kode</dt><dd>{c.code}</dd><dt>PIC</dt><dd>{c.picName ?? '—'}</dd><dt>Email</dt><dd>{c.email ?? '—'}</dd><dt>Alamat</dt><dd>{c.address ?? '—'}</dd></dl></div>
           <div className="rcpt"><dl>
-            <dt>Paket</dt><dd>{c.subscription?.plan} · {rp(c.subscription?.priceMonthly)}/bln</dd>
-            <dt>Periode</dt><dd>{c.subscription ? `${fd(c.subscription.startsAt, true)} – ${fd(c.subscription.endsAt, true)}` : '—'}</dd>
+            <dt>Paket</dt><dd>{c.subscription ? `${c.subscription.plan} · ${rp(c.subscription.priceMonthly)}/bln` : '—'}</dd>
             <dt>Penggunaan</dt><dd>{c.usage.properties} properti · {c.usage.units} unit · {c.usage.users} user</dd>
           </dl></div>
         </div>
+        <SubscriptionPanel company={c} />
+        <h3>Status perusahaan</h3>
         <label>Alasan perubahan status (tercatat di audit log)<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Contoh: tagihan lewat jatuh tempo" /></label>
         <div className="alert" style={{ ['--c' as string]: 'var(--blu)' }}><Lock size={18} className="ic" /><div>Suspend/nonaktif langsung mencabut sesi semua user perusahaan ini. Detail penghuni & transaksi tidak ditampilkan untuk TIP.</div></div>
       </>}
@@ -114,7 +116,7 @@ function CreateCompanyDialog({ open, onClose }: { open: boolean; onClose: () => 
           <label>Kode (2–8 huruf/angka)<input name="code" required pattern="[A-Za-z0-9]{2,8}" style={{ textTransform: 'uppercase' }} /></label>
           <label>PIC<input name="picName" /></label>
           <label>Email perusahaan<input name="email" type="email" /></label>
-          <label>Paket<select name="planName" required>{plans.data?.map((p) => <option key={p.id} value={p.name}>{p.name}{p.unitQuota ? ` · ${p.unitQuota} unit` : ''}</option>)}</select></label>
+          <label>Paket<select name="planName" required>{plans.data?.filter((p) => p.isActive).map((p) => <option key={p.id} value={p.name}>{p.name}{p.unitQuota ? ` · ${p.unitQuota} unit` : ''}</option>)}</select></label>
           <label>Mulai<select name="trial" defaultValue="trial"><option value="trial">Trial 14 hari</option><option value="active">Langsung aktif</option></select></label>
           <label>Nama admin tenant<input name="adminName" required /></label>
           <label>Email admin tenant<input name="adminEmail" type="email" required /></label>
