@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { INVOICE_STATUS, INVOICE_TYPES, PAYMENT_METHODS, terbilang } from '@/features/finance/labels';
-import { RENT_TYPES, RENT_UNITS, type BookingDetail, type Company, type DetailInvoice, type DetailPayment } from '@/features/bookings/types';
+import { RENT_TYPES, RENT_UNITS, type BookingDetail, type Company, type DepositEntry, type DetailInvoice, type DetailPayment } from '@/features/bookings/types';
 import { rp } from '@/lib/format';
 
 /** Tanggal (dan jam) dalam zona waktu company. Kolom DATE (YYYY-MM-DD…) ditampilkan apa adanya tanpa geser zona. */
@@ -175,5 +175,35 @@ export function ThermalReceipt({ booking, invoice, payment, timeZone }: { bookin
     {facts.receivedBy && <p className="center">Diterima oleh {facts.receivedBy}</p>}
     <p className="center">Terima kasih</p>
     <p className="center muted">MKASIR Rent</p>
+  </article>;
+}
+
+/** Bukti pengembalian deposit A5 (landscape), ditandatangani petugas dan penyewa. */
+export function RefundDocument({ booking, entry, timeZone }: { booking: BookingDetail; entry: DepositEntry; timeZone: string }) {
+  const posted = (booking.deposits?.entries ?? []).filter((row) => row.status === 'POSTED');
+  const received = posted.filter((row) => row.type === 'RECEIVED').reduce((sum, row) => sum + row.amount, 0);
+  const deductions = posted.filter((row) => row.type === 'DEDUCTION');
+  const paidBy = entry.paidBy && booking.users[entry.paidBy];
+  return <article className="doc">
+    <header className="head">
+      <CompanyBlock company={booking.company} />
+      <div className="right"><h1>BUKTI PENGEMBALIAN</h1><p><b>Deposit {booking.code}</b></p></div>
+    </header>
+    <dl className="kv">
+      <dt>Dikembalikan kepada</dt><dd>{booking.guest.fullName}</dd>
+      <dt>Uang sejumlah</dt><dd><span className="words">{terbilang(entry.amount)}</span></dd>
+      <dt>Untuk sewa</dt><dd>{unitLine(booking)}<br /><span className="muted">{period(booking, timeZone)}</span></dd>
+      <dt>Rincian</dt><dd>Diterima {rp(received)}{deductions.map((row) => <span key={row.id}><br />Potongan {rp(row.amount)} <span className="muted">({row.reason})</span></span>)}</dd>
+      <dt>Metode</dt><dd>{PAYMENT_METHODS[entry.method ?? ''] ?? entry.method ?? '—'}{entry.reference && ` · ${entry.reference}`}</dd>
+    </dl>
+    <div className="sign">
+      <span className="amount">{rp(entry.amount)}</span>
+      <div className="who"><p className="muted">&nbsp;</p><p className="muted">Diterima oleh,</p><p className="line">{booking.guest.fullName}</p></div>
+      <div className="who">
+        <p className="muted">{[booking.company.city, docDate(entry.paidAt ?? entry.createdAt, timeZone)].filter(Boolean).join(', ')}</p>
+        <p className="muted">Diserahkan oleh,</p>
+        <p className="line">{paidBy || booking.company.name}</p>
+      </div>
+    </div>
   </article>;
 }

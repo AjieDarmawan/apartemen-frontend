@@ -10,13 +10,10 @@ import { ApiError } from '../../lib/api';
 
 // Hanya untuk lingkungan dev/staging (akun dari seed backend).
 const DEMO = (process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_DEMO === 'true') ? [
-  { email: 'rina@mawar.test', title: 'Receptionist', desc: 'Rina · Apartemen Mawar — operasional harian' },
-  { email: 'admin@mawar.test', title: 'Tenant Administrator', desc: 'Ratih · Apartemen Mawar — semua modul' },
-  { email: 'fitri@mawar.test', title: 'Finance', desc: 'Verifikasi pembayaran dan refund deposit' },
-  { email: 'bambang@mawar.test', title: 'Property Manager', desc: 'Kelola properti dan operasional' },
-  { email: 'darto@mawar.test', title: 'Maintenance', desc: 'Kelola perbaikan dan status unit' },
-  { email: 'admin@melati.test', title: 'Admin Apartemen Melati', desc: 'Perusahaan demo kedua' },
-  { email: 'superadmin@tip.test', title: 'TIP Super Admin', desc: 'Kelola tenant SaaS, paket & monitoring' },
+  { email: 'admin@mawar.test', title: 'Admin / Owner', desc: 'Ratih · Apartemen Mawar — semua modul' },
+  { email: 'bambang@mawar.test', title: 'Supervisor (SPV)', desc: 'Bambang · operasional, properti, dan unit' },
+  { email: 'rina@mawar.test', title: 'Resepsionis', desc: 'Rina · booking, check-in/out, dan pembayaran' },
+  { email: 'superadmin@tip.test', title: 'Admin TIP', desc: 'Kelola tenant SaaS, paket, dan monitoring' },
 ] : [];
 const DEMO_PASSWORD = 'Demo12345!';
 

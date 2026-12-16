@@ -46,7 +46,7 @@ const kb = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} M
  * Daftar + upload lampiran ke object storage. Alur: minta presigned URL → PUT langsung ke storage →
  * daftarkan ke API (server memverifikasi file). Dokumen identitas dibuka lewat URL sementara yang tercatat di audit log.
  */
-export function Attachments({ ownerType, ownerId, readOnly = false, heading }: { ownerType: OwnerType; ownerId: string; readOnly?: boolean; heading?: string }) {
+export function Attachments({ ownerType, ownerId, readOnly = false, addOnly = false, heading }: { ownerType: OwnerType; ownerId: string; readOnly?: boolean; /** Boleh menambah, tidak boleh menghapus. */ addOnly?: boolean; heading?: string }) {
   const { can } = useAuth();
   const toast = useToast();
   const rule = RULES[ownerType];
@@ -95,7 +95,7 @@ export function Attachments({ ownerType, ownerId, readOnly = false, heading }: {
           </button>
           <figcaption className="flex items-center justify-between gap-2 text-sm">
             <span className="truncate">{f.title ?? f.fileName}</span>
-            {!readOnly && can(rule.manage) && <button type="button" className="ib" aria-label={`Hapus ${f.fileName}`} disabled={remove.isPending} onClick={() => confirm(`Hapus ${f.fileName}?`) && remove.mutate(f.id)}><Trash2 size={14} /></button>}
+            {!readOnly && !addOnly && can(rule.manage) && <button type="button" className="ib" aria-label={`Hapus ${f.fileName}`} disabled={remove.isPending} onClick={() => confirm(`Hapus ${f.fileName}?`) && remove.mutate(f.id)}><Trash2 size={14} /></button>}
           </figcaption>
         </figure>)}
       </div>}
@@ -111,7 +111,7 @@ export function Attachments({ ownerType, ownerId, readOnly = false, heading }: {
             <button type="button" className="btn s" onClick={() => open(f)}><Eye size={14} />Lihat</button>
             <button type="button" className="btn s" onClick={() => open(f, true)} aria-label={`Unduh ${f.fileName}`}><Download size={14} /></button>
           </>}
-          {!readOnly && can(rule.manage) && <button type="button" className="btn s d" disabled={remove.isPending} onClick={() => confirm(`Hapus ${f.fileName}?`) && remove.mutate(f.id)}><Trash2 size={14} /></button>}
+          {!readOnly && !addOnly && can(rule.manage) && <button type="button" className="btn s d" disabled={remove.isPending} onClick={() => confirm(`Hapus ${f.fileName}?`) && remove.mutate(f.id)}><Trash2 size={14} /></button>}
         </li>)}
       </ul>}
       {ownerType === 'GUEST' && !can(rule.open) && others.length > 0 && <p className="note">Anda tidak memiliki izin membuka dokumen identitas.</p>}

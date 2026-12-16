@@ -1,3 +1,5 @@
+import type { Price } from '../properties/types';
+
 export interface UnitRow {
   id: string; number: string; propertyId: string;
   tower: { id: string; code: string; name: string }; floor: number;
@@ -7,6 +9,7 @@ export interface UnitRow {
   nextBooking: { id: string; code: string; status: string; startDate: string; endDate: string } | null;
 }
 export interface UnitDetail extends UnitRow {
+  floorId: string; notes: string | null; ownPricing: boolean; upcoming: Price[];
   pricing: { daily: number; weekly: number; monthly: number; deposit: number; source: string } | null;
   history: { id: string; code: string; status: string; rentType: string; startDate: string; endDate: string; guestName: string }[];
 }

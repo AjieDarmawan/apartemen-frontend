@@ -24,6 +24,8 @@ export interface Appearance {
 
 export interface SessionUser {
   id: string; name: string; email: string; scope: 'PLATFORM' | 'TENANT'; permissions: string[];
+  /** Nama role untuk ditampilkan; bisa kosong pada sesi lama. */
+  roles?: string[];
   appearance: Appearance;
   company: { id: string; code: string; name: string; timezone: string; status: string } | null;
 }

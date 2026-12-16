@@ -13,7 +13,7 @@ export type Booking = {
 };
 
 export type Guest = { id: string; fullName: string; status: string; phone: string; email?: string; address?: string; notes?: string };
-export type Unit = { id: string; number: string; status: string };
+export type Unit = { id: string; number: string; status: string; propertyId: string; unitType: { id: string; name: string } };
 export type Quote = {
   endDate: string;
   nights: number;
@@ -31,6 +31,10 @@ export const BOOKING_STATUS: Record<string, string> = {
   CONFIRMED: 'Terkonfirmasi', CHECKED_IN: 'Check-in', CHECKED_OUT: 'Check-out',
   COMPLETED: 'Selesai', CANCELLED: 'Dibatalkan', EXPIRED: 'Kedaluwarsa',
 };
+export const BOOKING_COLORS: Record<string, string> = {
+  DRAFT: '--gry', PENDING: '--vio', AWAITING_PAYMENT: '--amb', CONFIRMED: '--blu', CHECKED_IN: '--grn',
+  CHECKED_OUT: '--cya', COMPLETED: '--gry', CANCELLED: '--red', EXPIRED: '--red',
+};
 export const RENT_TYPES: Record<string, string> = { DAILY: 'Harian', WEEKLY: 'Mingguan', MONTHLY: 'Bulanan', CUSTOM: 'Periode khusus' };
 export const RENT_UNITS: Record<string, string> = { DAILY: 'malam', WEEKLY: 'minggu', MONTHLY: 'bulan', CUSTOM: 'malam' };
 
@@ -42,7 +46,7 @@ export type DetailInvoice = {
   id: string; number: string; type: string; description: string | null; total: number; paidAmount: number;
   dueDate: string; status: string; createdAt: string; payments: DetailPayment[];
 };
-export type DepositEntry = { id: string; type: string; amount: number; status: string; reason: string; createdAt: string };
+export type DepositEntry = { id: string; type: string; amount: number; status: string; reason: string; createdAt: string; method: string | null; reference: string | null; paidAt: string | null; paidBy: string | null };
 export type InspectionRecord = { name: string; condition: 'GOOD' | 'DAMAGED' | 'MISSING'; charge: number };
 export type StayRecord = {
   id: string; type: 'CHECKIN' | 'CHECKOUT'; actorId: string; createdAt: string;

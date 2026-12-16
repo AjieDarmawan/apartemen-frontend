@@ -492,3 +492,130 @@ dialog:has(.booking-slip) .mb { padding: 16px; background: var(--panel2); }
 .doc .pay-info{border:.75pt solid #bbb;border-radius:4pt;padding:6pt 8pt;margin:4pt 0 8pt;font-size:9.5pt}
 .doc .pay-info .label{margin-bottom:3pt}
 .doc .whitespace-pre-line{white-space:pre-line}
+
+/* Ikon 3D sidebar (public/icons3d). Warna asli dipertahankan; menu tidak aktif sedikit diredam. */
+.icon3d{flex:none;display:block;width:22px;height:22px;object-fit:contain;user-select:none;
+  filter:drop-shadow(0 1px 1.5px rgb(0 0 0 / .18));transition:transform .2s var(--ease),filter .2s}
+.nav a .icon3d{filter:saturate(.85) drop-shadow(0 1px 1.5px rgb(0 0 0 / .18))}
+.nav a:hover .icon3d{transform:translateY(-1px) scale(1.08);filter:drop-shadow(0 3px 4px rgb(0 0 0 / .22))}
+.side .nav a.on .icon3d{filter:drop-shadow(0 2px 3px rgb(0 0 0 / .3))}
+.app.mini .nav a .icon3d{width:24px;height:24px}
+@media (prefers-reduced-motion:reduce){.nav a:hover .icon3d{transform:none}}
+
+/* ===== Laporan penjualan ===== */
+.report-filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-bottom:18px}
+.report-filters .tabs{margin:0}
+.report-filters label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.report-body{display:grid;gap:16px;transition:opacity .15s}
+.report-body>*{min-width:0}
+.report-body.stale{opacity:.5}
+.report-kpis{margin:0;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.report-kpis .kpi i{grid-row:1}
+.report-kpis .kpi b{grid-column:1/-1;font-size:22px;white-space:nowrap}
+.report-filters .tabs button{flex:none}
+.report-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.rev-chart{display:grid;grid-template-columns:56px minmax(0,1fr);font-size:12px;color:var(--mute);padding-top:12px;font-variant-numeric:tabular-nums}
+.rev-axis{position:relative;height:240px}
+.rev-axis span{position:absolute;right:10px;transform:translateY(50%);white-space:nowrap}
+.rev-plot{position:relative;height:240px}
+.rev-grid{position:absolute;inset-inline:0;border-top:1px solid var(--line)}
+.rev-plot ul{position:absolute;inset:0;display:flex;margin:0;padding:0;list-style:none}
+.rev-plot li{flex:1;min-width:0;display:flex;align-items:flex-end;justify-content:center;padding:0 1px;border-radius:4px;outline-offset:-2px}
+.rev-plot li.on{background:color-mix(in srgb,var(--pri) 8%,transparent)}
+.rev-plot li b{display:block;width:72%;max-width:24px;min-height:2px;border-radius:4px 4px 0 0;background:var(--pri)}
+.rev-plot li.on b{background:var(--pri2)}
+.rev-tip{position:absolute;top:0;z-index:2;display:grid;gap:1px;padding:8px 11px;border:1px solid var(--line2);border-radius:10px;background:var(--panel);box-shadow:var(--sh3);pointer-events:none;white-space:nowrap}
+.rev-tip strong{font-size:15px;color:var(--ink)}
+.rev-labels{grid-column:2;display:flex;height:26px;padding-top:8px}
+.rev-labels span{flex:1;min-width:0;position:relative}
+.rev-labels em{position:absolute;left:50%;transform:translateX(-50%);font-style:normal;white-space:nowrap}
+.ranking{display:grid;gap:14px;margin:0;padding:0;list-style:none}
+.ranking div{display:flex;justify-content:space-between;gap:12px;font-size:14px}
+.ranking div span{overflow-wrap:anywhere}
+.ranking div b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ranking i{display:block;height:8px;margin:6px 0 4px}
+.ranking u{display:block;height:100%;min-width:2px;border-radius:0 4px 4px 0;background:var(--pri)}
+.ranking small{font-size:12.5px;color:var(--mute)}
+@media(max-width:600px){.rev-labels span:nth-child(even) em{display:none}}
+
+/* ===== Filter daftar (cari, status, periode) ===== */
+.list-filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 12px;margin-bottom:16px}
+.list-filters label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.list-filters .grow{flex:1 1 220px;max-width:340px}
+.list-filters :is(input,select){width:100%;min-height:40px}
+.list-filters p{flex-basis:100%;margin:0;font-size:13px;color:var(--red)}
+@media(max-width:600px){.list-filters label{flex:1 1 140px}.list-filters .grow{flex-basis:100%;max-width:none}}
+
+/* Panduan per menu (src/features/guide) */
+.wrap{position:relative}
+.guide-toggle{min-height:38px;color:var(--pri);flex:none}.guide-toggle svg{flex:none}.guide-toggle.on{background:var(--tint);border-color:var(--pri)}
+.guide{position:absolute;top:58px;right:0;bottom:0;width:380px;max-width:100%;z-index:6;display:flex;flex-direction:column;background:var(--panel);border-left:1px solid var(--line);box-shadow:var(--sh3);outline:none;animation:fade .18s ease}
+.guide>header{display:flex;align-items:center;gap:12px;padding:14px 12px 14px 20px;border-bottom:1px solid var(--line)}
+.guide>header>div{flex:1}.guide>header small{display:block;color:var(--mute);font-size:12.5px}.guide>header h2{font-size:17px}
+.guide>header .icon3d{width:32px;height:32px}
+.guide-body{overflow-y:auto;padding:18px 20px 28px;display:grid;gap:22px;align-content:start;font-size:14px;line-height:1.55}
+.guide-purpose{margin:0;color:var(--mute);font-size:15px}
+.guide-body h3{margin-bottom:10px;display:flex;align-items:center;gap:7px}
+.guide-steps{list-style:none;counter-reset:step;margin:0;padding:0;display:grid;gap:12px}
+.guide-steps li{counter-increment:step;display:grid;grid-template-columns:24px minmax(0,1fr);gap:11px}
+.guide-steps li::before{content:counter(step);width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--tint);color:var(--pri);font-size:12.5px;font-weight:700}
+.guide-statuses{margin:0;display:grid;gap:9px}.guide-statuses>div{display:grid;grid-template-columns:minmax(0,132px) minmax(0,1fr);gap:10px;align-items:start}
+.guide-statuses dd{margin:0;color:var(--mute);font-size:13.5px}.guide-statuses .chip{white-space:normal}
+.guide-tips{background:var(--soft);border-radius:12px;padding:14px 16px}
+.guide-tips ul{margin:0;padding-left:18px;display:grid;gap:8px;list-style:disc}
+.guide-next{display:flex;flex-wrap:wrap;gap:8px}
+.guide-next a{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:7px 13px;border:1px solid var(--line2);border-radius:10px;text-decoration:none;font-weight:600;font-size:13.5px}
+.guide-next a:hover{background:var(--soft)}
+@media(min-width:1181px){.wrap.guided>main{margin-right:380px}.guide{box-shadow:none}}
+@media(max-width:600px){.guide{width:100%;border-left:0}.guide-toggle span{display:none}.guide-toggle{width:40px;padding:5px 0}}
+@media print{.guide,.guide-toggle{display:none}}
+
+/* ===== Pembayaran gabungan + langkah berikutnya ===== */
+.next-step{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding:16px 20px;border:1px solid color-mix(in srgb,var(--pri) 35%,var(--line));border-radius:var(--r);background:var(--tint)}
+.next-step small{display:block;font-size:12.5px;color:var(--mute)}
+.next-step b{font-size:17px}
+.next-step p{margin:2px 0 0;font-size:14px;color:var(--mute)}
+.pay-items{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.pay-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,170px);align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--line)}
+.pay-items .pay-pick{display:flex;align-items:center;gap:10px;margin:0}
+.pay-pick input{flex:none;width:18px;height:18px;min-height:0}
+.pay-pick b{display:block;color:var(--ink);font-size:14px}
+.pay-pick small{font-size:12.5px;color:var(--mute);overflow-wrap:anywhere}
+.pay-item>input{width:100%;text-align:right;font-variant-numeric:tabular-nums}
+.pay-total{display:flex;justify-content:space-between;align-items:center;margin:0;padding:11px 14px;background:var(--soft)}
+.pay-total b{font-size:17px}
+.pay-methods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;border:0;margin:0;padding:0}
+.pay-methods legend{padding:0 0 6px;font-size:13px;font-weight:600;color:var(--mute)}
+.pay-methods label{position:relative;display:grid;place-items:center;min-height:44px;margin:0;padding:8px;border:1px solid var(--line2);border-radius:10px;text-align:center;font-size:14px;color:var(--ink);cursor:pointer}
+.pay-methods label.on{border-color:var(--pri);background:var(--tint);box-shadow:inset 0 0 0 1px var(--pri);font-weight:650}
+.pay-methods input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.pay-methods label:focus-within{outline:2px solid var(--pri);outline-offset:2px}
+@media(max-width:600px){.pay-methods{grid-template-columns:repeat(2,minmax(0,1fr))}.pay-item{grid-template-columns:minmax(0,1fr);gap:8px}}
+
+/* Laporan detail: tabel lebar dengan kepala menempel dan ringkasan total. */
+.report-tabs{flex-wrap:wrap}
+.report-totals{display:flex;flex-wrap:wrap;gap:12px 32px;margin:0}
+.report-totals dt{font-size:13px;color:var(--mute)}
+.report-totals dd{margin:0;font-weight:800;font-size:18px;white-space:nowrap}
+.report-table{max-height:70vh;overflow:auto;border:1px solid var(--line);border-radius:var(--r)}
+.report-table table{width:100%;border-collapse:separate;border-spacing:0}
+.report-table :is(th,td){padding:10px 14px;white-space:nowrap;text-align:left;border-bottom:1px solid var(--line)}
+.report-table th{position:sticky;top:0;z-index:1;background:var(--panel)}
+.report-table .n{text-align:right;font-variant-numeric:tabular-nums}
+.report-table tr:last-child td{border-bottom:0}
+
+/* Lonceng notifikasi di header */
+.bell{position:relative}
+.bell.on{color:var(--pri)}
+.bell-count{position:absolute;top:2px;right:0;min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:var(--red,#dc2626);color:#fff;font-size:10.5px;font-weight:700;line-height:17px;text-align:center}
+
+/* Sidebar: menu utama dengan submenu */
+.nav .nav-parent{display:flex;align-items:center;gap:11px;width:100%;padding:6px 11px;min-height:35px;border:0;border-radius:10px;background:none;color:var(--sink);font:inherit;font-size:13px;font-weight:500;text-align:left;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s}
+.nav .nav-parent:hover{background:var(--soft);color:var(--ink)}
+.nav .nav-parent.holds{color:var(--pri);font-weight:650}
+.nav .nav-parent .chev{margin-left:auto;color:var(--faint);transition:transform .2s var(--ease)}
+.nav .nav-parent[aria-expanded=true] .chev{transform:rotate(90deg)}
+.nav .nav-parent .icon3d{filter:saturate(.85) drop-shadow(0 1px 1.5px rgb(0 0 0 / .18))}
+.nav-sub{display:grid;gap:2px;margin:0 0 4px 21px;padding-left:10px;border-left:1px solid var(--line)}
+.nav a.sub-link{min-height:32px;font-size:12.5px;padding-block:5px}
+.nav a.sub-link .icon3d{width:18px;height:18px}

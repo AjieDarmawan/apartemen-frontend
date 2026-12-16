@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { get, patch } from '../../lib/api';
+import { api, get, patch } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { fd, rp, UNIT_STATUS } from '../../lib/format';
 import { Chip, ErrorState, Loading, Modal, useToast } from '../../components/ui';
 import { Attachments } from '../../components/Attachments';
+import { PriceDialog } from '../properties/PriceDialog';
+import { UnitFormDialog } from './UnitFormDialog';
 import { UnitBlocks } from './UnitBlocks';
 import type { UnitDetail } from './types';
 
@@ -25,11 +27,17 @@ export function UnitDialog({ id, onClose }: { id: string | null; onClose: () => 
     onSuccess: () => { toast(`Unit ${q.data?.number} → ${OP_LABEL[next as keyof typeof OP_LABEL]}`); qc.invalidateQueries({ queryKey: ['units'] }); qc.invalidateQueries({ queryKey: ['dashboard'] }); qc.invalidateQueries({ queryKey: ['unit', id] }); setNext(''); },
     onError: (e) => toast(e.message, true),
   });
+  const [editing, setEditing] = useState<'unit' | 'price'>();
+  const reset = useMutation({
+    mutationFn: () => api(`/units/${id}/pricing`, { method: 'DELETE' }),
+    onSuccess: () => { toast('Harga kembali mengikuti tipe unit'); void qc.invalidateQueries(); },
+    onError: (e) => toast(e.message, true),
+  });
   const u = q.data;
   const s = u && UNIT_STATUS[u.status]!;
   const options = u ? NEXT[u.operationalStatus]!.filter((x) => x !== 'INACTIVE' || can('unit.manage')) : [];
 
-  return (
+  return (<>
     <Modal open={!!id} onClose={onClose} title={u ? <>Unit {u.number} <Chip color={s!.color}>{s!.label}</Chip></> : 'Unit'}
       footer={u && can('unit.status.update') && options.length > 0 ? (
         <>
@@ -52,7 +60,16 @@ export function UnitDialog({ id, onClose }: { id: string | null; onClose: () => 
               <dt>Luas</dt><dd>{u.areaM2} m² · kapasitas {u.unitType.capacity} orang</dd>
               <dt>Status fisik</dt><dd>{OP_LABEL[u.operationalStatus]}</dd>
               {u.pricing && <><dt>Harga</dt><dd>{rp(u.pricing.daily)}/malam · {rp(u.pricing.weekly)}/minggu · {rp(u.pricing.monthly)}/bulan</dd><dt>Deposit</dt><dd>{rp(u.pricing.deposit)}</dd></>}
-            </dl></div>
+              {!u.pricing && <><dt>Harga</dt><dd>Belum diisi</dd></>}
+              {(u.pricing || u.ownPricing) && <><dt>Sumber harga</dt><dd>{u.pricing?.source === 'UNIT' ? 'Khusus unit ini' : `Tipe ${u.unitType.name}`}</dd></>}
+              {u.upcoming.map((row) => <Fragment key={row.effectiveFrom}><dt>Mulai {fd(row.effectiveFrom, true)}</dt><dd>{rp(row.daily)}/malam · {rp(row.weekly)}/minggu · {rp(row.monthly)}/bulan</dd></Fragment>)}
+              {u.notes && <><dt>Catatan</dt><dd>{u.notes}</dd></>}
+            </dl>
+            {can('unit.manage') && <div className="mt-3 flex flex-wrap gap-2">
+              <button className="btn s" onClick={() => setEditing('unit')}>Ubah unit</button>
+              <button className="btn s" onClick={() => setEditing('price')}>{u.ownPricing ? 'Ubah harga khusus' : 'Pasang harga khusus'}</button>
+              {u.ownPricing && <button className="btn s" disabled={reset.isPending} onClick={() => reset.mutate()}>Ikuti harga tipe</button>}
+            </div>}</div>
             <div className="rcpt">
               <b>Penghuni saat ini</b>
               <p className="note">{u.currentBooking ? `${u.currentBooking.guestName} · ${u.currentBooking.code} · s/d ${fd(u.currentBooking.endDate, true)}` : 'Tidak ada penghuni'}</p>
@@ -71,5 +88,7 @@ export function UnitDialog({ id, onClose }: { id: string | null; onClose: () => 
         </>
       )}
     </Modal>
-  );
+    {u && editing === 'unit' && <UnitFormDialog unit={u} onClose={() => setEditing(undefined)} />}
+    {u && editing === 'price' && <PriceDialog target={{ path: `/units/${u.id}/pricing`, title: `Harga khusus unit ${u.number}`, current: u.pricing, note: `Hanya untuk unit ${u.number}. Unit lain tetap memakai harga tipe ${u.unitType.name}.` }} onClose={() => setEditing(undefined)} />}
+  </>);
 }

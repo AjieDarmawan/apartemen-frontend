@@ -1,4 +1,4 @@
-export const rp = (n: number | null | undefined) => `Rp ${Math.round(n ?? 0).toLocaleString('id-ID')}`;
+export const rp = (n: number | null | undefined) => `Rp\u00a0${Math.round(n ?? 0).toLocaleString('id-ID')}`;
 const d = (s: string) => { const [y, m, day] = s.split('-').map(Number); return new Date(y!, m! - 1, day); };
 export const fd = (s: string, withYear = false) =>
   d(s).toLocaleDateString('id-ID', withYear ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' });

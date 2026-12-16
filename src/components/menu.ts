@@ -1,55 +1,91 @@
-import {
-  Activity, BarChart3, Bell, Building2, CalendarDays, CreditCard, DoorOpen, IdCard, Landmark, Layers, LayoutGrid, LogIn, LogOut,
-  Settings, Shield, Users, Wallet, Wrench, type LucideIcon,
-} from 'lucide-react';
+import type { Icon3DName } from './Icon3D';
 
 export interface MenuItem {
-  path: string; label: string; icon: LucideIcon;
+  path: string; label: string; icon: Icon3DName;   // aset 3D di public/icons3d
   anyOf: string[];          // tampil jika user punya salah satu permission ini
   badgeKey?: string;
 }
-export interface MenuGroup { label: string; items: MenuItem[] }
+/** Menu utama: tautan langsung, atau induk yang bisa dibuka berisi submenu. */
+export interface MenuEntry {
+  label: string; icon: Icon3DName;
+  path?: string; anyOf?: string[];
+  children?: MenuItem[];
+}
+/** label kosong = tanpa judul kelompok (mis. Dashboard di paling atas). */
+export interface MenuGroup { label: string; items: MenuEntry[] }
 
+/** Pola menu: kelompok → menu utama → submenu. Yang tampil disaring per hak akses user. Notifikasi ada di header. */
 export const TENANT_MENU: MenuGroup[] = [
-  { label: 'Ringkasan', items: [
-    { path: '/dasbor', label: 'Dashboard', icon: LayoutGrid, anyOf: ['dashboard.view'] },
+  { label: '', items: [
+    { path: '/dasbor', label: 'Dashboard', icon: 'house', anyOf: ['dashboard.view'] },
   ] },
-  { label: 'Planning', items: [
-    { path: '/kalender', label: 'Kalender booking', icon: Layers, anyOf: ['booking.view'] },
-    { path: '/booking', label: 'Booking', icon: CalendarDays, anyOf: ['booking.view'] },
+  { label: 'Operasional unit', items: [
+    { label: 'Unit & properti', icon: 'office-building', children: [
+      { path: '/unit', label: 'Status unit', icon: 'door', anyOf: ['unit.view'] },
+      { path: '/properti', label: 'Properti, unit & harga', icon: 'office-building', anyOf: ['property.manage'] },
+    ] },
+    { path: '/penyewa', label: 'Penyewa', icon: 'people-hugging', anyOf: ['guest.view'] },
+    { label: 'Booking & reservasi', icon: 'calendar', children: [
+      { path: '/booking', label: 'Reserved', icon: 'calendar', anyOf: ['booking.view'] },
+      { path: '/booking/baru', label: 'Booking baru', icon: 'spiral-calendar', anyOf: ['booking.create'] },
+    ] },
+    { label: 'Check-in / check-out', icon: 'key', children: [
+      { path: '/check-in', label: 'Check-in', icon: 'key', anyOf: ['checkin.process'] },
+      { path: '/check-out', label: 'Check-out', icon: 'luggage', anyOf: ['checkout.process'] },
+    ] },
+    { label: 'Sewa & pembayaran', icon: 'credit-card', children: [
+      { path: '/pembayaran', label: 'Invoice', icon: 'credit-card', anyOf: ['invoice.view'] },
+      { path: '/deposit', label: 'Deposit & denda', icon: 'money-bag', anyOf: ['deposit.refund.approve'] },
+    ] },
   ] },
-  { label: 'Organizing', items: [
-    { path: '/unit', label: 'Unit', icon: DoorOpen, anyOf: ['unit.view'] },
-    { path: '/penyewa', label: 'Data penyewa', icon: Users, anyOf: ['guest.view'] },
-    { path: '/properti', label: 'Properti & gedung', icon: Building2, anyOf: ['property.manage'] },
-    { path: '/perusahaan', label: 'Profil perusahaan', icon: Landmark, anyOf: ['settings.manage'] },
-    { path: '/pengguna', label: 'Pengguna & peran', icon: Shield, anyOf: ['user.manage'] },
+  { label: 'Manajemen operasional', items: [
+    { path: '/maintenance', label: 'Maintenance & perbaikan', icon: 'hammer-and-wrench', anyOf: ['maintenance.create', 'maintenance.manage'] },
+    { path: '/tamu', label: 'Pengunjung (buku tamu)', icon: 'identification-card', anyOf: ['visitor.manage'] },
   ] },
-  { label: 'Actuating', items: [
-    { path: '/check-in', label: 'Check-in', icon: LogIn, anyOf: ['checkin.process'] },
-    { path: '/check-out', label: 'Check-out', icon: LogOut, anyOf: ['checkout.process'] },
-    { path: '/tamu', label: 'Kunjungan tamu', icon: IdCard, anyOf: ['visitor.manage'] },
-    { path: '/maintenance', label: 'Maintenance', icon: Wrench, anyOf: ['maintenance.create', 'maintenance.manage'] },
+  { label: 'Manajemen bisnis', items: [
+    { path: '/laporan', label: 'Laporan & analitik', icon: 'bar-chart', anyOf: ['report.operational', 'report.financial'] },
+    { path: '/pengguna', label: 'Manajemen tim (user)', icon: 'shield', anyOf: ['user.manage'] },
   ] },
-  { label: 'Controlling', items: [
-    { path: '/pembayaran', label: 'Pembayaran & tagihan', icon: CreditCard, anyOf: ['invoice.view'] },
-    { path: '/deposit', label: 'Deposit & denda', icon: Wallet, anyOf: ['deposit.refund.approve'] },
-    { path: '/laporan', label: 'Laporan', icon: BarChart3, anyOf: ['report.operational', 'report.financial'] },
-    { path: '/notifikasi', label: 'Notifikasi', icon: Bell, anyOf: ['dashboard.view'] },
+  { label: 'Konfigurasi & sistem', items: [
+    { path: '/perusahaan', label: 'Profil perusahaan', icon: 'classical-building', anyOf: ['settings.manage'] },
+    { path: '/pengaturan', label: 'Pengaturan', icon: 'gear', anyOf: [] },
   ] },
 ];
 
-export const TENANT_SETTINGS: MenuItem = { path: '/pengaturan', label: 'Pengaturan', icon: Settings, anyOf: [] };
+export const TENANT_SETTINGS: MenuItem = { path: '/pengaturan', label: 'Pengaturan', icon: 'gear', anyOf: [] };
 
 export const PLATFORM_MENU: MenuGroup[] = [
-  { label: 'Platform', items: [
-    { path: '/platform', label: 'Dashboard', icon: LayoutGrid, anyOf: ['platform.usage.view'] },
-    { path: '/platform/perusahaan', label: 'Company / tenant', icon: Building2, anyOf: ['platform.company.manage'] },
-    { path: '/platform/paket', label: 'Paket & subscription', icon: Layers, anyOf: ['platform.subscription.manage'] },
-    { path: '/platform/billing', label: 'Billing', icon: CreditCard, anyOf: ['platform.subscription.manage'] },
-    { path: '/platform/usage', label: 'Usage monitoring', icon: Activity, anyOf: ['platform.usage.view'] },
-    { path: '/platform/audit', label: 'Audit log', icon: Shield, anyOf: ['platform.audit.view'] },
+  { label: '', items: [
+    { path: '/platform', label: 'Dashboard', icon: 'desktop-computer', anyOf: ['platform.usage.view'] },
+  ] },
+  { label: 'Manajemen tenant', items: [
+    { path: '/platform/perusahaan', label: 'Company / tenant', icon: 'office-building', anyOf: ['platform.company.manage'] },
+    { path: '/platform/usage', label: 'Usage monitoring', icon: 'chart-increasing', anyOf: ['platform.usage.view'] },
+  ] },
+  { label: 'Manajemen bisnis', items: [
+    { path: '/platform/paket', label: 'Paket & subscription', icon: 'package', anyOf: ['platform.subscription.manage'] },
+    { path: '/platform/billing', label: 'Billing', icon: 'receipt', anyOf: ['platform.subscription.manage'] },
+  ] },
+  { label: 'Konfigurasi & sistem', items: [
+    { path: '/platform/audit', label: 'Audit log', icon: 'magnifying-glass-tilted-left', anyOf: ['platform.audit.view'] },
+    { path: '/platform/pengaturan', label: 'Pengaturan', icon: 'gear', anyOf: [] },
   ] },
 ];
 
-export const allItems = (groups: MenuGroup[]) => groups.flatMap((g) => g.items);
+/** Semua tautan (menu utama dan submenu) dalam satu daftar datar. */
+export const allItems = (groups: MenuGroup[]): MenuItem[] => groups.flatMap((g) => g.items.flatMap((entry) =>
+  entry.children ?? (entry.path ? [{ path: entry.path, label: entry.label, icon: entry.icon, anyOf: entry.anyOf ?? [] }] : [])));
+
+/** Saring menu sesuai hak akses: submenu tanpa akses disembunyikan, induk kosong ikut hilang, induk berisi satu submenu jadi tautan langsung. */
+export function visibleMenu(groups: MenuGroup[], can: (permission: string) => boolean): MenuGroup[] {
+  const allowed = (item: { anyOf?: string[] }) => !item.anyOf?.length || item.anyOf.some((permission) => can(permission));
+  return groups.map((group) => ({
+    ...group,
+    items: group.items.flatMap((entry): MenuEntry[] => {
+      if (!entry.children) return allowed(entry) ? [entry] : [];
+      const children = entry.children.filter(allowed);
+      if (!children.length) return [];
+      return children.length === 1 ? [{ ...children[0]!, label: entry.label, icon: entry.icon }] : [{ ...entry, children }];
+    }),
+  })).filter((group) => group.items.length);
+}

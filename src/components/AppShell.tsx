@@ -2,14 +2,18 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { LogOut as LogoutIcon, Menu, Moon, PanelLeft, Search, Sun, X } from 'lucide-react';
+import { Bell, ChevronRight, CircleHelp, LogOut as LogoutIcon, Menu, Moon, PanelLeft, Search, Sun, X } from 'lucide-react';
 import { BrandMark, BrandWordmark } from './Brand';
+import { Icon3D } from './Icon3D';
 import { useAuth } from '../lib/auth';
 import { applyTheme, NEXT_THEME, THEME_LABEL } from '../lib/theme';
 import { initials } from '../lib/format';
-import { PLATFORM_MENU, TENANT_MENU, TENANT_SETTINGS } from './menu';
+import { allItems, PLATFORM_MENU, TENANT_MENU, visibleMenu, type MenuEntry } from './menu';
 import { useToast } from './ui';
 import type { Appearance } from '../lib/api';
+import { useQuery } from '@tanstack/react-query';
+import { get } from '../lib/api';
+import { GuidePanel, useGuide } from '../features/guide/GuidePanel';
 import { ProfileAvatar, ProfilePhoto } from '../features/settings/ProfilePhoto';
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -22,6 +26,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
+  const guide = useGuide(pathname);
   const canSearch = user?.scope === 'PLATFORM' ? can('platform.company.manage') : can('unit.view');
 
   useLayoutEffect(() => { applyTheme(theme, accent); }, [theme, accent]);
@@ -46,12 +51,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
   if (!user) return null;
   const platform = user.scope === 'PLATFORM';
-  const groups = (platform ? PLATFORM_MENU : TENANT_MENU)
-    .map((g) => ({ ...g, items: g.items.filter((i) => i.anyOf.some((p) => can(p))) }))
-    .filter((g) => g.items.length);
-  groups.push({ label: 'Akun', items: [{ ...TENANT_SETTINGS, path: platform ? '/platform/pengaturan' : TENANT_SETTINGS.path }] });
+  const groups = visibleMenu(platform ? PLATFORM_MENU : TENANT_MENU, can);
+  // Tautan paling spesifik yang cocok dengan halaman ini (mis. /booking/baru, bukan /booking).
+  const activePath = allItems(groups).map((item) => item.path)
+    .filter((path) => pathname === path || (path !== '/platform' && pathname.startsWith(path + '/')))
+    .sort((first, second) => second.length - first.length)[0];
   const ThemeIcon = theme === 'light' ? Sun : Moon;
-  const roleLabel = platform ? 'TIP Super Admin' : user.permissions.includes('user.manage') ? 'Tenant Administrator' : user.permissions.includes('payment.verify') ? 'Finance' : user.permissions.includes('checkin.process') ? 'Receptionist' : 'Staf';
+  const roleLabel = user.roles?.length ? user.roles.join(', ') : platform ? 'TIP Super Admin' : user.permissions.includes('user.manage') ? 'Tenant Administrator' : user.permissions.includes('payment.verify') ? 'Finance' : user.permissions.includes('checkin.process') ? 'Receptionist' : 'Staf';
 
   return (
     <div className={`app${mini ? ' mini' : ''}`}>
@@ -66,14 +72,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         <nav className="nav" aria-label="Menu utama">
           {groups.map((g) => (
-            <div key={g.label} style={{ display: 'contents' }}>
-              <small>{g.label}</small>
-              {g.items.map((i) => {
-                const active = pathname === i.path || (i.path !== '/platform' && pathname.startsWith(i.path + '/'));
-                return <Link key={i.path} href={i.path} onClick={() => setOpen(false)} title={i.label} aria-label={i.label} aria-current={active ? 'page' : undefined} className={active ? 'on' : ''}>
-                  <i.icon size={17} className="ic" aria-hidden /><span>{i.label}</span>
-                </Link>;
-              })}
+            <div key={g.label || 'top'} style={{ display: 'contents' }}>
+              {g.label && <small>{g.label}</small>}
+              {g.items.map((entry) => <NavEntry key={entry.label} entry={entry} activePath={activePath} mini={mini} onNavigate={() => setOpen(false)} />)}
             </div>
           ))}
         </nav>
@@ -81,7 +82,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button className="btn" disabled={appearanceSaving} aria-label={mini ? 'Lebarkan sidebar' : 'Ciutkan sidebar'} title={mini ? 'Lebarkan sidebar' : 'Ciutkan sidebar'} onClick={() => updateAppearance({ sidebar: mini ? 'expanded' : 'compact' })}><PanelLeft size={18} className="ic" /><span>{mini ? 'Lebarkan' : 'Ciutkan'} sidebar</span></button>
         </div>
       </aside>
-      <div className="wrap">
+      <div className={`wrap${guide.open ? ' guided' : ''}`}>
         <header className="top">
           <button id="menu-toggle" className="ib burger" onClick={() => setOpen((o) => !o)} aria-label="Menu" aria-controls="app-navigation" aria-expanded={open}><Menu size={20} /></button>
           {canSearch && <form className="q" role="search" onSubmit={(e) => {
@@ -94,6 +95,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             <kbd>/</kbd>
           </form>}
           <span style={{ flex: 1 }} />
+          {guide.available && <button id="guide-toggle" type="button" className={`btn s guide-toggle${guide.open ? ' on' : ''}`} aria-label="Panduan halaman ini" aria-expanded={guide.open} aria-controls="guide-panel"
+            onClick={() => guide.change(!guide.open)}><CircleHelp size={17} aria-hidden /><span>Panduan</span></button>}
+          {!platform && can('dashboard.view') && <NotificationBell active={pathname === '/notifikasi'} />}
           <button className="ib" disabled={appearanceSaving} onClick={() => updateAppearance({ theme: NEXT_THEME[theme] })} aria-label={`Tema: ${THEME_LABEL[theme]}. Ganti tema`} title={THEME_LABEL[theme]}><ThemeIcon size={19} /></button>
           <button className="me profile-trigger" type="button" aria-label="Ubah foto profil" onClick={() => setProfileOpen(true)}>
             <ProfileAvatar name={user.name} photo={user.appearance.photo} /><div><b>{user.name}</b><br /><span>{roleLabel}</span></div>
@@ -101,8 +105,47 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button className="ib" onClick={() => logout().then(() => router.replace('/login'))} aria-label="Keluar" title="Keluar"><LogoutIcon size={19} /></button>
         </header>
         <main id="main"><div className="pg in" key={pathname}>{children}</div></main>
+        {guide.open && <GuidePanel pathname={pathname} focus={guide.toggled.current} onClose={() => { guide.change(false); document.getElementById('guide-toggle')?.focus(); }} />}
       </div>
       <ProfilePhoto open={profileOpen} onClose={() => setProfileOpen(false)} />
     </div>
   );
+}
+
+/** Lonceng notifikasi di header; angka = pesan belum dibaca, diperbarui tiap menit. */
+function NotificationBell({ active }: { active: boolean }) {
+  const unread = useQuery({
+    queryKey: ['resource', '/notifications?status=UNREAD&pageSize=1'],
+    queryFn: () => get<unknown[]>('/notifications?status=UNREAD&pageSize=1'),
+    refetchInterval: 60_000,
+  });
+  const count = Number(unread.data?.meta?.total ?? 0);
+  const label = count ? `Notifikasi, ${count} belum dibaca` : 'Notifikasi';
+  return <Link href="/notifikasi" className={`ib bell${active ? ' on' : ''}`} aria-label={label} title={label} aria-current={active ? 'page' : undefined}>
+    <Bell size={19} />{count > 0 && <span className="bell-count">{count > 99 ? '99+' : count}</span>}
+  </Link>;
+}
+
+function NavLink({ path, label, icon, active, onNavigate, sub }: { path: string; label: string; icon: MenuEntry['icon']; active: boolean; onNavigate: () => void; sub?: boolean }) {
+  return <Link href={path} onClick={onNavigate} title={label} aria-label={label} aria-current={active ? 'page' : undefined} className={`${active ? 'on' : ''}${sub ? ' sub-link' : ''}`}>
+    <Icon3D name={icon} className="ic" /><span>{label}</span>
+  </Link>;
+}
+
+/** Menu utama: tautan langsung, atau induk yang dibuka-tutup. Di sidebar ringkas, submenu tampil sebagai ikon masing-masing. */
+function NavEntry({ entry, activePath, mini, onNavigate }: { entry: MenuEntry; activePath?: string; mini: boolean; onNavigate: () => void }) {
+  const holdsActive = !!entry.children?.some((child) => child.path === activePath);
+  const [expanded, setExpanded] = useState(holdsActive);
+  useEffect(() => { if (holdsActive) setExpanded(true); }, [holdsActive]);
+  if (!entry.children) return <NavLink path={entry.path!} label={entry.label} icon={entry.icon} active={entry.path === activePath} onNavigate={onNavigate} />;
+  if (mini) return <>{entry.children.map((child) => <NavLink key={child.path} {...child} active={child.path === activePath} onNavigate={onNavigate} />)}</>;
+  const id = `nav-${entry.label.replace(/\W+/g, '-').toLowerCase()}`;
+  return <>
+    <button type="button" className={`nav-parent${holdsActive ? ' holds' : ''}`} aria-expanded={expanded} aria-controls={id} onClick={() => setExpanded(!expanded)}>
+      <Icon3D name={entry.icon} className="ic" /><span>{entry.label}</span><ChevronRight size={15} className="chev" aria-hidden />
+    </button>
+    {expanded && <div id={id} className="nav-sub">
+      {entry.children.map((child) => <NavLink key={child.path} {...child} active={child.path === activePath} onNavigate={onNavigate} sub />)}
+    </div>}
+  </>;
 }

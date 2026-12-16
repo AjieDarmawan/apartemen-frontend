@@ -1,9 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { Card, ErrorState, Modal, PageHeader } from '@/components/ui';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { Card, Chip, ErrorState, Modal, PageHeader } from '@/components/ui';
 import { DataTable, Form, NumberField, QueryState, Text, useList, useWrite } from '@/components/Workspace';
 import { post } from '@/lib/api';
+import { ListFilters, useFilters } from '@/components/ListFilters';
+import { useAuth } from '@/lib/auth';
+import { daysBetween, todayIn } from '@/lib/period';
 import { fd, rp } from '@/lib/format';
 import { Attachments } from '@/components/Attachments';
 import { InspectionItems, inspectionPayload, type InspectionItem } from './InspectionItems';
@@ -11,13 +16,33 @@ import type { Booking } from './types';
 
 type Preview = { balance: number; penalty: number; refund: number; deduction: number; additionalInvoice: number; outstanding: number };
 
+/** Status menurut jadwal: yang lewat jadwal harus langsung terlihat. */
+function stayState(booking: Booking, arriving: boolean, today: string) {
+  if (booking.status === 'CHECKED_OUT' || booking.status === 'COMPLETED') return { label: 'Sudah check-out', color: '--gry' };
+  const days = daysBetween(today, (arriving ? booking.startDate : booking.endDate).slice(0, 10));
+  if (arriving) {
+    if (booking.status === 'CHECKED_IN') return { label: 'Sedang menginap', color: '--grn' };
+    if (days < 0) return { label: `Terlambat ${-days} hari`, color: '--red' };
+    return days === 0 ? { label: 'Check-in hari ini', color: '--amb' } : { label: `${days} hari lagi`, color: '--blu' };
+  }
+  if (days < 0) return { label: `Lewat ${-days} hari`, color: '--red' };
+  return days === 0 ? { label: 'Check-out hari ini', color: '--amb' } : { label: `Menginap, sisa ${days} hari`, color: '--grn' };
+}
+
 export function StayPage({ direction }: { direction: 'in' | 'out' }) {
   const arriving = direction === 'in';
   const [selected, setSelected] = useState<Booking>();
   const [preview, setPreview] = useState<{ data: Preview; input: Record<string, unknown> }>();
   const [items, setItems] = useState<InspectionItem[]>([]);
   const changeItems = (next: InspectionItem[]) => { setItems(next); setPreview(undefined); };
-  const { result, pages } = useList<Booking>(`/bookings?status=${arriving ? 'CONFIRMED' : 'CHECKED_IN'}`);
+  const { user } = useAuth();
+  const today = todayIn(user?.company?.timezone);
+  const pending = arriving ? 'CONFIRMED' : 'CHECKED_IN';
+  const filters = useFilters({ status: pending }, 'type', useSearchParams().get('q') ?? '');
+  filters.params.set('by', arriving ? 'start' : 'end');
+  // Yang belum diproses: jadwal terdekat/terlewat di atas. Riwayat: terbaru di atas.
+  filters.params.set('sort', filters.values.status === pending ? 'asc' : 'desc');
+  const { result, pages } = useList<Booking>(`/bookings?${filters.params}`);
   const write = useWrite((input: Record<string, unknown>) => post(`/bookings/${selected!.id}/check-${direction}`, input), () => setSelected(undefined));
   const estimate = useWrite(async (input: Record<string, unknown>) => ({
     input, data: (await post<Preview>(`/bookings/${selected!.id}/check-out/preview`, input)).data,
@@ -25,13 +50,19 @@ export function StayPage({ direction }: { direction: 'in' | 'out' }) {
 
   return <>
     <PageHeader title={arriving ? 'Check-in' : 'Check-out'} subtitle={arriving ? 'Booking terkonfirmasi yang siap diproses.' : 'Selesaikan inspeksi, kunci, dan deposit penyewa.'} />
-    <Card><QueryState pending={result.isPending} error={result.error}>
+    <Card><ListFilters filters={filters} search="Kode, penyewa, atau unit" statusAll={null} period="schedule" periodLabel={arriving ? 'Jadwal check-in' : 'Jadwal check-out'}
+      status={arriving
+        ? [['CONFIRMED', 'Belum check-in'], ['CHECKED_IN', 'Sedang menginap'], ['CHECKED_OUT,COMPLETED', 'Sudah check-out'], ['CONFIRMED,CHECKED_IN,CHECKED_OUT,COMPLETED', 'Semua status']]
+        : [['CHECKED_IN', 'Belum check-out'], ['CHECKED_OUT,COMPLETED', 'Sudah check-out'], ['CHECKED_IN,CHECKED_OUT,COMPLETED', 'Semua status']]} />
+      <QueryState pending={result.isPending} error={result.error}>
       <DataTable rows={result.data?.data ?? []} columns={[
-        { label: 'Booking', render: (row) => <b>{row.code}</b> },
+        { label: 'Booking', render: (row) => <Link href={`/booking/${row.id}`} className="whitespace-nowrap font-bold underline-offset-2 hover:underline">{row.code}</Link> },
         { label: 'Penyewa', render: (row) => row.guest.fullName },
         { label: 'Unit', render: (row) => row.unit.number },
-        { label: 'Tanggal', render: (row) => fd(arriving ? row.startDate : row.endDate) },
-        { label: 'Aksi', render: (row) => <button className="btn s" onClick={() => { write.reset(); estimate.reset(); setPreview(undefined); setItems([]); setSelected(row); }}>Proses</button> },
+        { label: 'Check-in', render: (row) => fd(row.startDate, true) },
+        { label: 'Check-out', render: (row) => fd(row.endDate, true) },
+        { label: 'Status', render: (row) => { const state = stayState(row, arriving, today); return <Chip color={state.color}>{state.label}</Chip>; } },
+        { label: 'Aksi', render: (row) => row.status === pending && <button className="btn s p" onClick={() => { write.reset(); estimate.reset(); setPreview(undefined); setItems([]); setSelected(row); }}>Proses</button> },
       ]} />
       {pages}
     </QueryState></Card>
@@ -62,7 +93,7 @@ export function StayPage({ direction }: { direction: 'in' | 'out' }) {
         </Form>
         {preview && <div className="space-y-3 rounded-panel border border-line p-4">
           <dl className="grid grid-cols-[1fr_auto] gap-2">
-            {([['Saldo deposit', 'balance'], ['Denda', 'penalty'], ['Potongan', 'deduction'], ['Refund', 'refund'], ['Invoice denda', 'additionalInvoice'], ['Tagihan terbuka', 'outstanding']] as const).map(([label, key]) => <div className="contents" key={key}><dt>{label}</dt><dd>{rp(preview.data[key])}</dd></div>)}
+            {([['Saldo deposit', 'balance'], ['Denda', 'penalty'], ['Potongan', 'deduction'], ['Dikembalikan ke penyewa', 'refund'], ['Invoice denda', 'additionalInvoice'], ['Tagihan terbuka', 'outstanding']] as const).map(([label, key]) => <div className="contents" key={key}><dt>{label}</dt><dd>{rp(preview.data[key])}</dd></div>)}
           </dl>
           {write.error && <ErrorState error={write.error} />}
           <button className="btn p" disabled={write.isPending || preview.data.outstanding > 0} onClick={() => write.mutate(preview.input)}>Selesaikan check-out</button>

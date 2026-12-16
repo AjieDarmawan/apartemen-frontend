@@ -1,20 +1,24 @@
 'use client';
 
 import { useState } from 'react';
-import { Card, Modal, PageHeader } from '@/components/ui';
+import { Card, Chip, Modal, PageHeader } from '@/components/ui';
 import { DataTable, Form, QueryState, Text, useList, useWrite } from '@/components/Workspace';
 import { patch, post } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { ListFilters, useFilters } from '@/components/ListFilters';
 import { Attachments } from '@/components/Attachments';
 import type { Guest } from '@/features/bookings/types';
 
+const GUEST_STATUS: Record<string, string> = { PROSPECTIVE: 'Calon penyewa', ACTIVE: 'Aktif', INACTIVE: 'Tidak aktif', BLACKLISTED: 'Daftar hitam' };
+const GUEST_COLORS: Record<string, string> = { PROSPECTIVE: '--blu', ACTIVE: '--grn', INACTIVE: '--gry', BLACKLISTED: '--red' };
+
 export function GuestsPage() {
   const { can } = useAuth();
-  const [search, setSearch] = useState('');
+  const filters = useFilters();
   const [editing, setEditing] = useState<Guest | 'new'>();
   const [duplicate, setDuplicate] = useState(false);
   const [justCreated, setJustCreated] = useState(false);
-  const { result, reset, pages } = useList<Guest>('/guests?q=' + encodeURIComponent(search));
+  const { result, pages } = useList<Guest>(`/guests?${filters.params}`);
   const write = useWrite(async (input: Record<string, unknown>) => {
     const result = editing && editing !== 'new'
       ? await patch<Guest>(`/guests/${editing.id}`, input)
@@ -28,12 +32,13 @@ export function GuestsPage() {
   const guest = editing === 'new' ? undefined : editing;
   return <>
     <PageHeader title="Data penyewa" actions={can('guest.manage') && <button className="btn p" onClick={() => { write.reset(); setJustCreated(false); setEditing('new'); }}>Tambah penyewa</button>} />
-    <Card actions={<input type="search" placeholder="Cari nama atau nomor telepon" aria-label="Cari penyewa" value={search} onChange={(event) => { reset(); setSearch(event.target.value); }} />}>
+    <Card>
+      <ListFilters filters={filters} search="Nama atau nomor telepon" status={GUEST_STATUS} periodLabel="Terdaftar" />
       {duplicate && <p className="mb-3 text-sm text-muted" role="status">Data disimpan. Nomor telepon ini juga digunakan penyewa lain.</p>}
       <QueryState pending={result.isPending} error={result.error}>
         <DataTable rows={result.data?.data ?? []} columns={[
           { label: 'Nama', render: (row) => <b>{row.fullName}</b> }, { label: 'Telepon', render: (row) => row.phone },
-          { label: 'Email', render: (row) => row.email ?? '—' }, { label: 'Status', render: (row) => row.status },
+          { label: 'Email', render: (row) => row.email ?? '—' }, { label: 'Status', render: (row) => <Chip color={GUEST_COLORS[row.status] ?? '--gry'}>{GUEST_STATUS[row.status] ?? row.status}</Chip> },
           { label: 'Aksi', render: (row) => can('guest.manage') && <button className="btn s" onClick={() => { write.reset(); setJustCreated(false); setEditing(row); }}>Ubah</button> },
         ]} />
         {pages}

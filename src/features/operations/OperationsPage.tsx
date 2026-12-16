@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { Card, ErrorState, PageHeader } from '@/components/ui';
+import { Card, Chip, ErrorState, PageHeader } from '@/components/ui';
 import { DataTable, Form, NumberField, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
+import { ListFilters, useFilters } from '@/components/ListFilters';
 import { patch, post } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { AppearanceSettings } from '@/features/settings/AppearanceSettings';
@@ -10,14 +11,23 @@ import { fd, rp } from '@/lib/format';
 import type { Unit } from '@/features/bookings/types';
 
 type Visitor = { id: string; name: string; unitNumber?: string; purpose: string; arrivedAt: string; departedAt?: string };
-type Ticket = { id: string; unitNumber?: string; description: string; priority: string; status: string; cost: number };
+type Ticket = { id: string; unitNumber?: string; description: string; priority: string; status: string; cost: number; createdAt: string };
 type Notification = { id: string; message: string; readAt?: string; createdAt: string };
 type DownPaymentType = 'NONE' | 'PERCENT_TOTAL' | 'PERCENT_RENT' | 'FIXED';
 type Settings = {
-  contractRequired: boolean; holdMinutes: number; maxDiscountPct: number; lateHourlyRate: number; maintenanceLookaheadDays: number; allowAdminSelfVerification: boolean;
+  contractRequired: boolean; holdMinutes: number; maxDiscountPct: number; lateHourlyRate: number; maintenanceLookaheadDays: number; paymentVerification: boolean; allowAdminSelfVerification: boolean; autoVerifyCash: boolean;
   downPaymentType: DownPaymentType; downPaymentValue: number; checkinPaymentRule: 'FULL' | 'DOWN_PAYMENT'; cancelPaidPolicy: 'BLOCK' | 'FORFEIT' | 'REFUND' | 'CHOOSE';
 };
 
+const PRIORITIES: Record<string, string> = { LOW: 'Rendah', NORMAL: 'Normal', HIGH: 'Tinggi', URGENT: 'Mendesak' };
+const PRIORITY_COLORS: Record<string, string> = { LOW: '--gry', NORMAL: '--blu', HIGH: '--amb', URGENT: '--red' };
+const TICKET_STATUS: Record<string, string> = {
+  OPEN: 'Baru', ASSIGNED: 'Ditugaskan', IN_PROGRESS: 'Dikerjakan', WAITING_PARTS: 'Menunggu suku cadang',
+  COMPLETED: 'Selesai dikerjakan', VERIFIED: 'Terverifikasi', CLOSED: 'Ditutup',
+};
+const TICKET_COLORS: Record<string, string> = {
+  OPEN: '--red', ASSIGNED: '--vio', IN_PROGRESS: '--blu', WAITING_PARTS: '--amb', COMPLETED: '--cya', VERIFIED: '--grn', CLOSED: '--gry',
+};
 const transitions: Record<string, [string, string][]> = {
   OPEN: [['ASSIGNED', 'Ambil tiket']], ASSIGNED: [['IN_PROGRESS', 'Mulai']],
   IN_PROGRESS: [['WAITING_PARTS', 'Tunggu suku cadang'], ['COMPLETED', 'Selesai dikerjakan']],
@@ -26,11 +36,12 @@ const transitions: Record<string, [string, string][]> = {
 
 export function VisitorsPage() {
   const units = useResource<Unit[]>('/units');
-  const list = useList<Visitor>('/visitors');
+  const filters = useFilters();
+  const list = useList<Visitor>(`/visitors?${filters.params}`);
   const save = useWrite((form: FormData) => post('/visitors', { unitId: Text(form, 'unitId'), name: Text(form, 'name'), purpose: Text(form, 'purpose'), vehiclePlate: Text(form, 'vehiclePlate') }));
   const depart = useWrite((id: string) => post(`/visitors/${id}/check-out`));
 
-  return <><PageHeader title="Visitor" subtitle="Catat kedatangan dan kepulangan tamu." />
+  return <><PageHeader title="Buku tamu" subtitle="Catat tamu yang berkunjung ke unit penyewa. Untuk orang yang mau menyewa, buat Booking baru." />
     <div className="space-y-4">
       <Card title="Registrasi tamu"><Form onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error ?? units.error} action="Catat kedatangan">
         <UnitField units={units.data} />
@@ -38,13 +49,16 @@ export function VisitorsPage() {
         <label>Keperluan<input name="purpose" required minLength={2} maxLength={200} /></label>
         <label>Nomor kendaraan<input name="vehiclePlate" maxLength={20} /></label>
       </Form>{save.isSuccess && <p className="mt-3 text-sm text-primary" role="status">Kedatangan tercatat.</p>}</Card>
-      <Card title="Daftar kunjungan"><QueryState pending={list.result.isPending} error={list.result.error}>
+      <Card title="Daftar kunjungan"><ListFilters filters={filters} search="Nama atau keperluan" status={{ IN: 'Masih di dalam', OUT: 'Sudah keluar' }} periodLabel="Tanggal datang" />
+        <QueryState pending={list.result.isPending} error={list.result.error}>
         {depart.error && <ErrorState error={depart.error} />}
         <DataTable rows={list.result.data?.data ?? []} columns={[
           { label: 'Nama', render: (row) => <b>{row.name}</b> }, { label: 'Unit', render: (row) => row.unitNumber },
           { label: 'Keperluan', render: (row) => row.purpose },
           { label: 'Masuk', render: (row) => new Date(row.arrivedAt).toLocaleString('id-ID') },
-          { label: 'Keluar', render: (row) => row.departedAt ? new Date(row.departedAt).toLocaleString('id-ID') : <button className="btn s" disabled={depart.isPending} onClick={() => depart.mutate(row.id)}>Catat keluar</button> },
+          { label: 'Keluar', render: (row) => row.departedAt ? new Date(row.departedAt).toLocaleString('id-ID') : '—' },
+          { label: 'Status', render: (row) => <Chip color={row.departedAt ? '--gry' : '--grn'}>{row.departedAt ? 'Sudah keluar' : 'Masih di dalam'}</Chip> },
+          { label: 'Aksi', render: (row) => !row.departedAt && <button className="btn s" disabled={depart.isPending} onClick={() => depart.mutate(row.id)}>Catat keluar</button> },
         ]} />{list.pages}
       </QueryState></Card>
     </div>
@@ -58,7 +72,8 @@ function UnitField({ units }: { units?: Unit[] }) {
 export function MaintenancePage() {
   const { can } = useAuth();
   const units = useResource<Unit[]>('/units');
-  const list = useList<Ticket>('/maintenance-tickets');
+  const filters = useFilters({}, 'priority');
+  const list = useList<Ticket>(`/maintenance-tickets?${filters.params}`);
   const save = useWrite((form: FormData) => post('/maintenance-tickets', { unitId: Text(form, 'unitId'), description: Text(form, 'description'), priority: Text(form, 'priority') }));
   const transition = useWrite(({ id, status }: { id: string; status: string }) => post(`/maintenance-tickets/${id}/transition`, { status }));
   const [costTicket, setCostTicket] = useState<Ticket>();
@@ -71,11 +86,14 @@ export function MaintenancePage() {
         <label>Prioritas<select name="priority" defaultValue="NORMAL"><option value="LOW">Rendah</option><option value="NORMAL">Normal</option><option value="HIGH">Tinggi</option><option value="URGENT">Mendesak</option></select></label>
         <label className="md:col-span-2">Masalah<textarea name="description" required minLength={3} maxLength={600} /></label>
       </Form>{save.isSuccess && <p className="mt-3 text-sm text-primary" role="status">Tiket dibuat.</p>}</Card>}
-      <Card title="Daftar tiket"><QueryState pending={list.result.isPending} error={list.result.error}>
+      <Card title="Daftar tiket"><ListFilters filters={filters} search="Masalah" status={TICKET_STATUS} kind={{ label: 'Prioritas', options: PRIORITIES }} periodLabel="Tanggal lapor" />
+        <QueryState pending={list.result.isPending} error={list.result.error}>
         {transition.error && <ErrorState error={transition.error} />}
         <DataTable rows={list.result.data?.data ?? []} columns={[
           { label: 'Unit', render: (row) => row.unitNumber }, { label: 'Masalah', render: (row) => row.description },
-          { label: 'Prioritas', render: (row) => row.priority }, { label: 'Status', render: (row) => row.status },
+          { label: 'Dilaporkan', render: (row) => new Date(row.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) },
+          { label: 'Prioritas', render: (row) => <Chip color={PRIORITY_COLORS[row.priority] ?? '--gry'}>{PRIORITIES[row.priority] ?? row.priority}</Chip> },
+          { label: 'Status', render: (row) => <Chip color={TICKET_COLORS[row.status] ?? '--gry'}>{TICKET_STATUS[row.status] ?? row.status}</Chip> },
           { label: 'Biaya', render: (row) => rp(row.cost) },
           { label: 'Aksi', render: (row) => can('maintenance.manage') && <div className="flex flex-wrap gap-2">
             {transitions[row.status]?.map(([status, label]) => <button className="btn s" key={status} disabled={transition.isPending} onClick={() => transition.mutate({ id: row.id, status })}>{label}</button>)}
@@ -91,10 +109,12 @@ export function MaintenancePage() {
 }
 
 export function NotificationsPage() {
-  const list = useList<Notification>('/notifications');
+  const filters = useFilters();
+  const list = useList<Notification>(`/notifications?${filters.params}`);
   const read = useWrite((id?: string) => post(id ? `/notifications/${id}/read` : '/notifications/read-all'));
   return <><PageHeader title="Notifikasi" actions={<button className="btn" disabled={read.isPending} onClick={() => read.mutate(undefined)}>Tandai semua dibaca</button>} />
-    <Card><QueryState pending={list.result.isPending} error={list.result.error}>
+    <Card><ListFilters filters={filters} status={{ UNREAD: 'Belum dibaca', READ: 'Sudah dibaca' }} />
+      <QueryState pending={list.result.isPending} error={list.result.error}>
       {read.error && <ErrorState error={read.error} />}
       <DataTable rows={list.result.data?.data ?? []} columns={[
         { label: 'Pesan', render: (row) => <p className={!row.readAt ? 'font-bold' : ''}>{row.message}</p> },
@@ -122,11 +142,15 @@ function CompanySettings() {
     contractRequired: form.has('contractRequired'),
     holdMinutes: NumberField(form, 'holdMinutes'), maxDiscountPct: NumberField(form, 'maxDiscountPct'),
     lateHourlyRate: NumberField(form, 'lateHourlyRate'), maintenanceLookaheadDays: NumberField(form, 'maintenanceLookaheadDays'),
-    allowAdminSelfVerification: form.has('allowAdminSelfVerification'),
+    paymentVerification: form.has('paymentVerification'),
+    // Dua pengecualian ini hanya tampil bila pemeriksaan aktif; saat tersembunyi nilainya dibiarkan.
+    ...(form.has('paymentVerification') && { allowAdminSelfVerification: form.has('allowAdminSelfVerification'), autoVerifyCash: form.has('autoVerifyCash') }),
     downPaymentType: Text(form, 'downPaymentType'), downPaymentValue: Text(form, 'downPaymentType') === 'NONE' ? 0 : NumberField(form, 'downPaymentValue'),
     checkinPaymentRule: Text(form, 'checkinPaymentRule'), cancelPaidPolicy: Text(form, 'cancelPaidPolicy'),
   }));
   const [dpType, setDpType] = useState<DownPaymentType>();
+  const [verifyChoice, setVerifyChoice] = useState<boolean>();
+  const verification = verifyChoice ?? data?.paymentVerification ?? false;
   const type = dpType ?? data?.downPaymentType ?? 'NONE';
   const percent = type === 'PERCENT_TOTAL' || type === 'PERCENT_RENT';
   return <Card title="Booking dan pembayaran" subtitle="Aturan operasional untuk perusahaan Anda."><QueryState pending={isPending} error={error}>
@@ -136,7 +160,9 @@ function CompanySettings() {
         <label>Tarif terlambat (Rp/jam)<input name="lateHourlyRate" type="number" min={0} max={1000000000} defaultValue={data.lateHourlyRate} required /></label>
         <label>Jendela maintenance (hari)<input name="maintenanceLookaheadDays" type="number" min={0} max={365} defaultValue={data.maintenanceLookaheadDays} required /></label>
         <label className="md:col-span-2 flex items-center"><input name="contractRequired" type="checkbox" defaultChecked={data.contractRequired} />Wajibkan kontrak ditandatangani sebelum check-in</label>
-        <label className="md:col-span-2 flex items-center"><input name="allowAdminSelfVerification" type="checkbox" defaultChecked={data.allowAdminSelfVerification} />Izinkan Admin verifikasi pembayaran yang dicatat sendiri</label>
+        <label className="md:col-span-2 flex items-center"><input name="paymentVerification" type="checkbox" checked={verification} onChange={(event) => setVerifyChoice(event.target.checked)} />Pembayaran harus diperiksa petugas kedua sebelum invoice lunas</label>
+        {verification && <><label className="md:col-span-2 ml-6 flex items-center"><input name="allowAdminSelfVerification" type="checkbox" defaultChecked={data.allowAdminSelfVerification} />Izinkan Admin verifikasi pembayaran yang dicatat sendiri</label>
+        <label className="md:col-span-2 ml-6 flex items-center"><input name="autoVerifyCash" type="checkbox" defaultChecked={data.autoVerifyCash} />Pembayaran tunai langsung lunas, tanpa diperiksa petugas kedua</label></>}
         <h3 className="md:col-span-2 mt-2 border-t border-line pt-4 text-base font-semibold">Uang muka (DP)</h3>
         <label>Jenis DP<select name="downPaymentType" value={type} onChange={(event) => setDpType(event.target.value as DownPaymentType)}>
           <option value="NONE">Tanpa DP (harus lunas)</option>

@@ -2,20 +2,23 @@
 
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, CalendarPlus, FileText, Paperclip, Printer, Receipt } from 'lucide-react';
+import { ArrowLeft, CalendarPlus, FileText, KeyRound, Paperclip, Printer, Receipt, Wallet } from 'lucide-react';
 import { Attachments } from '@/components/Attachments';
 import { Card, Chip, Empty, PageHeader } from '@/components/ui';
 import { QueryState, useResource } from '@/components/Workspace';
 import { useAuth } from '@/lib/auth';
+import { todayIn } from '@/lib/period';
 import { fd, rp } from '@/lib/format';
 import { CHARGEABLE_STATUSES, ManualChargeDialog } from '@/features/finance/ManualChargeDialog';
+import { payableAmount, RecordPaymentDialog } from '@/features/finance/RecordPaymentDialog';
+import { RefundDialog, type RefundTask } from '@/features/finance/RefundDialog';
 import { DEPOSIT_STATUS, DEPOSIT_TYPES, INVOICE_STATUS, INVOICE_TYPES, PAYMENT_METHODS, PAYMENT_STATUS } from '@/features/finance/labels';
-import { docDate, fileTitle, InvoiceDocument, ReceiptDocument, ThermalReceipt } from '@/features/print/documents';
+import { docDate, fileTitle, InvoiceDocument, ReceiptDocument, RefundDocument, ThermalReceipt } from '@/features/print/documents';
 import { usePrint, type Paper } from '@/features/print/usePrint';
 import { CancelBookingDialog } from './CancelBookingDialog';
 import { ContractDialog } from './ContractDialog';
 import { ExtendDialog, EXTENDABLE_STATUSES } from './ExtendDialog';
-import { BOOKING_STATUS, RENT_TYPES, RENT_UNITS, type BookingDetail, type DetailInvoice, type DetailPayment, type StayRecord } from './types';
+import { BOOKING_STATUS, RENT_TYPES, RENT_UNITS, type BookingDetail, type DepositEntry, type DetailInvoice, type DetailPayment, type StayRecord } from './types';
 
 const CONDITION: Record<string, string> = { GOOD: 'Baik', DAMAGED: 'Rusak', MISSING: 'Hilang' };
 const CONTRACT_STATUS: Record<string, string> = { DRAFT: 'Draft', SIGNED: 'Ditandatangani', VOID: 'Dibatalkan' };
@@ -35,7 +38,10 @@ export function BookingDetailPage({ id }: { id: string }) {
   const [charge, setCharge] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [extending, setExtending] = useState(false);
+  const [paying, setPaying] = useState<DetailInvoice[]>();
+  const [refund, setRefund] = useState<RefundTask>();
   const { print, printing, portal } = usePrint();
+  const payable = can('payment.record') ? (booking?.invoices ?? []).filter((invoice) => payableAmount(invoice) > 0) : [];
 
   // Ambil ulang sebelum mencetak: URL logo perusahaan hanya berlaku beberapa menit, dan status bayar bisa berubah.
   const fresh = async () => (await query.refetch()).data ?? booking;
@@ -52,6 +58,11 @@ export function BookingDetailPage({ id }: { id: string }) {
       : <ReceiptDocument booking={current} invoice={invoice} payment={payment} timeZone={timeZone} />, paper, fileTitle(payment.receiptNumber ?? invoice.number));
   };
 
+  const printRefund = async (entry: DepositEntry) => {
+    const current = await fresh();
+    if (current) print(<RefundDocument booking={current} entry={entry} timeZone={timeZone} />, 'A5', fileTitle(`Pengembalian deposit ${current.code}`));
+  };
+
   return <>
     <PageHeader
       title={booking ? <span className="flex flex-wrap items-center gap-3">{booking.code}<Chip color="--pri">{BOOKING_STATUS[booking.status] ?? booking.status}</Chip></span> : 'Detail booking'}
@@ -65,6 +76,7 @@ export function BookingDetailPage({ id }: { id: string }) {
       </>} />
     <QueryState pending={query.isPending} error={query.error}>
       {booking && <div className="space-y-4">
+        <NextStep booking={booking} timeZone={timeZone} payable={payable.reduce((sum, invoice) => sum + payableAmount(invoice), 0)} onPay={() => setPaying(payable)} onRefund={setRefund} />
         <div className="grid gap-4 lg:grid-cols-3">
           <Card title="Sewa">
             <Facts rows={[
@@ -103,10 +115,12 @@ export function BookingDetailPage({ id }: { id: string }) {
           </Card>
         </div>
 
-        <Card title="Tagihan dan pembayaran" subtitle="Cetak invoice, atau kwitansi untuk pembayaran yang sudah diverifikasi.">
+        <Card title="Tagihan dan pembayaran" subtitle="Cetak invoice, atau kwitansi untuk pembayaran yang sudah diterima."
+          actions={payable.length > 1 && <button className="btn p" onClick={() => setPaying(payable)}><Wallet size={16} />Bayar semua</button>}>
           {booking.invoices === null ? <Empty>Anda tidak memiliki akses melihat tagihan.</Empty>
             : booking.invoices.length === 0 ? <Empty>Belum ada invoice untuk booking ini.</Empty>
             : <div className="space-y-4">{booking.invoices.map((invoice) => <InvoiceBlock key={invoice.id} invoice={invoice} timeZone={timeZone} users={booking.users} busy={printing}
+              onPay={payable.includes(invoice) ? () => setPaying([invoice]) : undefined}
               onPrintInvoice={() => void printInvoice(invoice)} onPrintReceipt={(payment, paper) => void printReceipt(invoice, payment, paper)} />)}</div>}
         </Card>
 
@@ -127,10 +141,15 @@ export function BookingDetailPage({ id }: { id: string }) {
           {booking.deposits && <Card title="Deposit" actions={<span className="text-sm">Saldo <b>{rp(booking.deposits.balance)}</b></span>}>
             {booking.deposits.entries.length === 0 ? <Empty>Belum ada mutasi deposit.</Empty> : <ul className="divide-y divide-line text-sm">
               {booking.deposits.entries.map((entry) => <li key={entry.id} className="flex flex-wrap justify-between gap-2 py-2">
-                <span><b>{DEPOSIT_TYPES[entry.type] ?? entry.type}</b> · {entry.reason}<br /><span className="text-muted">{docDate(entry.createdAt, timeZone, true)} · {DEPOSIT_STATUS[entry.status] ?? entry.status}</span></span>
-                <b>{entry.type === 'RECEIVED' ? '+' : '−'} {rp(entry.amount)}</b>
+                <span><b>{DEPOSIT_TYPES[entry.type] ?? entry.type}</b> · {entry.reason}<br /><span className="text-muted">{docDate(entry.createdAt, timeZone, true)} · {DEPOSIT_STATUS[entry.status] ?? entry.status}
+                  {entry.paidAt && <><br />Dibayar {docDate(entry.paidAt, timeZone, true)} · {PAYMENT_METHODS[entry.method ?? ''] ?? entry.method} · {entry.reference}{entry.paidBy && booking.users[entry.paidBy] && ` · ${booking.users[entry.paidBy]}`}</>}</span></span>
+                <span className="flex flex-wrap items-center gap-2">
+                  <b className={entry.status === 'REJECTED' ? 'line-through' : ''}>{entry.type === 'RECEIVED' ? '+' : '−'} {rp(entry.amount)}</b>
+                  {entry.type === 'REFUND' && entry.status === 'PAID' && <button className="btn s" disabled={printing} onClick={() => void printRefund(entry)}><Printer size={15} />Bukti</button>}
+                </span>
               </li>)}
             </ul>}
+            {booking.deposits.balance > 0 && ['CONFIRMED', 'CHECKED_IN'].includes(booking.status) && <p className="mt-3 text-sm text-muted">Saat check-out, denda dipotong dari deposit dan sisanya dikembalikan ke penyewa.</p>}
           </Card>}
           <Card title="Check-in dan check-out">
             {booking.stays.length === 0 ? <Empty>Belum ada proses check-in.</Empty>
@@ -141,10 +160,63 @@ export function BookingDetailPage({ id }: { id: string }) {
     </QueryState>
     {booking && contract && <ContractDialog booking={booking} onClose={() => setContract(false)} />}
     {booking && charge && <ManualChargeDialog booking={booking} onClose={() => setCharge(false)} />}
+    {paying && <RecordPaymentDialog invoices={paying} onClose={() => setPaying(undefined)} />}
+    {refund && <RefundDialog task={refund} onClose={() => setRefund(undefined)} />}
     {booking && extending && <ExtendDialog booking={booking} onClose={() => setExtending(false)} />}
     {booking && cancelling && <CancelBookingDialog booking={booking} onClose={() => setCancelling(false)} />}
     {portal}
   </>;
+}
+
+/** Satu petunjuk langkah berikutnya, supaya petugas tidak perlu menebak setelah booking dibuat. */
+function NextStep({ booking, timeZone, payable, onPay, onRefund }: { booking: BookingDetail; timeZone: string; payable: number; onPay: () => void; onRefund: (task: RefundTask) => void }) {
+  const { can } = useAuth();
+  const pending = booking.paymentTerms.pendingPayments > 0;
+  const started = booking.startDate.slice(0, 10) <= todayIn(timeZone);
+  const step = booking.status === 'DRAFT' ? { title: 'Masih draft', text: 'Unit belum ditahan. Klik Ajukan di daftar booking untuk menerbitkan tagihan.' }
+    : booking.status === 'PENDING' ? { title: 'Menunggu persetujuan diskon', text: 'Tagihan terbit setelah diskon disetujui.' }
+    : booking.status === 'AWAITING_PAYMENT' && payable > 0 ? {
+      title: `Terima pembayaran ${rp(payable)}`,
+      text: `${pending ? 'Sebagian pembayaran menunggu verifikasi. ' : ''}${booking.holdExpiresAt ? `Unit ditahan sampai ${docDate(booking.holdExpiresAt, timeZone, true)}.` : ''}`,
+      action: can('payment.record') && <button className="btn p" onClick={onPay}><Wallet size={16} />Bayar sekarang</button>,
+    }
+    : booking.status === 'AWAITING_PAYMENT' && pending ? {
+      title: 'Menunggu verifikasi pembayaran', text: 'Petugas lain memeriksa pembayaran ini. Setelah terverifikasi, kwitansi bisa dicetak.',
+      action: can('payment.verify') && <Link className="btn p" href={`/pembayaran?q=${encodeURIComponent(booking.code)}`}>Buka verifikasi</Link>,
+    }
+    : booking.status === 'CONFIRMED' && started ? {
+      title: 'Siap check-in', text: 'Pembayaran sudah memenuhi syarat booking.',
+      action: can('checkin.process') && <Link className="btn p" href={`/check-in?q=${encodeURIComponent(booking.code)}`}><KeyRound size={16} />Proses check-in</Link>,
+    } : depositStep(booking, payable, onPay, onRefund);
+  if (!step) return null;
+  return <section className="next-step" aria-label="Langkah berikutnya">
+    <div><small>Langkah berikutnya</small><b>{step.title}</b>{step.text && <p>{step.text}</p>}</div>{step.action}
+  </section>;
+}
+
+/** Setelah sewa berakhir: lunasi denda, lalu kembalikan deposit sampai saldonya nol. */
+function depositStep(booking: BookingDetail, payable: number, onPay: () => void, onRefund: (task: RefundTask) => void): { title: string; text: string; action?: ReactNode } | undefined {
+  if (!['CHECKED_OUT', 'CANCELLED', 'EXPIRED'].includes(booking.status)) return undefined;
+  const { deposits, code } = booking;
+  const entry = deposits?.entries.find((row) => row.type === 'REFUND' && ['PENDING_APPROVAL', 'APPROVED'].includes(row.status));
+  if (entry?.status === 'PENDING_APPROVAL') return {
+    title: `Kembalikan deposit ${rp(entry.amount)}`, text: 'Pengembalian ini menunggu persetujuan.',
+    action: <span className="flex flex-wrap gap-2">
+      <button className="btn" onClick={() => onRefund({ action: 'reject', id: entry.id, amount: entry.amount, code })}>Tolak</button>
+      <button className="btn p" onClick={() => onRefund({ action: 'approve', id: entry.id, amount: entry.amount, code })}>Setujui</button>
+    </span>,
+  };
+  if (entry) return {
+    title: `Bayar deposit ${rp(entry.amount)} ke penyewa`, text: 'Sudah disetujui. Transfer atau serahkan uangnya, lalu catat di sini.',
+    action: <button className="btn p" onClick={() => onRefund({ action: 'mark-paid', id: entry.id, amount: entry.amount, code })}>Catat sudah dibayar</button>,
+  };
+  if (deposits && deposits.balance > 0) return {
+    title: `Deposit ${rp(deposits.balance)} belum dikembalikan`, text: 'Ajukan pengembaliannya, dikurangi potongan bila ada.',
+    action: <button className="btn p" onClick={() => onRefund({ action: 'request', bookingId: booking.id, balance: deposits.balance, code })}>Ajukan pengembalian</button>,
+  };
+  if (booking.status !== 'CHECKED_OUT') return undefined;
+  if (payable > 0) return { title: `Terima pembayaran ${rp(payable)}`, text: 'Masih ada tagihan setelah check-out.', action: <button className="btn p" onClick={onPay}><Wallet size={16} />Bayar sekarang</button> };
+  return { title: 'Menunggu penyelesaian', text: deposits ? 'Pembayaran terakhir menunggu verifikasi.' : 'Sisa deposit atau tagihan sedang diproses bagian keuangan.' };
 }
 
 /** Progres pembayaran sewa + deposit terhadap DP dan pelunasan. */
@@ -162,9 +234,9 @@ function PaymentProgress({ booking }: { booking: BookingDetail }) {
   </div>;
 }
 
-function InvoiceBlock({ invoice, timeZone, users, busy, onPrintInvoice, onPrintReceipt }: {
+function InvoiceBlock({ invoice, timeZone, users, busy, onPay, onPrintInvoice, onPrintReceipt }: {
   invoice: DetailInvoice; timeZone: string; users: Record<string, string>; busy: boolean;
-  onPrintInvoice: () => void; onPrintReceipt: (payment: DetailPayment, paper: Paper) => void;
+  onPay?: () => void; onPrintInvoice: () => void; onPrintReceipt: (payment: DetailPayment, paper: Paper) => void;
 }) {
   const [proofFor, setProofFor] = useState<string>();
   return <section className="rounded-panel border border-line p-4">
@@ -176,6 +248,7 @@ function InvoiceBlock({ invoice, timeZone, users, busy, onPrintInvoice, onPrintR
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-right text-sm">{rp(invoice.total)}<br /><span className="text-muted">sisa {rp(invoice.total - invoice.paidAmount)}</span></span>
+        {onPay && <button className="btn s p" onClick={onPay}><Wallet size={15} />Bayar</button>}
         <button className="btn s" disabled={busy} onClick={onPrintInvoice}><Printer size={15} />Cetak invoice</button>
       </div>
     </div>
@@ -199,8 +272,8 @@ function InvoiceBlock({ invoice, timeZone, users, busy, onPrintInvoice, onPrintR
           </>}
         </span>
         {proofFor === payment.id && <div className="w-full rounded-panel bg-canvas p-3">
-          {/* Bukti masih bisa ditambah selama pembayaran menunggu verifikasi; setelahnya hanya bisa dilihat. */}
-          <Attachments ownerType="PAYMENT" ownerId={payment.id} readOnly={payment.status !== 'PENDING_VERIFICATION'} />
+          {/* Setelah pembayaran sah, bukti masih bisa ditambah tetapi yang lama tidak bisa dihapus. */}
+          <Attachments ownerType="PAYMENT" ownerId={payment.id} readOnly={payment.status === 'REJECTED'} addOnly={payment.status === 'VERIFIED'} />
         </div>}
       </li>)}
     </ul>}
@@ -220,6 +293,6 @@ function StayBlock({ stay, actor, timeZone }: { stay: StayRecord; actor?: string
     {details.items && details.items.length > 0 && <ul className="mt-1 list-disc pl-5">
       {details.items.map((item, index) => <li key={index}>{item.name} — {CONDITION[item.condition] ?? item.condition}{out && item.condition !== 'GOOD' && item.charge > 0 && ` (${rp(item.charge)})`}</li>)}
     </ul>}
-    {out && <p className="mt-1">Denda {rp(details.penalty ?? 0)} · dipotong deposit {rp(details.deduction ?? 0)} · refund {rp(details.refund ?? 0)}</p>}
+    {out && <p className="mt-1">Denda {rp(details.penalty ?? 0)} · dipotong deposit {rp(details.deduction ?? 0)} · dikembalikan {rp(details.refund ?? 0)}</p>}
   </section>;
 }

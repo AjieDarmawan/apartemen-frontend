@@ -1,16 +1,21 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowUpRight, LayoutGrid, List, Search } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowUpRight, LayoutGrid, List, Plus, Search, Tag } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useUnits } from './useUnits';
 import { StatusLegend, UnitBoard } from './UnitBoard';
+import { UnitFormDialog } from './UnitFormDialog';
 import { UnitDialog } from './UnitDialog';
 import { Card, Chip, Empty, ErrorState, Loading, PageHeader } from '../../components/ui';
+import { useAuth } from '../../lib/auth';
 import { UNIT_STATUS, fd } from '../../lib/format';
 
 export function UnitsPage() {
+  const { can } = useAuth();
   const q = useUnits();
+  const [adding, setAdding] = useState(false);
   const params = useSearchParams();
   const [open, setOpen] = useState<string | null>(null);
   const filters = {
@@ -39,10 +44,13 @@ export function UnitsPage() {
 
   return <>
     <PageHeader title="Unit" subtitle={q.data ? `${q.data.meta.total} unit · ${q.data.meta.counts.AVAILABLE ?? 0} tersedia` : undefined}
-      actions={<div className="seg" role="group" aria-label="Tampilan unit">
+      actions={<><div className="seg" role="group" aria-label="Tampilan unit">
         <button className={!list ? 'on' : ''} aria-pressed={!list} onClick={() => set('view', '')}><LayoutGrid size={16} aria-hidden /> Papan</button>
         <button className={list ? 'on' : ''} aria-pressed={list} onClick={() => set('view', 'list')}><List size={16} aria-hidden /> Daftar</button>
-      </div>} />
+      </div>
+        {can('property.manage') && <Link className="btn" href="/properti"><Tag size={16} aria-hidden />Atur harga</Link>}
+        {can('unit.manage') && <button className="btn p" onClick={() => setAdding(true)}><Plus size={16} aria-hidden />Tambah unit</button>}
+      </>} />
     <Card className="unit-controls">
       <div className="unit-filters">
         <label><span className="sr-only">Nomor unit</span>
@@ -82,6 +90,7 @@ export function UnitsPage() {
         </tbody></table></div>
       </Card>
     ) : <UnitBoard units={filtered} onOpen={setOpen} />)}
+    {adding && <UnitFormDialog onClose={() => setAdding(false)} />}
     <UnitDialog id={open} onClose={() => setOpen(null)} />
   </>;
 }

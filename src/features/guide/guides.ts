@@ -1,0 +1,471 @@
+import { BOOKING_COLORS, BOOKING_STATUS } from '@/features/bookings/types';
+import { DEPOSIT_STATUS, FINANCE_COLORS, INVOICE_STATUS, PAYMENT_STATUS } from '@/features/finance/labels';
+import { COMPANY_STATUS, UNIT_STATUS } from '@/lib/format';
+
+/** Teks di dalam [kurung siku] ditampilkan tebal: pakai untuk nama tombol, isian, atau status persis seperti di layar. */
+export interface GuideStep {
+  text: string;
+  /** Hanya tampil bila user punya salah satu permission ini. Kosong = semua yang bisa membuka halaman. */
+  need?: string[];
+}
+export interface Guide {
+  title: string;
+  purpose: string;
+  steps: GuideStep[];
+  statuses?: { label: string; color: string; meaning: string }[];
+  tips?: GuideStep[];
+  /** Path menu lanjutan; yang tidak bisa diakses user disembunyikan. */
+  next?: string[];
+}
+
+const explain = (labels: Record<string, string>, colors: Record<string, string>, meanings: Record<string, string>) =>
+  Object.entries(meanings).map(([key, meaning]) => ({ label: labels[key] ?? key, color: colors[key] ?? '--gry', meaning }));
+const explainMeta = (meta: Record<string, { label: string; color: string }>, meanings: Record<string, string>) =>
+  Object.entries(meanings).map(([key, meaning]) => ({ label: meta[key]?.label ?? key, color: meta[key]?.color ?? '--gry', meaning }));
+
+const bookingStatuses = explain(BOOKING_STATUS, BOOKING_COLORS, {
+  DRAFT: 'Baru disimpan, unit belum ditahan.',
+  PENDING: 'Diskon di atas batas, menunggu disetujui.',
+  AWAITING_PAYMENT: 'Unit ditahan sampai batas hold, tagihan sudah terbit.',
+  CONFIRMED: 'Syarat pembayaran terpenuhi, siap check-in.',
+  CHECKED_IN: 'Penyewa sedang menempati unit.',
+  CHECKED_OUT: 'Sudah keluar, masih ada tagihan atau deposit yang belum selesai.',
+  COMPLETED: 'Tagihan lunas dan deposit sudah selesai.',
+  CANCELLED: 'Dibatalkan petugas.',
+  EXPIRED: 'Batas hold lewat tanpa pembayaran.',
+});
+
+const appearance: GuideStep[] = [
+  { text: 'Pilih [Mode tampilan] terang atau gelap. Perubahan langsung tersimpan untuk akun Anda.' },
+  { text: 'Pilih [Sidebar desktop]: ikon dan teks, atau ikon saja.' },
+  { text: 'Pilih [Warna aksen], atau isi kode HEX lalu klik [Simpan warna].' },
+];
+
+export const GUIDES: Record<string, Guide> = {
+  '/dasbor': {
+    title: 'Dashboard',
+    purpose: 'Melihat kondisi unit dan pekerjaan hari ini. Angka diperbarui otomatis setiap menit.',
+    steps: [
+      { text: 'Lihat baris angka di atas: total unit, unit terisi, serta [Check-in hari ini] dan [Check-out hari ini].' },
+      { text: 'Baca grafik jadwal untuk menyiapkan unit dan petugas di hari-hari berikutnya.' },
+      { text: 'Periksa [Perlu ditindaklanjuti]: unit yang menunggu cleaning, maintenance, dan sewa yang habis dalam 7 hari.' },
+      { text: 'Klik [Lihat unit] untuk membuka daftar unitnya.', need: ['unit.view'] },
+    ],
+    tips: [
+      { text: 'Alur kerja utama: data penyewa → booking → pembayaran → check-in → check-out → pengembalian deposit.' },
+      { text: 'Persentase okupansi dihitung dari unit aktif. Unit nonaktif tidak ikut dihitung.' },
+    ],
+    next: ['/booking', '/check-in', '/check-out', '/unit'],
+  },
+  '/booking': {
+    title: 'Reserved',
+    purpose: 'Mengelola reservasi dari draft sampai selesai.',
+    steps: [
+      { text: 'Pilih tab [Daftar booking] untuk tabel, atau [Kalender] untuk melihat unit yang terisi per tanggal (paling banyak 31 hari).' },
+      { text: 'Cari booking lewat kode, nama penyewa, atau nomor unit. Persempit dengan [Status] dan [Tanggal mulai sewa].' },
+      { text: 'Klik [Booking baru] untuk membuat reservasi.', need: ['booking.create'] },
+      { text: 'Klik kode booking untuk melihat tagihan, pembayaran, dan riwayatnya.' },
+      { text: 'Booking berstatus Draft: klik [Ajukan] supaya unit ditahan dan diproses.', need: ['booking.update'] },
+      { text: 'Booking berstatus Butuh persetujuan: periksa diskonnya, lalu klik [Setujui].', need: ['booking.discount'] },
+      { text: 'Klik [Kontrak] untuk melihat isi perjanjian, dan [Cetak] untuk mencetak bukti booking.' },
+      { text: 'Klik [Perpanjang] bila penyewa menambah masa sewa. Hitung dulu, lalu simpan; tagihan perpanjangan terbit otomatis.', need: ['booking.update'] },
+      { text: 'Klik [Batalkan] dan isi alasannya. Nasib uang yang sudah dibayar mengikuti aturan di Pengaturan.', need: ['booking.cancel'] },
+    ],
+    statuses: bookingStatuses,
+    tips: [
+      { text: 'Booking tidak bisa dibatalkan selama ada pembayaran yang menunggu verifikasi, atau setelah penyewa check-in.' },
+      { text: 'Tombol di kolom [Aksi] berbeda-beda karena mengikuti status booking dan hak akses Anda.' },
+    ],
+    next: ['/pembayaran', '/check-in', '/penyewa'],
+  },
+  '/booking/baru': {
+    title: 'Booking baru',
+    purpose: 'Membuat reservasi: pilih unit dan periode, cek tarif, lalu pilih penyewa.',
+    steps: [
+      { text: 'Penyewa belum terdaftar? Klik [Penyewa baru] di form ini. Foto KTP bisa sekalian diunggah (opsional).', need: ['guest.manage'] },
+      { text: 'Pilih [Unit], [Jenis sewa], tanggal [Mulai], dan [Durasi]. Untuk periode khusus, isi tanggal selesai.' },
+      { text: 'Isi [Diskon] atau [Biaya tambahan] bila ada.' },
+      { text: 'Klik [Cek ketersediaan dan tarif]. Ringkasan biaya muncul di samping.' },
+      { text: 'Cari dan pilih penyewa, lalu isi [Jumlah penghuni].' },
+      { text: 'Klik [Buat booking]. Halaman tagihan langsung terbuka untuk menerima pembayaran. Atau klik [Simpan draft] bila belum pasti.' },
+    ],
+    tips: [
+      { text: 'Mengubah unit, tanggal, atau diskon menghapus hitungan lama. Klik cek tarif lagi.' },
+      { text: 'Draft tidak menahan unit, jadi unitnya masih bisa dibooking orang lain.' },
+      { text: 'Diskon di atas batas perusahaan perlu disetujui dulu sebelum tagihan terbit.' },
+      { text: 'Penyewa dalam daftar hitam tidak bisa dipilih, dan jumlah penghuni tidak boleh melebihi kapasitas unit.' },
+    ],
+    next: ['/penyewa', '/booking', '/pembayaran'],
+  },
+  '/booking/:id': {
+    title: 'Detail booking',
+    purpose: 'Semua informasi satu booking: sewa, penyewa, tagihan, deposit, dan riwayat tinggal.',
+    steps: [
+      { text: 'Periksa periode, rincian biaya, dan status booking di bagian atas.' },
+      { text: 'Klik [Bayar sekarang] untuk menerima sewa dan deposit sekaligus, atau [Bayar] pada satu tagihan.', need: ['payment.record'] },
+      { text: 'Klik [Bukti] pada pembayaran untuk melihat bukti transfernya.', need: ['invoice.view'] },
+      { text: 'Klik [Cetak invoice] untuk tagihan. Setelah pembayaran diterima, cetak [Kwitansi] atau [Struk 80mm].', need: ['invoice.view'] },
+      { text: 'Klik [Kontrak] untuk mengisi perjanjian dan mencatat tanda tangan.', need: ['booking.update'] },
+      { text: 'Gunakan [Perpanjang] untuk menambah masa sewa.', need: ['booking.update'] },
+      { text: 'Gunakan [Denda / biaya] untuk menagih biaya di luar sewa.', need: ['penalty.create'] },
+    ],
+    statuses: bookingStatuses,
+    tips: [{ text: 'Kontrak yang sudah ditandatangani tidak bisa diubah lagi. Periksa isinya sebelum mencatat tanda tangan.' }],
+    next: ['/booking', '/pembayaran', '/check-in'],
+  },
+  '/unit': {
+    title: 'Unit',
+    purpose: 'Melihat status semua unit dan mengubah kondisi fisiknya.',
+    steps: [
+      { text: 'Pilih tampilan [Papan] per lantai atau [Daftar] berbentuk tabel.' },
+      { text: 'Cari nomor unit, atau saring menurut tower, tipe, dan status. Klik nama status untuk menyaring, klik lagi untuk melepas.' },
+      { text: 'Klik unit untuk melihat harga, penghuni, booking berikutnya, foto, dan riwayat sewa.' },
+      { text: 'Setelah unit dibersihkan atau diperbaiki: buka unit, pilih [Ubah status operasional…] → Siap huni, lalu [Simpan].', need: ['unit.status.update'] },
+      { text: 'Untuk menutup unit sementara, isi tanggal dan alasan di [Blok ketersediaan], lalu klik [Blok periode].', need: ['unit.manage'] },
+    ],
+    statuses: explainMeta(UNIT_STATUS, {
+      AVAILABLE: 'Kosong dan siap disewakan.',
+      RESERVED: 'Ditahan booking yang belum selesai prosesnya.',
+      BOOKED: 'Sudah ada booking terkonfirmasi dalam waktu dekat.',
+      OCCUPIED: 'Sedang ditempati penyewa.',
+      CLEANING: 'Menunggu dibersihkan, belum bisa dipakai check-in.',
+      MAINTENANCE: 'Sedang diperbaiki, belum bisa dipakai check-in.',
+      INACTIVE: 'Tidak disewakan.',
+    }),
+    tips: [
+      { text: 'Setelah check-out, unit tidak otomatis siap huni. Ubah sendiri setelah selesai dibersihkan.' },
+      { text: 'Tekan tombol / di keyboard untuk langsung mencari nomor unit dari halaman mana pun.' },
+    ],
+    next: ['/maintenance', '/booking', '/properti'],
+  },
+  '/penyewa': {
+    title: 'Data penyewa',
+    purpose: 'Menyimpan identitas penyewa yang dipakai saat membuat booking.',
+    steps: [
+      { text: 'Cari nama atau nomor telepon dulu supaya data tidak dobel.' },
+      { text: 'Klik [Tambah penyewa], isi nama lengkap dan telepon, lalu [Simpan].', need: ['guest.manage'] },
+      { text: 'Setelah tersimpan, unggah foto KTP, paspor, atau identitas lain di dialog yang sama.', need: ['guest.manage'] },
+      { text: 'Klik [Ubah] untuk memperbaiki data atau mengganti status.', need: ['guest.manage'] },
+    ],
+    statuses: [
+      { label: 'Calon penyewa', color: '--blu', meaning: 'Terdaftar, belum pernah check-in.' },
+      { label: 'Aktif', color: '--grn', meaning: 'Terisi otomatis saat check-in.' },
+      { label: 'Tidak aktif', color: '--gry', meaning: 'Sudah tidak menyewa.' },
+      { label: 'Daftar hitam', color: '--red', meaning: 'Tidak bisa dibuatkan booking baru.' },
+    ],
+    tips: [
+      { text: 'Bila muncul pesan nomor telepon dipakai penyewa lain, periksa apakah orangnya sama.', need: ['guest.manage'] },
+      { text: 'Tulis alasannya di [Catatan] saat memasukkan penyewa ke daftar hitam.', need: ['guest.manage'] },
+      { text: 'Ukuran file maksimal 10 MB.', need: ['guest.manage'] },
+    ],
+    next: ['/booking/baru', '/booking'],
+  },
+  '/properti': {
+    title: 'Properti, unit & harga',
+    purpose: 'Menyiapkan gedung, lantai, tipe unit, tarif, dan unit. Biasanya dikerjakan sekali di awal.',
+    steps: [
+      { text: 'Klik [Tambah properti], isi nama, kode, dan alamat.' },
+      { text: 'Klik [Tambah tower], lalu [Tambah lantai] di dalam tower itu.' },
+      { text: 'Klik [Tambah tipe unit] untuk jenis unit seperti Studio atau 1BR, lengkap dengan luas dan kapasitas.' },
+      { text: 'Klik [Isi harga] atau [Ubah harga] pada tipe unit: isi harga per malam, minggu, bulan, deposit, dan tanggal berlakunya.' },
+      { text: 'Klik [Tambah unit], isi nomor, lalu pilih lantai dan tipenya.' },
+      { text: 'Simpan surat dan gambar gedung lewat [Dokumen & foto].' },
+    ],
+    tips: [
+      { text: 'Tombol [Tambah unit] baru aktif setelah ada minimal satu lantai dan satu tipe unit.' },
+      { text: 'Untuk satu unit yang harganya beda, buka menu Unit, klik unitnya, lalu [Pasang harga khusus]. Booking yang sudah dibuat tetap memakai harga lama.' },
+      { text: 'Jumlah unit dibatasi kuota paket langganan perusahaan.' },
+    ],
+    next: ['/unit', '/booking/baru'],
+  },
+  '/perusahaan': {
+    title: 'Profil perusahaan',
+    purpose: 'Mengatur identitas yang tercetak di invoice, kwitansi, dan struk.',
+    steps: [
+      { text: 'Isi nama, alamat, kota, telepon, email, dan NPWP.' },
+      { text: 'Isi [Instruksi pembayaran] dengan nomor rekening dan nama pemiliknya. Teks ini tercetak di invoice.' },
+      { text: 'Periksa hasilnya di [Pratinjau kop], lalu klik [Simpan profil].' },
+      { text: 'Unggah logo di kartu [Logo]. Pakai gambar berlatar terang.' },
+    ],
+    tips: [
+      { text: 'Periksa ulang nomor rekening sebelum menyimpan, karena penyewa akan mentransfer ke sana.' },
+      { text: 'Mengunggah logo baru menghapus logo lama. Kode perusahaan hanya bisa diubah pihak platform.' },
+    ],
+    next: ['/pengaturan', '/pembayaran'],
+  },
+  '/pengguna': {
+    title: 'Pengguna & peran',
+    purpose: 'Membuat akun petugas dan menentukan apa yang boleh mereka kerjakan.',
+    steps: [
+      { text: 'Lihat tabel [Hak akses per role] untuk memilih peran yang paling sesuai.' },
+      { text: 'Klik [Tambah pengguna], isi nama, email, role, dan password awal minimal 10 karakter.' },
+      { text: 'Berikan email dan password awal itu langsung ke orangnya.' },
+      { text: 'Petugas berhenti bekerja? Klik [Nonaktifkan]. Data yang pernah ia catat tetap tersimpan.' },
+    ],
+    tips: [
+      { text: 'Buat satu akun untuk satu orang, supaya jelas siapa yang mencatat setiap pembayaran.' },
+      { text: 'Anda tidak bisa menonaktifkan akun sendiri.' },
+      { text: 'Jumlah pengguna dibatasi kuota paket langganan perusahaan.' },
+    ],
+    next: ['/pengaturan'],
+  },
+  '/check-in': {
+    title: 'Check-in',
+    purpose: 'Memproses penyewa yang datang dan menyerahkan kunci.',
+    steps: [
+      { text: 'Daftar awal berisi booking yang belum check-in. Persempit dengan [Jadwal check-in] bila perlu.' },
+      { text: 'Klik [Proses] pada booking penyewa yang datang.' },
+      { text: 'Cocokkan identitas asli dengan data penyewa. Unggah fotonya bila belum ada.' },
+      { text: 'Isi [Jumlah kunci] dan [Nomor kartu akses].' },
+      { text: 'Catat kondisi barang di unit sebagai pembanding saat check-out.' },
+      { text: 'Centang [Identitas sudah diverifikasi], lalu klik [Selesaikan check-in].' },
+    ],
+    tips: [
+      { text: 'Check-in ditolak bila tanggal sewa belum mulai, syarat pembayaran belum terpenuhi, unit belum siap huni, atau unit masih ditempati.' },
+      { text: 'Bila perusahaan mewajibkan kontrak, kontrak harus ditandatangani lebih dulu.' },
+      { text: 'Unit masih Cleaning? Ubah ke Siap huni di menu Unit setelah dicek.', need: ['unit.status.update'] },
+    ],
+    next: ['/unit', '/pembayaran', '/check-out'],
+  },
+  '/check-out': {
+    title: 'Check-out',
+    purpose: 'Memeriksa unit, menghitung denda, dan menyelesaikan deposit saat penyewa keluar.',
+    steps: [
+      { text: 'Klik [Proses] pada booking penyewa yang akan keluar.' },
+      { text: 'Periksa unit bersama penyewa. Catat barang yang rusak atau hilang beserta biayanya.' },
+      { text: 'Isi keterlambatan dan [Biaya cleaning] bila ada, lalu centang kunci dan kartu yang dikembalikan.' },
+      { text: 'Pilih [Status unit] berikutnya: Cleaning, atau Maintenance bila perlu perbaikan.' },
+      { text: 'Klik [Hitung settlement] dan jelaskan hasilnya ke penyewa.' },
+      { text: 'Klik [Selesaikan check-out].' },
+    ],
+    tips: [
+      { text: 'Tombol selesai terkunci selama [Tagihan terbuka] belum nol. Catat pelunasannya dulu.' },
+      { text: 'Denda dipotong dari deposit. Bila deposit kurang, sisanya menjadi invoice denda.' },
+      { text: 'Sisa deposit diajukan untuk dikembalikan dan menunggu persetujuan di menu Deposit & denda.' },
+      { text: 'Memilih Maintenance otomatis membuat tiket perbaikan untuk unit itu.' },
+      { text: 'Hitungan hilang bila isian diubah. Klik hitung lagi.' },
+    ],
+    next: ['/pembayaran', '/deposit', '/unit', '/maintenance'],
+  },
+  '/tamu': {
+    title: 'Buku tamu',
+    purpose: 'Mencatat tamu yang berkunjung ke unit penyewa dan kapan keluar. Bukan untuk orang yang mau menyewa; itu lewat Booking baru.',
+    steps: [
+      { text: 'Pilih [Unit] tujuan, lalu isi nama tamu dan keperluannya.' },
+      { text: 'Isi [Nomor kendaraan] bila tamu membawa kendaraan.' },
+      { text: 'Klik [Catat kedatangan]. Jam masuk tercatat otomatis.' },
+      { text: 'Saat tamu pulang, klik [Catat keluar] di daftar kunjungan.' },
+    ],
+    statuses: [
+      { label: 'Masih di dalam', color: '--grn', meaning: 'Tamu belum dicatat keluar.' },
+      { label: 'Sudah keluar', color: '--gry', meaning: 'Kunjungan selesai.' },
+    ],
+    tips: [{ text: 'Sebelum ganti shift, saring status [Masih di dalam] untuk melihat tamu yang belum dicatat keluar.' }],
+    next: ['/unit'],
+  },
+  '/maintenance': {
+    title: 'Maintenance',
+    purpose: 'Melaporkan kerusakan dan memantau perbaikannya sampai selesai.',
+    steps: [
+      { text: 'Pilih unit dan prioritas, jelaskan masalahnya, lalu klik [Buat tiket].', need: ['maintenance.create'] },
+      { text: 'Pantau perkembangan tiket di [Daftar tiket]. Saring menurut status atau prioritas.' },
+      { text: 'Teknisi: klik [Ambil tiket], lalu [Mulai] saat pekerjaan dimulai.', need: ['maintenance.manage'] },
+      { text: 'Klik [Tunggu suku cadang] bila tertunda, dan [Lanjutkan] setelah barang datang.', need: ['maintenance.manage'] },
+      { text: 'Catat pengeluaran lewat [Tambah biaya].', need: ['maintenance.manage'] },
+      { text: 'Klik [Selesai dikerjakan], cek hasilnya, lalu [Verifikasi] dan [Tutup tiket].', need: ['maintenance.manage'] },
+    ],
+    statuses: [
+      { label: 'Baru', color: '--red', meaning: 'Belum ada yang menangani.' },
+      { label: 'Ditugaskan', color: '--vio', meaning: 'Sudah diambil, belum dikerjakan.' },
+      { label: 'Dikerjakan', color: '--blu', meaning: 'Perbaikan sedang berjalan.' },
+      { label: 'Menunggu suku cadang', color: '--amb', meaning: 'Tertunda menunggu barang.' },
+      { label: 'Selesai dikerjakan', color: '--cya', meaning: 'Menunggu hasilnya dicek.' },
+      { label: 'Terverifikasi', color: '--grn', meaning: 'Hasil sudah dicek, tinggal ditutup.' },
+      { label: 'Ditutup', color: '--gry', meaning: 'Tiket selesai.' },
+    ],
+    tips: [
+      { text: 'Tiket tidak mengubah status unit. Ubah unit ke Maintenance, lalu kembali ke Siap huni, lewat menu Unit.', need: ['unit.status.update'] },
+      { text: 'Tulis masalah dengan jelas, misalnya “AC kamar utama menetes”, supaya teknisi membawa alat yang tepat.', need: ['maintenance.create'] },
+    ],
+    next: ['/unit'],
+  },
+  '/pembayaran': {
+    title: 'Invoice',
+    purpose: 'Mencatat uang masuk dan memastikan setiap pembayaran benar-benar diterima.',
+    steps: [
+      { text: 'Cari tagihan di kartu [Invoice] lewat nomor invoice, kode booking, atau nama penyewa.' },
+      { text: 'Klik [Catat pembayaran], isi jumlah dan metode. Nomor referensi boleh dikosongkan, nanti dibuat otomatis. Lampirkan bukti bila ada.', need: ['payment.record'] },
+      { text: 'Invoice langsung lunas bila jumlahnya pas. Bila Pengaturan mewajibkan pemeriksaan petugas kedua, saring status Menunggu verifikasi di [Pembayaran tercatat].', need: ['payment.verify'] },
+      { text: 'Untuk pembayaran yang menunggu, cocokkan bukti dan referensi dengan mutasi rekening, lalu klik [Verifikasi]. Bila tidak cocok, klik [Tolak] dan isi alasannya.', need: ['payment.verify'] },
+      { text: 'Gunakan [Tagihan manual] untuk denda atau biaya tambahan di luar sewa.', need: ['penalty.create'] },
+      { text: 'Klik nomor invoice di daftar pembayaran untuk membuka booking dan mencetak kwitansi.' },
+    ],
+    statuses: [
+      ...explain(INVOICE_STATUS, FINANCE_COLORS, {
+        UNPAID: 'Invoice belum dibayar.', PARTIALLY_PAID: 'Baru dibayar sebagian.', PAID: 'Invoice lunas.', OVERDUE: 'Lewat tanggal jatuh tempo.',
+      }),
+      ...explain(PAYMENT_STATUS, FINANCE_COLORS, {
+        PENDING_VERIFICATION: 'Pembayaran dicatat, belum dihitung.', VERIFIED: 'Uang diterima, kwitansi bisa dicetak.', REJECTED: 'Tidak sah, tagihan tetap terbuka.',
+      }),
+    ],
+    tips: [
+      { text: 'Cek dulu uangnya sudah masuk sebelum mencatat. Pembayaran yang sudah diterima tidak bisa dibatalkan dari sini.' },
+      { text: 'Bila pemeriksaan petugas kedua aktif, pembayaran yang Anda catat sendiri diverifikasi petugas lain.', need: ['payment.verify'] },
+      { text: 'Booking otomatis terkonfirmasi setelah pembayaran yang diterima memenuhi syarat DP atau lunas.' },
+    ],
+    next: ['/booking', '/deposit', '/laporan'],
+  },
+  '/deposit': {
+    title: 'Deposit & denda',
+    purpose: 'Memeriksa deposit yang diterima dan dipotong, serta menyetujui pengembaliannya.',
+    steps: [
+      { text: 'Saring [Jenis] Pengembalian dan [Status] Menunggu persetujuan untuk melihat yang harus diproses.' },
+      { text: 'Klik kode booking untuk memeriksa hasil check-out dan potongannya. Semua langkah di bawah juga bisa dari halaman booking itu.' },
+      { text: 'Klik [Setujui], atau [Tolak] disertai alasan.' },
+      { text: 'Transfer uangnya ke penyewa. Aplikasi ini tidak mengirim uang.' },
+      { text: 'Klik [Catat sudah dibayar], pilih transfer atau tunai, lalu isi referensinya. Bukti pengembalian bisa dicetak dari halaman booking.' },
+    ],
+    statuses: explain(DEPOSIT_STATUS, FINANCE_COLORS, {
+      POSTED: 'Deposit diterima atau dipotong.', PENDING_APPROVAL: 'Pengembalian menunggu keputusan.',
+      APPROVED: 'Pengembalian disetujui, uang belum dikirim.', PAID: 'Uang sudah dikirim ke penyewa.', REJECTED: 'Pengembalian tidak disetujui.',
+    }),
+    tips: [
+      { text: 'Catat sudah dibayar hanya setelah uangnya diterima penyewa.' },
+      { text: 'Bila pengembalian ditolak, ajukan lagi dari halaman booking dengan jumlah yang benar. Selisihnya menjadi potongan.' },
+      { text: 'Booking menjadi Selesai setelah saldo deposit nol dan semua tagihan lunas.' },
+    ],
+    next: ['/pembayaran', '/check-out'],
+  },
+  '/laporan': {
+    title: 'Laporan',
+    purpose: 'Melihat hasil usaha dan data operasional dalam periode tertentu.',
+    steps: [
+      { text: 'Di tab [Penjualan & pendapatan], pilih periode cepat atau isi tanggal sendiri.', need: ['report.financial'] },
+      { text: 'Baca pendapatan, okupansi, dan unit terlaris. Klik [Lihat tabel] untuk angka per tanggal.', need: ['report.financial'] },
+      { text: 'Klik [Unduh CSV (Excel)] untuk mengolah atau mengirim laporan.', need: ['report.financial'] },
+      { text: 'Di tab [Laporan detail], pilih jenisnya: transaksi, booking terjual, kinerja unit, tagihan terbuka, atau deposit. Saring, cari, lalu unduh.' },
+    ],
+    tips: [
+      { text: 'Pendapatan hanya menghitung pembayaran yang sudah diterima. Deposit tidak ikut dihitung karena titipan.', need: ['report.financial'] },
+      { text: 'Nilai booking terjual bisa berbeda dari pendapatan karena belum tentu semuanya sudah dibayar.', need: ['report.financial'] },
+    ],
+    next: ['/pembayaran', '/booking'],
+  },
+  '/notifikasi': {
+    title: 'Notifikasi',
+    purpose: 'Membaca pengingat otomatis dari sistem.',
+    steps: [
+      { text: 'Pesan yang belum dibaca ditulis tebal. Saring dengan status [Belum dibaca] bila daftarnya panjang.' },
+      { text: 'Tindak lanjuti pesannya, lalu klik [Tandai dibaca].' },
+      { text: 'Klik [Tandai semua dibaca] bila semuanya sudah diperiksa.' },
+    ],
+    tips: [
+      { text: 'Admin dan Receptionist diingatkan 30, 7, 3, dan 1 hari sebelum sewa berakhir, serta pada hari terakhirnya.' },
+      { text: 'Pembuat booking diberi tahu bila batas hold booking-nya lewat.' },
+    ],
+    next: ['/booking', '/check-out'],
+  },
+  '/pengaturan': {
+    title: 'Pengaturan',
+    purpose: 'Mengatur tampilan akun Anda dan, untuk Admin, aturan booking perusahaan.',
+    steps: [
+      ...appearance,
+      { text: 'Atur [Batas hold]: berapa menit unit ditahan sambil menunggu pembayaran.', need: ['settings.manage'] },
+      { text: 'Atur [Diskon sebelum approval], tarif terlambat per jam, dan kewajiban kontrak.', need: ['settings.manage'] },
+      { text: 'Centang [Pembayaran harus diperiksa petugas kedua] bila invoice tidak boleh langsung lunas saat pembayaran dicatat.', need: ['settings.manage'] },
+      { text: 'Pilih [Jenis DP] dan syarat bayar untuk check-in.', need: ['settings.manage'] },
+      { text: 'Tentukan nasib uang saat booking yang sudah dibayar dibatalkan, lalu klik [Simpan pengaturan].', need: ['settings.manage'] },
+    ],
+    tips: [
+      { text: 'Tampilan hanya berlaku untuk akun Anda. Untuk mengganti foto profil, klik nama Anda di kanan atas.' },
+      { text: 'Perubahan besar DP hanya berlaku untuk booking berikutnya.', need: ['settings.manage'] },
+    ],
+    next: ['/perusahaan', '/pengguna'],
+  },
+
+  '/platform': {
+    title: 'Dashboard platform',
+    purpose: 'Memantau jumlah pelanggan, unit terdaftar, dan pendapatan langganan.',
+    steps: [
+      { text: 'Lihat jumlah tenant aktif, trial, dan yang dihentikan.' },
+      { text: 'Periksa [MRR], yaitu pendapatan bulanan dari langganan aktif.' },
+      { text: 'Hubungi tenant di daftar [Subscription akan berakhir] sebelum masa langganannya habis.' },
+    ],
+    next: ['/platform/perusahaan', '/platform/billing'],
+  },
+  '/platform/perusahaan': {
+    title: 'Company / tenant',
+    purpose: 'Mendaftarkan perusahaan pelanggan dan mengelola langganannya.',
+    steps: [
+      { text: 'Klik [Tenant baru], isi data perusahaan, paket, dan akun admin pertamanya.' },
+      { text: 'Salin password sementara yang muncul dan berikan ke admin tenant.' },
+      { text: 'Klik [Kelola] untuk mengubah data, memperpanjang langganan, atau mengganti paket.' },
+      { text: 'Isi alasan sebelum mengubah status tenant, supaya tercatat di audit log.' },
+    ],
+    statuses: explainMeta(COMPANY_STATUS, {
+      TRIAL: 'Masa percobaan.', ACTIVE: 'Berlangganan.', SUSPENDED: 'Dihentikan sementara.', INACTIVE: 'Tidak lagi berlangganan.',
+    }),
+    tips: [
+      { text: 'Password sementara hanya tampil sekali. Salin sebelum menutup dialog.' },
+      { text: 'Ganti paket ditolak bila pemakaian tenant melebihi kuota paket baru.' },
+    ],
+    next: ['/platform/paket', '/platform/billing', '/platform/audit'],
+  },
+  '/platform/paket': {
+    title: 'Paket & subscription',
+    purpose: 'Mengatur harga dan batas pemakaian setiap paket langganan.',
+    steps: [
+      { text: 'Klik [Tambah paket], isi nama, harga per bulan, serta kuota unit dan user.' },
+      { text: 'Kosongkan kuota bila tanpa batas. Tulis fitur satu per baris.' },
+      { text: 'Klik [Ubah] untuk memperbarui paket yang sudah ada.' },
+      { text: 'Hilangkan centang [Aktif] agar paket tidak bisa dipilih tenant baru.' },
+    ],
+    tips: [
+      { text: 'Perubahan kuota berlaku untuk semua tenant yang memakai paket itu. Harga baru dipakai di invoice berikutnya.' },
+      { text: 'Untuk mengganti paket satu tenant, buka menu Company / tenant lalu klik Kelola.' },
+    ],
+    next: ['/platform/perusahaan', '/platform/billing'],
+  },
+  '/platform/billing': {
+    title: 'Billing',
+    purpose: 'Menerbitkan tagihan langganan dan mencatat pelunasannya.',
+    steps: [
+      { text: 'Pilih [Subscription] dan [Periode] bulan, lalu klik [Terbitkan invoice].' },
+      { text: 'Setelah pembayaran masuk rekening, klik [Tandai lunas].' },
+      { text: 'Isi [Referensi pembayaran], misalnya nomor transfer.' },
+    ],
+    tips: [{ text: 'Cek mutasi rekening dulu. Pelunasan dicatat manual, tidak terhubung ke bank.' }],
+    next: ['/platform/perusahaan', '/platform/paket'],
+  },
+  '/platform/usage': {
+    title: 'Usage monitoring',
+    purpose: 'Memantau pemakaian unit dan user setiap tenant dibandingkan kuotanya.',
+    steps: [
+      { text: 'Cari perusahaan, atau saring menurut status.' },
+      { text: 'Bandingkan kolom [Unit / kuota]. Tenant yang hampir penuh bisa ditawari paket lebih besar.' },
+      { text: 'Periksa [Login terakhir] untuk menemukan tenant yang jarang memakai aplikasi.' },
+    ],
+    tips: [{ text: 'Halaman ini hanya berisi angka pemakaian. Identitas penghuni dan transaksi tenant tidak ditampilkan.' }],
+    next: ['/platform/perusahaan', '/platform/paket'],
+  },
+  '/platform/audit': {
+    title: 'Audit log',
+    purpose: 'Menelusuri siapa melakukan apa di level platform.',
+    steps: [
+      { text: 'Baca kolom [Waktu] dan [Aksi] untuk menemukan kejadian yang dicari.' },
+      { text: 'Lihat [Detail] dan [Alasan] untuk mengetahui apa yang berubah dan mengapa.' },
+    ],
+    tips: [{ text: 'Catatan tidak bisa diubah. Karena itu, isi alasan dengan jelas setiap kali mengubah tenant.' }],
+    next: ['/platform/perusahaan'],
+  },
+  '/platform/pengaturan': {
+    title: 'Pengaturan',
+    purpose: 'Mengatur tampilan aplikasi untuk akun Anda.',
+    steps: appearance,
+    tips: [{ text: 'Untuk mengganti foto profil, klik nama Anda di kanan atas.' }],
+  },
+};
+
+export function guideFor(pathname: string): Guide | undefined {
+  return GUIDES[pathname] ?? (/^\/booking\/[^/]+$/.test(pathname) ? GUIDES['/booking/:id'] : undefined);
+}

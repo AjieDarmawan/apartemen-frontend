@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { get } from '@/lib/api';
 import { Empty, ErrorState, Loading } from './ui';
 
@@ -20,14 +20,18 @@ export function useResource<T>(path: string, enabled = true) {
 }
 
 export function useList<T>(path: string) {
-  const [page, setPage] = useState(1);
+  // Halaman terikat pada path: filter berubah = kembali ke halaman 1.
+  const [position, setPosition] = useState({ path, page: 1 });
+  const page = position.path === path ? position.page : 1;
+  const setPage = (next: number) => setPosition({ path, page: next });
   const separator = path.includes('?') ? '&' : '?';
   const result = useQuery({
     queryKey: ['resource', path, page],
     queryFn: () => get<T[]>(`${path}${separator}page=${page}&pageSize=20`),
+    placeholderData: keepPreviousData,
   });
   const total = Number(result.data?.meta?.total ?? result.data?.data.length ?? 0);
-  return { result, reset: () => setPage(1), pages: <Pagination page={page} total={total} onPage={setPage} /> };
+  return { result, pages: <Pagination page={page} total={total} onPage={setPage} /> };
 }
 
 function Pagination({ page, total, onPage }: { page: number; total: number; onPage: (page: number) => void }) {
@@ -59,7 +63,7 @@ export function useWrite<T, V>(write: (value: V) => Promise<T>, onSuccess?: (val
 export const Text = (data: FormData, field: string) => String(data.get(field) ?? '').trim();
 export const NumberField = (data: FormData, field: string) => Number(Text(data, field));
 
-export function Form({ onSubmit, error, pending, action, children }: { onSubmit: (data: FormData) => void; error: unknown; pending: boolean; action: string; children: ReactNode }) {
+export function Form({ onSubmit, error, pending, action, disabled = false, children }: { onSubmit: (data: FormData) => void; error: unknown; pending: boolean; action: string; disabled?: boolean; children: ReactNode }) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     onSubmit(new FormData(event.currentTarget));
@@ -67,6 +71,6 @@ export function Form({ onSubmit, error, pending, action, children }: { onSubmit:
   return <form onSubmit={submit} className="space-y-4">
     <fieldset disabled={pending} className="grid gap-4 md:grid-cols-2">{children}</fieldset>
     {Boolean(error) && <ErrorState error={error} />}
-    <button className="btn p" disabled={pending} type="submit">{pending ? 'Memproses…' : action}</button>
+    <button className="btn p" disabled={pending || disabled} type="submit">{pending ? 'Memproses…' : action}</button>
   </form>;
 }
