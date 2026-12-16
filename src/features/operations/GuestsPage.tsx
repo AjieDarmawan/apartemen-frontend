@@ -5,6 +5,7 @@ import { Card, Modal, PageHeader } from '@/components/ui';
 import { DataTable, Form, QueryState, Text, useList, useWrite } from '@/components/Workspace';
 import { patch, post } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { Attachments } from '@/components/Attachments';
 import type { Guest } from '@/features/bookings/types';
 
 export function GuestsPage() {
@@ -45,6 +46,7 @@ export function GuestsPage() {
         <label>Alamat<textarea name="address" maxLength={300} defaultValue={guest?.address} /></label>
         <label>Catatan<textarea name="notes" maxLength={500} defaultValue={guest?.notes} /></label>
       </Form>
+      {guest && <div className="mt-5"><Attachments ownerType="GUEST" ownerId={guest.id} /></div>}
     </Modal>
   </>;
 }
