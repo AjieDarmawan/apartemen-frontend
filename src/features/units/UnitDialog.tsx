@@ -22,7 +22,7 @@ export function UnitDialog({ id, onClose }: { id: string | null; onClose: () => 
   useEffect(() => { setNext(''); setReason(''); }, [id]);
   const m = useMutation({
     mutationFn: () => patch(`/units/${id}/status`, { status: next, reason: reason || undefined }),
-    onSuccess: () => { toast(`Unit ${q.data?.number} → ${OP_LABEL[next as keyof typeof OP_LABEL]}`); qc.invalidateQueries({ queryKey: ['units'] }); qc.invalidateQueries({ queryKey: ['unit', id] }); setNext(''); },
+    onSuccess: () => { toast(`Unit ${q.data?.number} → ${OP_LABEL[next as keyof typeof OP_LABEL]}`); qc.invalidateQueries({ queryKey: ['units'] }); qc.invalidateQueries({ queryKey: ['dashboard'] }); qc.invalidateQueries({ queryKey: ['unit', id] }); setNext(''); },
     onError: (e) => toast(e.message, true),
   });
   const u = q.data;

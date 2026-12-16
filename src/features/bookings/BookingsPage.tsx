@@ -3,13 +3,14 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CalendarDays, Plus } from 'lucide-react';
+import { CalendarDays, Plus, Printer } from 'lucide-react';
 import { Card, Chip, ErrorState, Modal, PageHeader } from '@/components/ui';
 import { DataTable, Form, NumberField, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
 import { api, post } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fd, rp as rupiah } from '@/lib/format';
 import { CHARGEABLE_STATUSES, ManualChargeDialog } from '@/features/finance/ManualChargeDialog';
+import { BookingPrintDialog } from './BookingPrintDialog';
 import { CancelBookingDialog } from './CancelBookingDialog';
 import { ContractDialog } from './ContractDialog';
 import { ExtendDialog, EXTENDABLE_STATUSES } from './ExtendDialog';
@@ -32,6 +33,7 @@ export function BookingsPage({ calendar = false }: { calendar?: boolean }) {
   const [selected, setSelected] = useState<Booking>();
   const [contract, setContract] = useState<Booking>();
   const [charge, setCharge] = useState<Booking>();
+  const [printBooking, setPrintBooking] = useState<Booking>();
   const [action, setAction] = useState<'submit' | 'approve'>();
   const [cancelling, setCancelling] = useState<Booking>();
   const [extending, setExtending] = useState<Booking>();
@@ -54,13 +56,14 @@ export function BookingsPage({ calendar = false }: { calendar?: boolean }) {
       <QueryState pending={result.isPending} error={result.error}>
         {calendar && range.from && range.to && <BookingCalendar rows={result.data?.data ?? []} from={range.from} to={range.to} />}
         <DataTable rows={result.data?.data ?? []} columns={[
-          { label: 'Kode', render: (row) => <Link href={`/booking/${row.id}`} className="font-bold underline-offset-2 hover:underline">{row.code}</Link> },
-          { label: 'Unit dan penyewa', render: (row) => <>{row.unit.number} · {row.guest.fullName}</> },
+          { label: 'Kode', render: (row) => <Link href={`/booking/${row.id}`} className="whitespace-nowrap font-bold underline-offset-2 hover:underline">{row.code}</Link> },
+          { label: 'Unit dan penyewa', render: (row) => <div className="booking-guest"><b>{row.guest.fullName}</b><small>Unit {row.unit.number}</small></div> },
           { label: 'Periode', render: (row) => <>{fd(row.startDate)} – {fd(row.endDate)}</> },
-          { label: 'Total', render: (row) => rupiah(row.total) },
+          { label: 'Total', render: (row) => <span className="whitespace-nowrap tabular-nums">{rupiah(row.total)}</span> },
           { label: 'Status', render: (row) => <Chip color="--pri">{BOOKING_STATUS[row.status] ?? row.status}</Chip> },
-          { label: 'Aksi', render: (row) => <div className="flex flex-wrap gap-2">
+          { label: 'Aksi', render: (row) => <div className="booking-actions">
             <button className="btn s" onClick={() => setContract(row)}>Kontrak</button>
+            <button className="btn s booking-print-action" onClick={() => setPrintBooking(row)}><Printer size={15} aria-hidden /> Cetak</button>
             {row.status === 'DRAFT' && can('booking.update') && <button className="btn s" onClick={() => { write.reset(); setSelected(row); setAction('submit'); }}>Ajukan</button>}
             {row.status === 'PENDING' && can('booking.discount') && <button className="btn s" onClick={() => { write.reset(); setSelected(row); setAction('approve'); }}>Setujui</button>}
             {can('booking.update') && EXTENDABLE_STATUSES.includes(row.status) && <button className="btn s" onClick={() => setExtending(row)}>Perpanjang</button>}
@@ -71,6 +74,8 @@ export function BookingsPage({ calendar = false }: { calendar?: boolean }) {
         {pages}
       </QueryState>
     </Card></div>
+    {printBooking && <BookingPrintDialog booking={printBooking} company={user?.company?.name}
+      status={BOOKING_STATUS[printBooking.status] ?? printBooking.status} onClose={() => setPrintBooking(undefined)} />}
     {contract && <ContractDialog booking={contract} onClose={() => setContract(undefined)} />}
     {charge && <ManualChargeDialog booking={charge} onClose={() => setCharge(undefined)} />}
     {extending && <ExtendDialog booking={extending} onClose={() => setExtending(undefined)} />}

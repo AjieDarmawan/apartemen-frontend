@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
+import { ArrowUpRight, LayoutGrid, List, Search } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useUnits } from './useUnits';
 import { StatusLegend, UnitBoard } from './UnitBoard';
@@ -12,52 +13,75 @@ export function UnitsPage() {
   const q = useUnits();
   const params = useSearchParams();
   const [open, setOpen] = useState<string | null>(null);
-  const f = { q: params.get('q') ?? '', tower: params.get('tower') ?? '', type: params.get('type') ?? '', status: params.get('status') ?? '', view: params.get('view') ?? 'board' };
-  const set = (k: string, v: string) => { const p = new URLSearchParams(params); if (v) p.set(k, v); else p.delete(k); window.history.replaceState(null, '', p.size ? '?' + p : window.location.pathname); };
+  const filters = {
+    q: params.get('q') ?? '', tower: params.get('tower') ?? '',
+    type: params.get('type') ?? '', status: params.get('status') ?? '',
+  };
+  const list = params.get('view') === 'list';
+
+  function set(key: string, value: string) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    window.history.replaceState(null, '', next.size ? '?' + next : window.location.pathname);
+  }
 
   const units = q.data?.units ?? [];
-  const towers = useMemo(() => [...new Map(units.map((u) => [u.tower.id, u.tower])).values()], [units]);
-  const types = useMemo(() => [...new Map(units.map((u) => [u.unitType.id, u.unitType])).values()], [units]);
-  const match = (u: (typeof units)[number]) =>
-    (!f.q || u.number.toLowerCase().includes(f.q.toLowerCase())) && (!f.tower || u.tower.id === f.tower) && (!f.type || u.unitType.id === f.type) && (!f.status || u.status === f.status);
-  const filtered = units.filter(match);
+  const towers = [...new Map(units.map((u) => [u.tower.id, u.tower])).values()];
+  const types = [...new Map(units.map((u) => [u.unitType.id, u.unitType])).values()];
+  const matchingLocation = units.filter((u) =>
+    u.number.toLowerCase().includes(filters.q.trim().toLowerCase()) &&
+    (!filters.tower || filters.tower === u.tower.id) &&
+    (!filters.type || filters.type === u.unitType.id));
+  const counts: Record<string, number> = {};
+  for (const unit of matchingLocation) counts[unit.status] = (counts[unit.status] ?? 0) + 1;
+  const filtered = matchingLocation.filter((u) => !filters.status || u.status === filters.status);
 
-  return (
-    <>
-      <PageHeader title="Unit" subtitle={q.data ? `${q.data.meta.total} unit · ${q.data.meta.counts.AVAILABLE ?? 0} tersedia hari ini` : undefined}
-        actions={<div className="seg">{[['board', 'Papan'], ['list', 'Daftar']].map(([k, l]) => <button key={k} className={f.view === k ? 'on' : ''} onClick={() => set('view', k === 'board' ? '' : k!)}>{l}</button>)}</div>} />
-      <div className="filters">
-        <input id="uq" placeholder="Nomor unit" value={f.q} onChange={(e) => set('q', e.target.value)} aria-label="Cari nomor unit" />
-        <select id="ut" value={f.tower} onChange={(e) => set('tower', e.target.value)} aria-label="Tower"><option value="">Semua tower</option>{towers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
-        <select id="uy" value={f.type} onChange={(e) => set('type', e.target.value)} aria-label="Tipe unit"><option value="">Semua tipe</option>{types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
-        <select id="us" value={f.status} onChange={(e) => set('status', e.target.value)} aria-label="Status"><option value="">Semua status</option>{Object.entries(UNIT_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>
+  return <>
+    <PageHeader title="Unit" subtitle={q.data ? `${q.data.meta.total} unit · ${q.data.meta.counts.AVAILABLE ?? 0} tersedia` : undefined}
+      actions={<div className="seg" role="group" aria-label="Tampilan unit">
+        <button className={!list ? 'on' : ''} aria-pressed={!list} onClick={() => set('view', '')}><LayoutGrid size={16} aria-hidden /> Papan</button>
+        <button className={list ? 'on' : ''} aria-pressed={list} onClick={() => set('view', 'list')}><List size={16} aria-hidden /> Daftar</button>
+      </div>} />
+    <Card className="unit-controls">
+      <div className="unit-filters">
+        <label><span className="sr-only">Nomor unit</span>
+          <span className="unit-search"><Search size={17} aria-hidden />
+            <input placeholder="Cari nomor unit…" value={filters.q} onChange={(e) => set('q', e.target.value)} />
+          </span>
+        </label>
+        <label><span className="sr-only">Tower</span><select value={filters.tower} onChange={(e) => set('tower', e.target.value)}>
+          <option value="">Semua tower</option>{towers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+        </select></label>
+        <label><span className="sr-only">Tipe unit</span><select value={filters.type} onChange={(e) => set('type', e.target.value)}>
+          <option value="">Semua tipe</option>{types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+        </select></label>
       </div>
-      {q.isLoading && <Loading />}
-      {q.error && <ErrorState error={q.error} retry={() => q.refetch()} />}
-      {q.data && (f.view === 'board' ? (
-        <Card title="Papan status" subtitle={`${filtered.length} unit cocok dengan filter`} actions={<StatusLegend counts={q.data.meta.counts} active={f.status} onPick={(s) => set('status', f.status === s ? '' : s)} />}>
-          <UnitBoard units={units.filter((u) => !f.tower || u.tower.id === f.tower)} highlight={match} onOpen={setOpen} />
-        </Card>
-      ) : (
-        <Card>
-          {filtered.length ? (
-            <div className="scroll"><table className="stack"><thead><tr><th>Unit</th><th>Tipe</th><th>Tower / lantai</th><th className="n">Luas</th><th>Penghuni / booking berikutnya</th><th>Status</th><th /></tr></thead><tbody>
-              {filtered.map((u) => {
-                const s = UNIT_STATUS[u.status]!;
-                return (
-                  <tr key={u.id}>
-                    <td><b>{u.number}</b></td><td>{u.unitType.name}</td><td>{u.tower.name} · Lt {u.floor}</td><td className="n">{u.areaM2} m²</td>
-                    <td>{u.currentBooking ? `${u.currentBooking.guestName} · s/d ${fd(u.currentBooking.endDate)}` : u.nextBooking ? `${u.nextBooking.code} · mulai ${fd(u.nextBooking.startDate)}` : '—'}</td>
-                    <td><Chip color={s.color}>{s.label}</Chip></td>
-                    <td><button className="btn s" onClick={() => setOpen(u.id)}>Detail</button></td>
-                  </tr>
-                );
-              })}
-            </tbody></table></div>
-          ) : <Empty>Tidak ada unit yang cocok</Empty>}
-        </Card>
-      ))}
-      <UnitDialog id={open} onClose={() => setOpen(null)} />
-    </>
-  );
+      {q.data && <div className="unit-filter-status">
+        <StatusLegend counts={counts} active={filters.status} onPick={(key) => set('status', filters.status === key ? '' : key)} />
+        <small role="status">{filtered.length} dari {units.length} unit</small>
+      </div>}
+    </Card>
+    {q.isLoading && <Loading />}
+    {q.error && <ErrorState error={q.error} retry={() => q.refetch()} />}
+    {q.data && (!filtered.length ? <Card><Empty>Tidak ada unit yang cocok dengan filter.</Empty></Card> : list ? (
+      <Card className="unit-list">
+        <div className="scroll"><table className="stack"><thead><tr>
+          <th>Unit</th><th>Tower / lantai</th><th className="n">Luas</th><th>Penghuni / booking berikutnya</th><th>Status</th><th>Aksi</th>
+        </tr></thead><tbody>
+          {filtered.map((unit) => (
+            <tr key={unit.id}>
+              <td data-l="Unit"><b>{unit.number}</b><small>{unit.unitType.name}</small></td>
+              <td data-l="Lokasi">{unit.tower.name} · Lt {unit.floor}</td>
+              <td data-l="Luas" className="n">{unit.areaM2} m²</td>
+              <td data-l="Booking">{unit.currentBooking ? `${unit.currentBooking.guestName} · s/d ${fd(unit.currentBooking.endDate)}` : unit.nextBooking ? `${unit.nextBooking.code} · mulai ${fd(unit.nextBooking.startDate)}` : '—'}</td>
+              <td data-l="Status"><Chip color={UNIT_STATUS[unit.status]!.color}>{UNIT_STATUS[unit.status]!.label}</Chip></td>
+              <td data-l="Aksi"><button className="btn s" aria-label={`Detail ${unit.number}`} onClick={() => setOpen(unit.id)}>Detail <ArrowUpRight size={14} aria-hidden /></button></td>
+            </tr>
+          ))}
+        </tbody></table></div>
+      </Card>
+    ) : <UnitBoard units={filtered} onOpen={setOpen} />)}
+    <UnitDialog id={open} onClose={() => setOpen(null)} />
+  </>;
 }

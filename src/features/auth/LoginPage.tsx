@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowRight, Monitor, Moon, Sun } from 'lucide-react';
+import { ArrowRight, Moon, Sun } from 'lucide-react';
 import { BrandMark, BrandWordmark } from '@/components/Brand';
 import { useAuth } from '../../lib/auth';
 import { useTheme } from '../../lib/theme';
@@ -45,7 +45,7 @@ export function LoginPage() {
     } finally { setBusy(false); }
   };
   const submit = (ev: FormEvent) => { ev.preventDefault(); void doLogin(email, password); };
-  const ThemeIcon = theme === 'light' ? Sun : theme === 'dark' ? Moon : Monitor;
+  const ThemeIcon = theme === 'light' ? Sun : Moon;
 
   return (
     <div className="login">

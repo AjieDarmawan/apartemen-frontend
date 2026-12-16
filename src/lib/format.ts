@@ -6,7 +6,7 @@ export const longDate = (s: string) => d(s).toLocaleDateString('id-ID', { weekda
 export const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 
 export const UNIT_STATUS: Record<string, { label: string; color: string }> = {
-  AVAILABLE: { label: 'Tersedia', color: '--pri' },
+  AVAILABLE: { label: 'Tersedia', color: '--grn' },
   RESERVED: { label: 'Ditahan', color: '--amb' },
   BOOKED: { label: 'Booking', color: '--blu' },
   OCCUPIED: { label: 'Terisi', color: '--vio' },
