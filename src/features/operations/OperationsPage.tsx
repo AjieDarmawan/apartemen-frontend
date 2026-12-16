@@ -5,6 +5,7 @@ import { Card, ErrorState, PageHeader } from '@/components/ui';
 import { DataTable, Form, NumberField, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
 import { patch, post } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { AppearanceSettings } from '@/features/settings/AppearanceSettings';
 import { fd, rp } from '@/lib/format';
 import type { Unit } from '@/features/bookings/types';
 
@@ -101,6 +102,17 @@ export function NotificationsPage() {
 }
 
 export function SettingsPage() {
+  const { can } = useAuth();
+  return <>
+    <PageHeader title="Pengaturan" />
+    <div className="space-y-5">
+      <AppearanceSettings />
+      {can('settings.manage') && <CompanySettings />}
+    </div>
+  </>;
+}
+
+function CompanySettings() {
   const { data, isPending, error } = useResource<Settings>('/settings');
   const save = useWrite((form: FormData) => patch('/settings', {
     contractRequired: form.has('contractRequired'),
@@ -108,8 +120,7 @@ export function SettingsPage() {
     lateHourlyRate: NumberField(form, 'lateHourlyRate'), maintenanceLookaheadDays: NumberField(form, 'maintenanceLookaheadDays'),
     allowAdminSelfVerification: form.has('allowAdminSelfVerification'),
   }));
-  return <><PageHeader title="Pengaturan" subtitle="Atur aturan operasional untuk perusahaan Anda." />
-    <Card title="Booking dan pembayaran"><QueryState pending={isPending} error={error}>
+  return <Card title="Booking dan pembayaran" subtitle="Aturan operasional untuk perusahaan Anda."><QueryState pending={isPending} error={error}>
       {data && <Form onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error} action="Simpan pengaturan">
         <label>Batas hold (menit)<input name="holdMinutes" type="number" min={5} max={10080} defaultValue={data.holdMinutes} required /></label>
         <label>Diskon sebelum approval (%)<input name="maxDiscountPct" type="number" min={0} max={100} defaultValue={data.maxDiscountPct} required /></label>
@@ -119,6 +130,5 @@ export function SettingsPage() {
         <label className="md:col-span-2 flex items-center"><input name="allowAdminSelfVerification" type="checkbox" defaultChecked={data.allowAdminSelfVerification} />Izinkan Admin verifikasi pembayaran yang dicatat sendiri</label>
       </Form>}
       {save.isSuccess && <p className="mt-3 text-sm text-primary" role="status">Pengaturan disimpan.</p>}
-    </QueryState></Card>
-  </>;
+    </QueryState></Card>;
 }

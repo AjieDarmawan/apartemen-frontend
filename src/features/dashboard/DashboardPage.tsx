@@ -1,85 +1,82 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
-import { BedDouble, CalendarDays, DoorOpen, IdCard, LogIn, LogOut, Plus, Search, Users, Wrench, Sparkles } from 'lucide-react';
-import { useAuth } from '../../lib/auth';
-import { fd, initials, longDate } from '../../lib/format';
-import { Card, Empty, ErrorState, Kpi, Loading, PageHeader } from '../../components/ui';
-import { useUnits } from '../units/useUnits';
-import { StatusLegend, UnitBoard } from '../units/UnitBoard';
-import { UnitDialog } from '../units/UnitDialog';
+import { ArrowUpRight, BedDouble, DoorOpen, LogIn, LogOut } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { Card, ErrorState, Kpi, Loading, PageHeader } from '@/components/ui';
+import { get } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+import { fd, longDate, UNIT_STATUS } from '@/lib/format';
+import { VerticalBarChart } from './VerticalBarChart';
 
-const QUICK = [
-  { to: '/booking/baru', permission: 'booking.create', label: 'Booking baru', icon: Plus }, { to: '/check-in', permission: 'checkin.process', label: 'Check-in', icon: LogIn }, { to: '/check-out', permission: 'checkout.process', label: 'Check-out', icon: LogOut },
-  { to: '/unit', permission: 'unit.view', label: 'Cari unit', icon: Search }, { to: '/penyewa', permission: 'guest.view', label: 'Cari penyewa', icon: Users }, { to: '/tamu', permission: 'visitor.manage', label: 'Registrasi tamu', icon: IdCard },
-  { to: '/maintenance', permission: 'maintenance.create', label: 'Maintenance ticket', icon: Wrench },
-];
+interface DashboardData {
+  today: string;
+  total: number;
+  counts: Record<string, number>;
+  schedule: { date: string; checkIns: number; checkOuts: number }[];
+  expiringLeases: number;
+}
+
+function Overview({ data, canViewUnits }: { data: DashboardData; canViewUnits: boolean }) {
+  const { today, total, counts, schedule, expiringLeases } = data;
+  const occupied = counts.OCCUPIED ?? 0;
+  const active = total - (counts.INACTIVE ?? 0);
+  const occupancy = active ? Math.round(occupied / active * 100) : 0;
+  const todaySchedule = schedule[0];
+
+  const status = Object.entries(UNIT_STATUS).map(([key, { label, color }]) => ({
+    label, bars: [{ name: label, count: counts[key] ?? 0, color }],
+  }));
+
+  const movements = schedule.map(({ date, checkIns, checkOuts }) => ({
+    label: date === today ? 'Hari ini' : fd(date),
+    highlight: date === today,
+    bars: [
+      { name: 'Check-in', count: checkIns, color: '--pri' },
+      { name: 'Check-out', count: checkOuts, color: '--gry', striped: true },
+    ],
+  }));
+
+  return <>
+    <div className="kpis dashboard-kpis" aria-label="Ringkasan hari ini">
+      <Kpi label="Total unit" value={total} sub={`${counts.AVAILABLE ?? 0} tersedia`} icon={DoorOpen} />
+      <Kpi label="Unit terisi" value={occupied} sub={`${occupancy}% dari ${active} unit aktif`} icon={BedDouble} color="--vio" />
+      <Kpi label="Check-in hari ini" value={todaySchedule?.checkIns ?? 0} icon={LogIn} />
+      <Kpi label="Check-out hari ini" value={todaySchedule?.checkOuts ?? 0} icon={LogOut} color="--gry" />
+    </div>
+    <div className="dashboard-charts">
+      <Card className="dashboard-schedule" title="Jadwal check-in dan check-out"
+        subtitle={`${fd(today)} – ${fd(schedule.at(-1)?.date ?? today)}`}
+        actions={<div className="bar-legend"><span>Check-in</span><span>Check-out</span></div>}>
+        <VerticalBarChart label="Jumlah check-in dan check-out per hari" columns={movements} />
+      </Card>
+      <Card className="dashboard-status" title="Status unit" subtitle="Jumlah unit per status"
+        actions={canViewUnits && <Link className="btn s" href="/unit">Lihat unit <ArrowUpRight size={15} aria-hidden /></Link>}>
+        <VerticalBarChart label="Jumlah unit per status" columns={status} />
+      </Card>
+      <Card className="dashboard-attention" title="Perlu ditindaklanjuti" subtitle="Pekerjaan unit dan sewa berakhir">
+        <VerticalBarChart label="Cleaning, maintenance, dan sewa yang berakhir dalam tujuh hari" columns={[
+          { label: 'Cleaning', bars: [{ name: 'Cleaning', count: counts.CLEANING ?? 0, color: '--cya' }] },
+          { label: 'Maintenance', bars: [{ name: 'Maintenance', count: counts.MAINTENANCE ?? 0, color: '--red' }] },
+          { label: 'Sewa habis ≤ 7 hari', bars: [{ name: 'Sewa habis', count: expiringLeases ?? 0, color: '--amb' }] },
+        ]} />
+      </Card>
+    </div>
+  </>;
+}
 
 export function DashboardPage() {
   const { user, can } = useAuth();
-  const q = useUnits();
-  const [hl, setHl] = useState('');
-  const [tab, setTab] = useState<'in' | 'out'>('in');
-  const [open, setOpen] = useState<string | null>(null);
-  const h = new Date().getHours();
-  const greet = h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam';
-  const today = q.data?.meta.today;
-  const units = q.data?.units ?? [];
-  const c = q.data?.meta.counts ?? {};
-  const total = units.length;
-  // Agenda dihitung dari booking aktif per unit (API check-in/out penuh hadir di M2)
-  const checkIns = units.filter((u) => u.nextBooking && u.nextBooking.status === 'CONFIRMED' && u.nextBooking.startDate <= (today ?? ''));
-  const checkOuts = units.filter((u) => u.currentBooking && u.currentBooking.endDate <= (today ?? ''));
-  const expiring = units.filter((u) => u.currentBooking && today).map((u) => ({ u, d: Math.round((Date.parse(u.currentBooking!.endDate) - Date.parse(today!)) / 864e5) })).filter((x) => x.d >= 0 && x.d <= 7);
+  const { data, isPending, error, refetch } = useQuery({
+    queryKey: ['dashboard', 'operations'],
+    queryFn: async () => (await get<DashboardData>('/dashboard/operations')).data,
+    refetchInterval: 60_000,
+  });
 
-  return (
-    <>
-      <PageHeader title={`${greet}, ${user?.name.split(' ')[0]}`} subtitle={today ? `${longDate(today)} · ${user?.company?.name}` : user?.company?.name}
-        actions={can('booking.create') && <Link className="btn p" href="/booking/baru"><Plus size={16} />Booking baru</Link>} />
-      <div className="qa">{QUICK.filter((item) => can(item.permission)).map((x) => <Link key={x.to + x.label} href={x.to} className="qa-btn"><x.icon size={22} className="ic" />{x.label}</Link>)}</div>
-      {q.isLoading && <Loading />}
-      {q.error && <ErrorState error={q.error} retry={() => q.refetch()} />}
-      {q.data && (
-        <>
-          <div className="kpis">
-            <Kpi label="Total unit" value={total} sub={`${c.INACTIVE ?? 0} nonaktif`} icon={DoorOpen} />
-            <Kpi label="Unit tersedia" value={c.AVAILABLE ?? 0} sub={`${Math.round(((c.AVAILABLE ?? 0) / Math.max(1, total)) * 100)}% dari total`} color="--pri" icon={DoorOpen} />
-            <Kpi label="Unit terisi" value={c.OCCUPIED ?? 0} sub={`Okupansi ${Math.round(((c.OCCUPIED ?? 0) / Math.max(1, total)) * 100)}%`} color="--vio" icon={BedDouble} />
-            <Kpi label="Check-in hari ini" value={checkIns.length} color="--blu" icon={LogIn} />
-            <Kpi label="Check-out hari ini" value={checkOuts.length} color="--cya" icon={LogOut} />
-            <Kpi label="Cleaning / maintenance" value={(c.CLEANING ?? 0) + (c.MAINTENANCE ?? 0)} color="--amb" icon={Sparkles} />
-            <Kpi label="Sewa berakhir ≤ 7 hari" value={expiring.length} sub="perlu dihubungi" color="--red" icon={CalendarDays} />
-          </div>
-          <div className="grid g21">
-            <Card title="Papan status unit" subtitle="Klik unit untuk detail · klik status untuk menyorot"
-              actions={<StatusLegend counts={c} active={hl} onPick={(s) => setHl(hl === s ? '' : s)} />}>
-              <UnitBoard units={units} highlight={hl ? (u) => u.status === hl : undefined} onOpen={setOpen} />
-            </Card>
-            <Card title="Agenda hari ini" subtitle={`${checkIns.length} check-in · ${checkOuts.length} check-out`}>
-              <div className="tabs">
-                <button className={tab === 'in' ? 'on' : ''} onClick={() => setTab('in')}>Check-in<span>{checkIns.length}</span></button>
-                <button className={tab === 'out' ? 'on' : ''} onClick={() => setTab('out')}>Check-out<span>{checkOuts.length}</span></button>
-              </div>
-              <div className="list">
-                {(tab === 'in' ? checkIns : checkOuts).map((u) => {
-                  const b = tab === 'in' ? u.nextBooking! : u.currentBooking!;
-                  const name = tab === 'out' ? u.currentBooking!.guestName : b.code;
-                  return (
-                    <div className="li" key={u.id}>
-                      <span className="av">{initials(name)}</span>
-                      <div className="t"><b>{name}</b><span>{u.number} · {u.unitType.name} · {tab === 'in' ? `mulai ${fd(u.nextBooking!.startDate)}` : `berakhir ${fd(u.currentBooking!.endDate)}`}</span></div>
-                      <button className="btn s" onClick={() => setOpen(u.id)}>Lihat</button>
-                    </div>
-                  );
-                })}
-                {!(tab === 'in' ? checkIns : checkOuts).length && <Empty>Tidak ada jadwal</Empty>}
-              </div>
-            </Card>
-          </div>
-        </>
-      )}
-      <UnitDialog id={open} onClose={() => setOpen(null)} />
-    </>
-  );
+  return <div className="dashboard">
+    <PageHeader title="Dashboard operasional" subtitle={[user?.company?.name, data && longDate(data.today)].filter(Boolean).join(' · ')} />
+    {isPending && <Loading />}
+    {error && <ErrorState error={error} retry={() => refetch()} />}
+    {data && <Overview data={data} canViewUnits={can('unit.view')} />}
+  </div>;
 }

@@ -15,8 +15,16 @@ export const setSessionExpiredHandler = (fn: () => void) => { onSessionExpired =
 
 let refreshing: Promise<SessionPayload | null> | null = null;
 
+export interface Appearance {
+  theme: 'light' | 'dark';
+  sidebar: 'expanded' | 'compact';
+  accent: string;
+  photo?: string | null;
+}
+
 export interface SessionUser {
   id: string; name: string; email: string; scope: 'PLATFORM' | 'TENANT'; permissions: string[];
+  appearance: Appearance;
   company: { id: string; code: string; name: string; timezone: string; status: string } | null;
 }
 export interface SessionPayload { accessToken: string; user: SessionUser }
@@ -43,7 +51,7 @@ async function raw(path: string, init: RequestInit = {}) {
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<{ data: T; meta?: Record<string, unknown> }> {
   let res = await raw(path, init);
-  if (res.status === 401 && !path.startsWith('/auth/')) {
+  if (res.status === 401 && !['/auth/login', '/auth/refresh', '/auth/logout'].includes(path)) {
     const s = await refreshSession();
     if (s) res = await raw(path, init);
     else onSessionExpired?.();
