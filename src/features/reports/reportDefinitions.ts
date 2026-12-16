@@ -3,6 +3,7 @@ import { DEPOSIT_STATUS, INVOICE_STATUS, INVOICE_TYPES, PAYMENT_METHODS } from '
 import { GUEST_STATUS, MAINTENANCE_CATEGORIES, PRIORITIES, TICKET_STATUS } from '@/features/operations/labels';
 import { COMPLAINT_CATEGORIES, COMPLAINT_STATUS } from '@/features/frontoffice/labels';
 import { UNIT_STATUS } from '@/lib/format';
+import { RESERVATION_STATUS } from '@/features/facilities/labels';
 import { BILL_STATUS, CASH_FLOW, EXPENSE_CATEGORIES, EXPENSE_STATUS, monthLabel } from '@/features/building/labels';
 
 /** Satu bentuk longgar untuk semua baris laporan; tiap laporan hanya mengisi kolomnya sendiri. */
@@ -20,6 +21,7 @@ export interface ReportRow {
   priority?: string; ticketStatus?: string; cost?: number; assignedTo?: string | null; reportedBy?: string | null;
   category?: string; complaintStatus?: string; reporterName?: string; resolvedAt?: string | null; hours?: number; slaMet?: boolean; escalated?: boolean; rating?: number | null; reopened?: number;
   source?: string; scheduledFor?: string | null;
+  facilityName?: string; reserverName?: string; participants?: number; time?: string; reservationStatus?: string; fee?: number;
   flow?: string; vendor?: string | null; propertyName?: string | null; expenseStatus?: string; unitNumber?: string | null; ownerName?: string; period?: string | null;
   booking?: { id: string; code: string; guest: { fullName: string; phone: string }; unit: { number: string; unitType: { name: string } } };
   guest?: { fullName: string; phone?: string }; unit?: { number: string; unitType?: { name: string } };
@@ -297,6 +299,23 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
     ],
     totals: [total('Total tunggakan', 'outstanding'), { label: 'Lewat jatuh tempo', as: 'money', value: (rows) => rows.reduce((sum, row) => sum + ((row.lateDays ?? 0) > 0 ? row.outstanding ?? 0 : 0), 0) }],
   },
+  {
+    key: 'facilities', label: 'Reservasi fasilitas', permission: 'report.operational', scope: 'period',
+    about: 'Reservasi fasilitas yang waktunya jatuh pada periode ini: pemakaian, biaya, pembayaran, dan pembatalan.',
+    filter: { label: 'Status', field: 'reservationStatus', options: RESERVATION_STATUS },
+    columns: [
+      { label: 'Tanggal', as: 'day', value: (row) => row.date }, { label: 'Jam', value: (row) => row.time }, { label: 'Nomor', value: (row) => row.code },
+      { label: 'Fasilitas', value: (row) => row.facilityName }, { label: 'Pemesan', value: (row) => row.reserverName }, { label: 'Unit', value: (row) => row.unitNumber },
+      { label: 'Orang', as: 'number', value: (row) => row.participants }, { label: 'Jam pakai', as: 'number', value: (row) => row.hours },
+      { label: 'Status', value: (row) => name(RESERVATION_STATUS, row.reservationStatus) }, { label: 'Keterangan', value: (row) => row.reason },
+      money('Biaya', 'fee'), money('Dibayar', 'paid'), money('Dikembalikan', 'refunded'),
+    ],
+    totals: [
+      { label: 'Terpakai', as: 'number', value: (rows) => rows.filter((row) => row.reservationStatus === 'CONFIRMED' || row.reservationStatus === 'COMPLETED').length },
+      { label: 'Jam terpakai', as: 'number', value: (rows) => rows.reduce((sum, row) => sum + (row.reservationStatus === 'CONFIRMED' || row.reservationStatus === 'COMPLETED' ? row.hours ?? 0 : 0), 0) },
+      { label: 'Pendapatan bersih', as: 'money', value: (rows) => rows.reduce((sum, row) => sum + (row.paid ?? 0) - (row.refunded ?? 0), 0) },
+    ],
+  },
   operational('bookings', 'Semua booking', 'Semua booking yang mulai pada periode ini, apa pun statusnya. Maksimal 500 baris terbaru.'),
   operational('check-ins', 'Check-in', 'Penyewa yang sudah masuk, menurut tanggal mulai sewa. Maksimal 500 baris terbaru.'),
   operational('check-outs', 'Check-out', 'Penyewa yang sudah keluar, menurut tanggal selesai sewa. Maksimal 500 baris terbaru.'),
@@ -310,5 +329,6 @@ export const REPORT_PAGES: Record<string, { title: string; subtitle: string; key
   penyewa: { title: 'Laporan penyewa & tamu', subtitle: 'Daftar penyewa dan kunjungan tamu.', keys: ['guests', 'visitors'] },
   maintenance: { title: 'Laporan maintenance', subtitle: 'Tiket perbaikan, status, dan biayanya.', keys: ['maintenance'] },
   'keuangan-gedung': { title: 'Arus kas & keuangan gedung', subtitle: 'Uang masuk dan keluar, pengeluaran, tagihan iuran ke pemilik, dan tunggakannya.', keys: ['cashflow', 'expenses', 'building-invoices', 'building-arrears'] },
+  fasilitas: { title: 'Laporan fasilitas', subtitle: 'Pemakaian fasilitas, biaya, dan pembatalan reservasi.', keys: ['facilities'] },
   komplain: { title: 'Laporan komplain & helpdesk', subtitle: 'Jumlah komplain, ketepatan SLA, eskalasi, dan kepuasan pelapor.', keys: ['complaints'] },
 };

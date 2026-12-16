@@ -359,6 +359,28 @@ export const GUIDES: Record<string, Guide> = {
     next: ['/unit', '/komplain', '/laporan/maintenance'],
   },
 
+  '/fasilitas': {
+    title: 'Fasilitas & reservasi',
+    purpose: 'Memesan kolam renang, gym, meeting room, ballroom, lapangan, dan fasilitas lain untuk penghuni atau tamu.',
+    steps: [
+      { text: 'Di [Jadwal harian], pilih tanggal lalu klik jam kosong pada fasilitas, atau klik [Pesan].' },
+      { text: 'Pilih jam mulai dan selesai, unit penghuni (nama terisi otomatis dari penghuni), dan jumlah orang, lalu simpan.' },
+      { text: 'Fasilitas yang perlu persetujuan masuk status Menunggu; SPV/admin mendapat notifikasi dan menyetujui dari [Detail].' },
+      { text: 'Fasilitas berbayar: setelah terkonfirmasi, klik [Catat pembayaran]. Kwitansi bernomor otomatis.' },
+      { text: 'Admin mengatur jam buka, slot, kapasitas, tarif, dan penutupan sementara di tab [Data fasilitas].' },
+    ],
+    statuses: [
+      { label: 'Menunggu persetujuan', color: '--amb', meaning: 'Belum disetujui; batal otomatis bila belum disetujui saat waktunya tiba.' },
+      { label: 'Terkonfirmasi', color: '--blu', meaning: 'Slot sudah dipegang.' },
+      { label: 'Selesai', color: '--grn', meaning: 'Waktu pemakaian sudah lewat.' },
+      { label: 'Dibatalkan / Ditolak', color: '--gry', meaning: 'Slot kembali kosong.' },
+    ],
+    tips: [
+      { text: 'Fasilitas eksklusif (meeting room, ballroom) hanya satu pemesan per waktu; fasilitas bersama (kolam, gym) dibatasi total orang.' },
+      { text: 'Membatalkan reservasi yang sudah dibayar: uang bisa hangus, atau dikembalikan oleh SPV/admin.' },
+    ],
+    next: ['/laporan'],
+  },
   '/pemilik': {
     title: 'Pemilik unit',
     purpose: 'Data pemilik unit dan riwayat kepemilikannya. Pemilik adalah pihak yang menerima tagihan iuran gedung.',

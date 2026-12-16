@@ -46,6 +46,7 @@ export const TENANT_MENU: MenuGroup[] = [
       { path: '/serah-terima', label: 'Serah terima shift', icon: 'receipt', anyOf: ['shift.handover'] },
     ] },
     { path: '/maintenance', label: 'Maintenance & perbaikan', icon: 'hammer-and-wrench', anyOf: ['maintenance.create', 'maintenance.manage'] },
+    { path: '/fasilitas', label: 'Fasilitas & reservasi', icon: 'spiral-calendar', anyOf: ['facility.book', 'facility.manage', 'facility.approve'] },
     { label: 'Keuangan gedung', icon: 'classical-building', children: [
       { path: '/pemilik', label: 'Pemilik unit', icon: 'key', anyOf: ['owner.manage', 'building.billing'] },
       { path: '/iuran', label: 'Iuran & utilitas', icon: 'receipt', anyOf: ['building.billing', 'meter.record'] },
@@ -62,6 +63,7 @@ export const TENANT_MENU: MenuGroup[] = [
       { path: '/laporan/penyewa', label: 'Penyewa & tamu', icon: 'people-hugging', anyOf: ['report.operational'] },
       { path: '/laporan/maintenance', label: 'Maintenance', icon: 'hammer-and-wrench', anyOf: ['report.operational'] },
       { path: '/laporan/komplain', label: 'Komplain & helpdesk', icon: 'bell', anyOf: ['report.operational'] },
+      { path: '/laporan/fasilitas', label: 'Fasilitas', icon: 'spiral-calendar', anyOf: ['report.operational'] },
     ] },
     { path: '/pengguna', label: 'Manajemen tim (user)', icon: 'shield', anyOf: ['user.manage'] },
     { path: '/aktivitas', label: 'Log aktivitas', icon: 'magnifying-glass-tilted-left', anyOf: ['activity.view'] },
