@@ -1,4 +1,5 @@
-export const DEFAULT_ACCENT = '#2563eb';
+// Hijau MKASIR, sama dengan default di backend (users.appearance_accent).
+export const DEFAULT_ACCENT = '#20945c';
 export const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
 const rgb = (hex: string) => [1, 3, 5].map((index) => Number.parseInt(hex.slice(index, index + 2), 16));
@@ -25,7 +26,7 @@ function contrastingAccent(channels: number[], surface: string, toward: number) 
 export function accentTokens(hex: string) {
   const channels = rgb(HEX_COLOR.test(hex) ? hex : DEFAULT_ACCENT);
   return {
-    light: contrastingAccent(channels, '#e9eef5', 0),
-    dark: contrastingAccent(channels, '#263346', 255),
+    light: contrastingAccent(channels, '#eff5f1', 0),
+    dark: contrastingAccent(channels, '#293a31', 255),
   };
 }

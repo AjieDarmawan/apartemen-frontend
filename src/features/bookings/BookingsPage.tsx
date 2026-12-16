@@ -9,16 +9,14 @@ import { DataTable, Form, NumberField, QueryState, Text, useList, useResource, u
 import { api, post } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fd, rp as rupiah } from '@/lib/format';
+import { CHARGEABLE_STATUSES, ManualChargeDialog } from '@/features/finance/ManualChargeDialog';
 import { BookingPrintDialog } from './BookingPrintDialog';
+import { CancelBookingDialog } from './CancelBookingDialog';
 import { ContractDialog } from './ContractDialog';
+import { ExtendDialog, EXTENDABLE_STATUSES } from './ExtendDialog';
 import { BookingCalendar, datePlus } from './BookingCalendar';
-import type { Booking, Guest, Quote, Unit } from './types';
+import { BOOKING_STATUS, type Booking, type Guest, type Quote, type Unit } from './types';
 
-const labels: Record<string, string> = {
-  DRAFT: 'Draft', PENDING: 'Butuh persetujuan', AWAITING_PAYMENT: 'Menunggu pembayaran',
-  CONFIRMED: 'Terkonfirmasi', CHECKED_IN: 'Check-in', CHECKED_OUT: 'Check-out',
-  COMPLETED: 'Selesai', CANCELLED: 'Dibatalkan', EXPIRED: 'Kedaluwarsa',
-};
 
 export function BookingsPage({ calendar = false }: { calendar?: boolean }) {
   const { can, user } = useAuth();
@@ -34,8 +32,11 @@ export function BookingsPage({ calendar = false }: { calendar?: boolean }) {
   const { result, reset, pages } = useList<Booking>('/bookings' + (calendar ? '/calendar' : '') + '?' + params);
   const [selected, setSelected] = useState<Booking>();
   const [contract, setContract] = useState<Booking>();
+  const [charge, setCharge] = useState<Booking>();
   const [printBooking, setPrintBooking] = useState<Booking>();
-  const [action, setAction] = useState<'submit' | 'approve' | 'cancel'>();
+  const [action, setAction] = useState<'submit' | 'approve'>();
+  const [cancelling, setCancelling] = useState<Booking>();
+  const [extending, setExtending] = useState<Booking>();
   const write = useWrite(async ({ booking, mode, reason }: { booking: Booking; mode: string; reason: string }) => {
     const response = await api<Booking>(`/bookings/${booking.id}/${mode}`, {
       method: 'POST', headers: { 'If-Match': String(booking.version) }, body: JSON.stringify({ reason }),
@@ -55,29 +56,34 @@ export function BookingsPage({ calendar = false }: { calendar?: boolean }) {
       <QueryState pending={result.isPending} error={result.error}>
         {calendar && range.from && range.to && <BookingCalendar rows={result.data?.data ?? []} from={range.from} to={range.to} />}
         <DataTable rows={result.data?.data ?? []} columns={[
-          { label: 'Kode', render: (row) => <b className="whitespace-nowrap">{row.code}</b> },
+          { label: 'Kode', render: (row) => <Link href={`/booking/${row.id}`} className="whitespace-nowrap font-bold underline-offset-2 hover:underline">{row.code}</Link> },
           { label: 'Unit dan penyewa', render: (row) => <div className="booking-guest"><b>{row.guest.fullName}</b><small>Unit {row.unit.number}</small></div> },
           { label: 'Periode', render: (row) => <>{fd(row.startDate)} – {fd(row.endDate)}</> },
           { label: 'Total', render: (row) => <span className="whitespace-nowrap tabular-nums">{rupiah(row.total)}</span> },
-          { label: 'Status', render: (row) => <Chip color="--pri">{labels[row.status] ?? row.status}</Chip> },
+          { label: 'Status', render: (row) => <Chip color="--pri">{BOOKING_STATUS[row.status] ?? row.status}</Chip> },
           { label: 'Aksi', render: (row) => <div className="booking-actions">
             <button className="btn s" onClick={() => setContract(row)}>Kontrak</button>
             <button className="btn s booking-print-action" onClick={() => setPrintBooking(row)}><Printer size={15} aria-hidden /> Cetak</button>
             {row.status === 'DRAFT' && can('booking.update') && <button className="btn s" onClick={() => { write.reset(); setSelected(row); setAction('submit'); }}>Ajukan</button>}
             {row.status === 'PENDING' && can('booking.discount') && <button className="btn s" onClick={() => { write.reset(); setSelected(row); setAction('approve'); }}>Setujui</button>}
-            {can('booking.cancel') && ['DRAFT', 'PENDING', 'AWAITING_PAYMENT', 'CONFIRMED'].includes(row.status) && <button className="btn s d" onClick={() => { write.reset(); setSelected(row); setAction('cancel'); }}>Batalkan</button>}
+            {can('booking.update') && EXTENDABLE_STATUSES.includes(row.status) && <button className="btn s" onClick={() => setExtending(row)}>Perpanjang</button>}
+            {can('penalty.create') && (CHARGEABLE_STATUSES as readonly string[]).includes(row.status) && <button className="btn s" onClick={() => setCharge(row)}>Denda / biaya</button>}
+            {can('booking.cancel') && ['DRAFT', 'PENDING', 'AWAITING_PAYMENT', 'CONFIRMED'].includes(row.status) && <button className="btn s d" onClick={() => setCancelling(row)}>Batalkan</button>}
           </div> },
         ]} />
         {pages}
       </QueryState>
     </Card></div>
     {printBooking && <BookingPrintDialog booking={printBooking} company={user?.company?.name}
-      status={labels[printBooking.status] ?? printBooking.status} onClose={() => setPrintBooking(undefined)} />}
+      status={BOOKING_STATUS[printBooking.status] ?? printBooking.status} onClose={() => setPrintBooking(undefined)} />}
     {contract && <ContractDialog booking={contract} onClose={() => setContract(undefined)} />}
+    {charge && <ManualChargeDialog booking={charge} onClose={() => setCharge(undefined)} />}
+    {extending && <ExtendDialog booking={extending} onClose={() => setExtending(undefined)} />}
+    {cancelling && <CancelBookingDialog booking={cancelling} onClose={() => setCancelling(undefined)} />}
     <Modal open={Boolean(action)} title={selected?.code} onClose={() => setAction(undefined)}>
       {selected && action && <Form onSubmit={(form) => write.mutate({ booking: selected, mode: action, reason: Text(form, 'reason') })} pending={write.isPending} error={write.error}
-        action={action === 'cancel' ? 'Batalkan booking' : action === 'approve' ? 'Setujui booking' : 'Ajukan booking'}>
-        {action === 'cancel' ? <label>Alasan<textarea name="reason" required minLength={3} /></label> : <p>Proses booking untuk unit {selected.unit.number}.</p>}
+        action={action === 'approve' ? 'Setujui booking' : 'Ajukan booking'}>
+        <p>Proses booking untuk unit {selected.unit.number}.</p>
       </Form>}
     </Modal>
   </>;
@@ -145,7 +151,11 @@ export function BookingCreatePage() {
               {estimate.data.additionalCharges > 0 && <><dt>Biaya tambahan</dt><dd>{rupiah(estimate.data.additionalCharges)}</dd></>}
               <dt>Deposit</dt><dd>{rupiah(estimate.data.deposit)}</dd>
               <dt className="font-bold">Total</dt><dd className="font-bold">{rupiah(estimate.data.total)}</dd>
+              {estimate.data.downPayment > 0 && <><dt>DP minimal</dt><dd>{rupiah(estimate.data.downPayment)}</dd></>}
             </dl>
+            <p className="text-sm text-muted">{estimate.data.downPayment > 0
+              ? `Booking terkonfirmasi setelah pembayaran mencapai ${rupiah(estimate.data.downPayment)}; sisanya ${rupiah(estimate.data.total - estimate.data.downPayment)} dilunasi kemudian.`
+              : 'Booking terkonfirmasi setelah sewa dan deposit lunas.'}</p>
             {!estimate.data.available && <p role="alert">{estimate.data.reason}</p>}
             {estimate.data.approvalRequired && <p>Diskon membutuhkan persetujuan.</p>}
             {save.error && <ErrorState error={save.error} />}

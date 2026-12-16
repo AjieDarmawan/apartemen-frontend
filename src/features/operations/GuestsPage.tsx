@@ -13,28 +13,34 @@ export function GuestsPage() {
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<Guest | 'new'>();
   const [duplicate, setDuplicate] = useState(false);
+  const [justCreated, setJustCreated] = useState(false);
   const { result, reset, pages } = useList<Guest>('/guests?q=' + encodeURIComponent(search));
   const write = useWrite(async (input: Record<string, unknown>) => {
     const result = editing && editing !== 'new'
       ? await patch<Guest>(`/guests/${editing.id}`, input)
       : await post<Guest & { duplicatePhone?: boolean }>('/guests', input);
     return result.data;
-  }, (data) => { setDuplicate('duplicatePhone' in data && !!data.duplicatePhone); setEditing(undefined); });
+  }, (data) => {
+    setDuplicate('duplicatePhone' in data && !!data.duplicatePhone);
+    // Penyewa baru: tetap buka dialog dalam mode ubah agar dokumen identitas bisa langsung diunggah (opsional).
+    if (editing === 'new') { setJustCreated(true); setEditing(data); } else setEditing(undefined);
+  });
   const guest = editing === 'new' ? undefined : editing;
   return <>
-    <PageHeader title="Data penyewa" actions={can('guest.manage') && <button className="btn p" onClick={() => { write.reset(); setEditing('new'); }}>Tambah penyewa</button>} />
+    <PageHeader title="Data penyewa" actions={can('guest.manage') && <button className="btn p" onClick={() => { write.reset(); setJustCreated(false); setEditing('new'); }}>Tambah penyewa</button>} />
     <Card actions={<input type="search" placeholder="Cari nama atau nomor telepon" aria-label="Cari penyewa" value={search} onChange={(event) => { reset(); setSearch(event.target.value); }} />}>
       {duplicate && <p className="mb-3 text-sm text-muted" role="status">Data disimpan. Nomor telepon ini juga digunakan penyewa lain.</p>}
       <QueryState pending={result.isPending} error={result.error}>
         <DataTable rows={result.data?.data ?? []} columns={[
           { label: 'Nama', render: (row) => <b>{row.fullName}</b> }, { label: 'Telepon', render: (row) => row.phone },
           { label: 'Email', render: (row) => row.email ?? '—' }, { label: 'Status', render: (row) => row.status },
-          { label: 'Aksi', render: (row) => can('guest.manage') && <button className="btn s" onClick={() => { write.reset(); setEditing(row); }}>Ubah</button> },
+          { label: 'Aksi', render: (row) => can('guest.manage') && <button className="btn s" onClick={() => { write.reset(); setJustCreated(false); setEditing(row); }}>Ubah</button> },
         ]} />
         {pages}
       </QueryState>
     </Card>
-    <Modal open={!!editing} title={guest ? 'Ubah penyewa' : 'Tambah penyewa'} onClose={() => setEditing(undefined)}>
+    <Modal open={!!editing} wide={!!guest} title={guest ? (justCreated ? 'Penyewa tersimpan' : 'Ubah penyewa') : 'Tambah penyewa'} onClose={() => setEditing(undefined)}>
+      {justCreated && <p className="mb-4 text-sm" role="status">Data penyewa tersimpan. Unggah foto KTP atau dokumen identitas lain di bawah (opsional), lalu tutup dialog.</p>}
       <Form onSubmit={(form) => write.mutate({
         fullName: Text(form, 'fullName'), phone: Text(form, 'phone'), email: Text(form, 'email') || null,
         address: Text(form, 'address'), notes: Text(form, 'notes'), status: Text(form, 'status'),

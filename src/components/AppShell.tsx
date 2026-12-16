@@ -2,7 +2,12 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
+<<<<<<< HEAD
 import { Bell, LogOut as LogoutIcon, Menu, Moon, PanelLeft, Search, Sun, Building2, X } from 'lucide-react';
+=======
+import { LogOut as LogoutIcon, Menu, Moon, PanelLeft, Search, Sun, X } from 'lucide-react';
+import { BrandMark, BrandWordmark } from './Brand';
+>>>>>>> 1034ef2f53e11e12decb988a3313b69ee9664c7c
 import { useAuth } from '../lib/auth';
 import { applyTheme, NEXT_THEME, THEME_LABEL } from '../lib/theme';
 import { initials } from '../lib/format';
@@ -56,7 +61,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className={`app${mini ? ' mini' : ''}`}>
       {open && <div className="nav-overlay" onClick={() => setOpen(false)} aria-hidden />}
       <aside id="app-navigation" className={`side${open ? ' open' : ''}`}>
-        <div className="brand"><i><Building2 size={20} /></i><span>PropertyOS</span>
+        <div className="brand"><BrandMark /><span><BrandWordmark /></span>
           <button className="ib burger" onClick={() => { setOpen(false); document.getElementById('menu-toggle')?.focus(); }} aria-label="Tutup menu"><X size={19} /></button>
         </div>
         <div className="org">

@@ -2,7 +2,12 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+<<<<<<< HEAD
 import { Building2, Moon, Sun } from 'lucide-react';
+=======
+import { ArrowRight, Moon, Sun } from 'lucide-react';
+import { BrandMark, BrandWordmark } from '@/components/Brand';
+>>>>>>> 1034ef2f53e11e12decb988a3313b69ee9664c7c
 import { useAuth } from '../../lib/auth';
 import { useTheme } from '../../lib/theme';
 import { ApiError } from '../../lib/api';
@@ -37,9 +42,15 @@ export function LoginPage() {
   return (
     <div className="login">
       <section className="lhero">
+<<<<<<< HEAD
         <div className="brand" style={{ padding: 0 }}><i><Building2 size={20} /></i>PropertyOS</div>
         <h1>Manajemen properti</h1>
         <p>Pantau okupansi, kelola tarif, dan periksa pembayaran sewa di seluruh properti Anda.</p>
+=======
+        <div className="brand" style={{ padding: 0 }}><span className="mark-tile"><BrandMark size={48} /></span><BrandWordmark size={28} onDark /></div>
+        <h1>Satu meja depan untuk seluruh apartemen Anda.</h1>
+        <p>Booking, check-in, check-out, pembayaran dan deposit dalam satu layar — dibangun untuk receptionist, dikelola TIP untuk banyak pengelola apartemen.</p>
+>>>>>>> 1034ef2f53e11e12decb988a3313b69ee9664c7c
       </section>
       <section className="lform" style={{ position: 'relative' }}>
         <button className="ib lthm" onClick={cycle} aria-label={label} title={label}><ThemeIcon size={19} /></button>

@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Design system PropertyOS — diambil dari prototype/index.html. Token = CSS variables; tema lewat data-theme di <html>. */
+/* Design system MKASIR Rent. Token warna = brand MKASIR (sama dengan mobile/lib/core/theme.dart); tema lewat data-theme di <html>. */
 @theme inline {
   --color-surface: var(--panel);
   --color-canvas: var(--bg);
@@ -16,32 +16,35 @@
 
 :root {
   color-scheme: light;
-  --bg: light-dark(#f1f4f8, #0c111c);
-  --panel: light-dark(#ffffff, #131b2a);
-  --panel2: light-dark(#f7f9fc, #182235);
-  --ink: light-dark(#132033, #ebf1fa);
-  --mute: light-dark(#52627a, #a0aec5);
-  --faint: light-dark(#62748d, #8898b2);
-  --line: light-dark(#dce4ef, #263346);
-  --line2: light-dark(#cbd6e5, #38475e);
-  --soft: light-dark(#e9eef5, #1c283b);
-  --pri: light-dark(var(--accent-light, #2359d0), var(--accent-dark, #86a9fa));
+  /* Netral bernuansa hijau + warna aksen MKASIR. Aksen bisa diganti per user (lib/accent.ts). */
+  --bg: light-dark(#f4f7f5, #08100c);
+  --panel: light-dark(#ffffff, #0f1914);
+  --panel2: light-dark(#fafcfb, #121d17);
+  --ink: light-dark(#0f1c16, #e6efea);
+  --mute: light-dark(#5f6f67, #8ea398);
+  --faint: light-dark(#93a39b, #5e7268);
+  --line: light-dark(#e2eae5, #1d2a23);
+  --line2: light-dark(#d2ddd6, #293a31);
+  --soft: light-dark(#eff5f1, #15211b);
+  --pri: light-dark(var(--accent-light, #20945c), var(--accent-dark, #3dd68c));
   --pri2: light-dark(color-mix(in srgb, var(--pri) 84%, #000), color-mix(in srgb, var(--pri) 84%, #fff));
-  --on: light-dark(#fff, #080e18);
-  --tint: color-mix(in srgb, var(--pri) 9%, var(--panel));
-  --side: light-dark(#fbfcfe, #101827);
-  --sink: light-dark(#34445c, #bdc9db);
-  --acc: light-dark(#0369a1, #38bdf8);
+  --on: light-dark(#fff, #04210f);
+  --tint: color-mix(in srgb, var(--pri) 10%, var(--panel));
+  --side: light-dark(#ffffff, #0b140f);
+  --sink: light-dark(#3d4c45, #b5c7bd);
+  --acc: light-dark(#0f673c, #86efac);
+  /* Warna brand tetap (dari logo MKASIR), tidak ikut aksen maupun tema */
+  --brand-green: #20945c; --brand-green-dark: #0f673c; --brand-green-deep: #0b3a23; --brand-gold: #ffaf1b;
   --red: light-dark(#b91c1c, #f87171);
   --amb: light-dark(#a3410a, #fbbf24);
   --blu: light-dark(#0369a1, #7dd3fc);
   --vio: light-dark(#6d28d9, #c4b5fd);
   --cya: light-dark(#0e7490, #67e8f9);
   --grn: light-dark(#15803d, #4ade80);
-  --gry: light-dark(#52627a, #a6b4ca);
-  --sh: light-dark(0 1px 2px #14233b0b, 0 1px 2px #0003);
-  --sh2: light-dark(0 2px 4px #14233b06, 0 2px 4px #0003);
-  --sh3: 0 24px 60px -12px #080e1860;
+  --gry: light-dark(#5f6f67, #a3b5ab);
+  --sh: light-dark(0 1px 2px #0f1c160b, 0 1px 2px #0003);
+  --sh2: light-dark(0 2px 4px #0f1c1606, 0 2px 4px #0003);
+  --sh3: 0 24px 60px -12px #02120a60;
   --r: 13px;
   --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --ease: cubic-bezier(.2,.8,.2,1);
@@ -80,6 +83,13 @@ a.btn{text-decoration:none;color:inherit}a.btn.p{color:var(--on)}
 .side{background:var(--side);color:var(--sink);display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;border-right:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:11px;padding:18px 18px 16px;font:800 18px var(--font-ui);color:var(--ink);letter-spacing:-.02em;white-space:nowrap}
 .brand i{width:34px;height:34px;border-radius:10px;background:var(--pri);display:grid;place-items:center;color:var(--on);flex:none;box-shadow:0 4px 12px -3px var(--pri)}
+.brand-mark{flex:none;display:block;box-shadow:0 4px 12px -3px rgba(15,103,60,.45)}
+.wordmark{display:inline-flex;align-items:center;gap:.3em;font-family:var(--font-brand),"Poppins",Inter,system-ui,sans-serif;font-weight:500;letter-spacing:.14em;line-height:1;color:var(--pri);white-space:nowrap}
+.wordmark .m{font-weight:inherit;color:var(--brand-gold)}
+.wordmark.on-dark{color:#fff}
+.wordmark .rent{font-size:.5em;font-weight:700;letter-spacing:.08em;padding:.28em .6em .24em;border-radius:.45em;background:var(--brand-gold);color:var(--brand-green-deep)}
+.mark-tile{display:inline-grid;place-items:center;padding:3px;border-radius:14px;background:#fff;box-shadow:0 8px 20px -6px rgba(0,0,0,.3)}
+.mark-tile .brand-mark{box-shadow:none}
 .org{margin:0 12px 6px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:12.5px;color:var(--mute);display:flex;gap:10px;align-items:center;white-space:nowrap}
 .org b{display:block;color:var(--ink);font-size:14px}
 .org .av{width:32px;height:32px;border-radius:9px;background:var(--tint);color:var(--pri);font-size:12px}
@@ -248,10 +258,10 @@ dialog .mf{display:flex;justify-content:flex-end;gap:8px;padding:14px 22px;borde
 .rcpt dl{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;margin:10px 0}.rcpt dt{color:var(--mute)}.rcpt dd{margin:0}
 /* login */
 .login{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);height:100%;overflow:auto}
-.lhero{background:radial-gradient(130% 90% at 0% 0%,#29477b 0%,#1a2c4d 55%,#111c32 100%);color:#e8effa;padding:clamp(24px,5vw,56px);display:flex;flex-direction:column;gap:22px;overflow:hidden}
+.lhero{background:radial-gradient(120% 80% at 0% 0%,#1f8a56 0%,#0f673c 50%,#0b3a23 100%);color:#e3f5ea;padding:clamp(24px,5vw,56px);display:flex;flex-direction:column;gap:22px;overflow:hidden}
 .lhero .brand{color:#fff}
 .lhero h1{color:#fff;font-size:clamp(32px,4vw,50px);line-height:1.05;max-width:14ch}
-.lhero p{max-width:48ch;margin:0;color:#c4d3ed;font-size:16px}
+.lhero p{max-width:48ch;margin:0;color:#b6e0c6;font-size:16px}
 .lhero svg{width:100%;height:auto;max-height:360px;margin-top:auto;border-radius:16px}
 .lform{padding:clamp(24px,5vw,56px);display:flex;flex-direction:column;justify-content:center;gap:14px;max-width:560px;width:100%;margin:0 auto;animation:rise .4s var(--ease)}
 .acct{display:flex;gap:14px;align-items:center;text-align:left;padding:16px;border-radius:14px;border:1px solid var(--line);background:var(--panel);cursor:pointer;box-shadow:var(--sh2);transition:transform .2s var(--ease),border-color .2s,box-shadow .2s}
@@ -448,3 +458,51 @@ dialog:has(.booking-slip) .mb { padding: 16px; background: var(--panel2); }
 }
 .top .ib[aria-current="page"] { background: var(--tint); color: var(--pri); }
 }
+
+/* ===== Dokumen cetak (invoice, kwitansi, struk thermal) =====
+   Konten dicetak lewat portal .print-root; saat body.printing semua elemen lain disembunyikan. Di luar layer agar menang. */
+.print-root{display:none}
+@media print{
+  html,body{height:auto!important;overflow:visible!important;background:#fff!important}
+  body.printing>:not(.print-root){display:none!important}
+  body.printing .print-root{display:block}
+}
+.doc{color:#111;background:#fff;font:10.5pt/1.45 Inter,system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.doc *{color:inherit}
+.doc h1{font-size:20pt;letter-spacing:.06em;margin:0;font-weight:800}
+.doc h2{font-size:12pt;margin:0 0 2pt;font-weight:700}
+.doc p{margin:0}
+.doc .muted{color:#555}
+.doc .head{display:flex;justify-content:space-between;gap:16pt;padding-bottom:10pt;border-bottom:2pt solid #111;margin-bottom:12pt}
+.doc .head .right{text-align:right}
+.doc .cols{display:grid;grid-template-columns:1fr 1fr;gap:16pt;margin-bottom:12pt}
+.doc .label{font-size:8.5pt;text-transform:uppercase;letter-spacing:.08em;color:#555;font-weight:700;margin-bottom:2pt}
+.doc table{width:100%;border-collapse:collapse;font-size:10pt;margin:4pt 0 10pt}
+.doc th{text-align:left;background:#f1f1f1!important;color:#111;border:0;border-bottom:1pt solid #111;border-radius:0!important;padding:5pt 6pt;font-size:8.5pt;text-transform:uppercase;letter-spacing:.06em}
+.doc td{border:0;border-bottom:.5pt solid #ccc;padding:5pt 6pt;vertical-align:top}
+.doc .num{text-align:right;white-space:nowrap}
+.doc .totals{margin-left:auto;width:55%;border-collapse:collapse}
+.doc .totals td{border:0;padding:2pt 6pt}
+.doc .totals .grand td{border-top:1pt solid #111;font-weight:800;font-size:11.5pt;padding-top:5pt}
+.doc .stamp{display:inline-block;border:2pt solid currentColor;border-radius:4pt;padding:2pt 10pt;font-weight:800;letter-spacing:.12em;transform:rotate(-4deg)}
+.doc .stamp.paid{color:#0a7a3e}.doc .stamp.due{color:#b3261e}
+.doc .kv{display:grid;grid-template-columns:34mm 1fr;gap:4pt 8pt;margin:10pt 0}
+.doc .kv dt{color:#555}.doc .kv dd{margin:0;font-weight:600}
+.doc .words{font-style:italic;background:#f4f4f4!important;padding:4pt 8pt;border-radius:3pt}
+.doc .amount{display:inline-block;border:1.5pt solid #111;padding:5pt 12pt;font-size:14pt;font-weight:800}
+.doc .sign{display:flex;justify-content:space-between;align-items:flex-end;gap:16pt;margin-top:14pt}
+.doc .sign .who{text-align:center;min-width:45mm}.doc .sign .who .line{margin-top:40pt;border-top:.75pt solid #111;padding-top:2pt;font-weight:700}
+.doc .foot{margin-top:16pt;padding-top:6pt;border-top:.5pt solid #ccc;font-size:8pt;color:#666}
+/* Struk thermal 80mm: satu kolom, huruf kecil, tanpa kotak */
+.doc.thermal{font:8.5pt/1.35 ui-monospace,Menlo,Consolas,monospace;width:72mm}
+.doc.thermal .center{text-align:center}
+.doc.thermal hr{border:0;border-top:1px dashed #111;margin:5pt 0}
+.doc.thermal .row{display:flex;justify-content:space-between;gap:6pt}
+.doc.thermal .row span:last-child{text-align:right}
+.doc.thermal .big{font-size:11pt;font-weight:800}
+/* Kop perusahaan dengan logo + instruksi pembayaran */
+.doc .company{display:flex;gap:10pt;align-items:flex-start}
+.doc .company .logo{max-height:46pt;max-width:110pt;object-fit:contain;flex:none}
+.doc .pay-info{border:.75pt solid #bbb;border-radius:4pt;padding:6pt 8pt;margin:4pt 0 8pt;font-size:9.5pt}
+.doc .pay-info .label{margin-bottom:3pt}
+.doc .whitespace-pre-line{white-space:pre-line}

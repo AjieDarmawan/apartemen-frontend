@@ -18,7 +18,8 @@ const sidebars = [
 ] as const;
 
 const accents = [
-  { label: 'Biru', value: DEFAULT_ACCENT },
+  { label: 'Hijau MKASIR', value: DEFAULT_ACCENT },
+  { label: 'Biru', value: '#2563eb' },
   { label: 'Jingga', value: '#ea580c' },
   { label: 'Hijau', value: '#15803d' },
   { label: 'Toska', value: '#0f766e' },
@@ -95,7 +96,7 @@ export function AppearanceSettings() {
         </label>
         <label>
           Kode HEX
-          <input value={custom ?? selected} onChange={(event) => setCustom(event.target.value)} placeholder="#2563eb"
+          <input value={custom ?? selected} onChange={(event) => setCustom(event.target.value)} placeholder="#20945c"
             maxLength={7} spellCheck={false} autoComplete="off" aria-invalid={!valid} aria-describedby={!valid ? 'accent-error' : undefined} />
         </label>
         <button className="btn p" type="submit" disabled={!valid || candidate === selected}>Simpan warna</button>

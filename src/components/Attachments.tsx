@@ -7,22 +7,38 @@ import { useAuth } from '@/lib/auth';
 import { ErrorState, useToast } from './ui';
 import { useResource, useWrite } from './Workspace';
 
-export type OwnerType = 'GUEST' | 'PROPERTY' | 'UNIT';
+export type OwnerType = 'GUEST' | 'PROPERTY' | 'UNIT' | 'PAYMENT' | 'COMPANY';
 type StoredFile = { id: string; category: string; title: string | null; fileName: string; contentType: string; size: number; createdAt: string; previewUrl: string | null };
 
 const CATEGORY_LABEL: Record<string, string> = {
-  KTP: 'KTP', PASSPORT: 'Paspor', SIM: 'SIM', KK: 'Kartu keluarga', OTHER: 'Lainnya', DOCUMENT: 'Dokumen', PHOTO: 'Foto',
+  KTP: 'KTP', PASSPORT: 'Paspor', SIM: 'SIM', KK: 'Kartu keluarga', OTHER: 'Lainnya', DOCUMENT: 'Dokumen', PHOTO: 'Foto', PROOF: 'Bukti bayar', LOGO: 'Logo',
 };
 const IMAGE = 'image/jpeg,image/png,image/webp';
 const DOCUMENT = `${IMAGE},application/pdf`;
 const MAX_SIZE = 10 * 1024 * 1024;
+const IMAGE_ONLY = ['PHOTO', 'LOGO'];
 
 /** Aturan tampilan per pemilik, mengikuti permission backend. */
 const RULES: Record<OwnerType, { categories: string[]; manage: string; open: string; title: string }> = {
   GUEST: { categories: ['KTP', 'PASSPORT', 'SIM', 'KK', 'OTHER'], manage: 'guest.manage', open: 'guest.document.view', title: 'Dokumen identitas' },
   PROPERTY: { categories: ['DOCUMENT', 'PHOTO'], manage: 'property.manage', open: 'property.manage', title: 'Dokumen & foto properti' },
   UNIT: { categories: ['PHOTO'], manage: 'unit.manage', open: 'unit.view', title: 'Foto unit' },
+  PAYMENT: { categories: ['PROOF'], manage: 'payment.record', open: 'invoice.view', title: 'Bukti pembayaran' },
+  COMPANY: { categories: ['LOGO'], manage: 'settings.manage', open: 'dashboard.view', title: 'Logo perusahaan' },
 };
+
+/** Upload satu file: presigned URL → PUT ke storage → daftarkan ke API. Dipakai juga di luar komponen ini (mis. form pembayaran). */
+export async function uploadAttachment(owner: { ownerType: OwnerType; ownerId: string }, category: string, file: File, title?: string, onStep?: (step: string) => void) {
+  if (file.size > MAX_SIZE) throw new Error('Ukuran file maksimal 10 MB');
+  onStep?.(`Mengunggah ${file.name}…`);
+  const { data } = await post<{ key: string; uploadUrl: string; headers: Record<string, string> }>('/files/upload-url', {
+    ...owner, category, contentType: file.type, size: file.size,
+  });
+  const put = await fetch(data.uploadUrl, { method: 'PUT', headers: data.headers, body: file });
+  if (!put.ok) throw new Error('Upload ke penyimpanan gagal, coba lagi');
+  onStep?.('Memverifikasi file…');
+  await post('/files', { ...owner, key: data.key, category, fileName: file.name, title: title || undefined });
+}
 
 const kb = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
@@ -30,7 +46,7 @@ const kb = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} M
  * Daftar + upload lampiran ke object storage. Alur: minta presigned URL → PUT langsung ke storage →
  * daftarkan ke API (server memverifikasi file). Dokumen identitas dibuka lewat URL sementara yang tercatat di audit log.
  */
-export function Attachments({ ownerType, ownerId }: { ownerType: OwnerType; ownerId: string }) {
+export function Attachments({ ownerType, ownerId, readOnly = false, heading }: { ownerType: OwnerType; ownerId: string; readOnly?: boolean; heading?: string }) {
   const { can } = useAuth();
   const toast = useToast();
   const rule = RULES[ownerType];
@@ -41,16 +57,8 @@ export function Attachments({ ownerType, ownerId }: { ownerType: OwnerType; owne
   const [progress, setProgress] = useState<string>();
 
   const upload = useWrite(async (file: File) => {
-    if (file.size > MAX_SIZE) throw new Error('Ukuran file maksimal 10 MB');
-    setProgress(`Mengunggah ${file.name}…`);
     try {
-      const { data } = await post<{ key: string; uploadUrl: string; headers: Record<string, string> }>('/files/upload-url', {
-        ownerType, ownerId, category, contentType: file.type, size: file.size,
-      });
-      const put = await fetch(data.uploadUrl, { method: 'PUT', headers: data.headers, body: file });
-      if (!put.ok) throw new Error('Upload ke penyimpanan gagal, coba lagi');
-      setProgress('Memverifikasi file…');
-      await post('/files', { ownerType, ownerId, key: data.key, category, fileName: file.name, title: title || undefined });
+      await uploadAttachment({ ownerType, ownerId }, category, file, title, setProgress);
     } finally {
       setProgress(undefined);
     }
@@ -67,14 +75,14 @@ export function Attachments({ ownerType, ownerId }: { ownerType: OwnerType; owne
     }
   }
 
-  const accept = category === 'PHOTO' ? IMAGE : DOCUMENT;
+  const accept = IMAGE_ONLY.includes(category) ? IMAGE : DOCUMENT;
   const files = list.data ?? [];
   const photos = files.filter((f) => f.previewUrl);
   const others = files.filter((f) => !f.previewUrl);
 
   return (
     <section className="space-y-3">
-      <h3>{rule.title}</h3>
+      <h3>{heading ?? rule.title}</h3>
       {list.error && <ErrorState error={list.error} retry={() => void list.refetch()} />}
       {list.isPending && <p className="note">Memuat lampiran…</p>}
       {!list.isPending && !files.length && <p className="note">Belum ada lampiran.</p>}
@@ -87,7 +95,7 @@ export function Attachments({ ownerType, ownerId }: { ownerType: OwnerType; owne
           </button>
           <figcaption className="flex items-center justify-between gap-2 text-sm">
             <span className="truncate">{f.title ?? f.fileName}</span>
-            {can(rule.manage) && <button className="ib" aria-label={`Hapus ${f.fileName}`} disabled={remove.isPending} onClick={() => confirm(`Hapus ${f.fileName}?`) && remove.mutate(f.id)}><Trash2 size={14} /></button>}
+            {!readOnly && can(rule.manage) && <button type="button" className="ib" aria-label={`Hapus ${f.fileName}`} disabled={remove.isPending} onClick={() => confirm(`Hapus ${f.fileName}?`) && remove.mutate(f.id)}><Trash2 size={14} /></button>}
           </figcaption>
         </figure>)}
       </div>}
@@ -100,24 +108,24 @@ export function Attachments({ ownerType, ownerId }: { ownerType: OwnerType; owne
             <div className="sub truncate">{f.fileName} · {kb(f.size)} · {new Date(f.createdAt).toLocaleDateString('id-ID', { dateStyle: 'medium' })}</div>
           </div>
           {can(rule.open) && <>
-            <button className="btn s" onClick={() => open(f)}><Eye size={14} />Lihat</button>
-            <button className="btn s" onClick={() => open(f, true)} aria-label={`Unduh ${f.fileName}`}><Download size={14} /></button>
+            <button type="button" className="btn s" onClick={() => open(f)}><Eye size={14} />Lihat</button>
+            <button type="button" className="btn s" onClick={() => open(f, true)} aria-label={`Unduh ${f.fileName}`}><Download size={14} /></button>
           </>}
-          {can(rule.manage) && <button className="btn s d" disabled={remove.isPending} onClick={() => confirm(`Hapus ${f.fileName}?`) && remove.mutate(f.id)}><Trash2 size={14} /></button>}
+          {!readOnly && can(rule.manage) && <button type="button" className="btn s d" disabled={remove.isPending} onClick={() => confirm(`Hapus ${f.fileName}?`) && remove.mutate(f.id)}><Trash2 size={14} /></button>}
         </li>)}
       </ul>}
       {ownerType === 'GUEST' && !can(rule.open) && others.length > 0 && <p className="note">Anda tidak memiliki izin membuka dokumen identitas.</p>}
 
-      {can(rule.manage) && <div className="flex flex-wrap items-end gap-3">
+      {!readOnly && can(rule.manage) && <div className="flex flex-wrap items-end gap-3">
         {rule.categories.length > 1 && <label>Jenis<select value={category} onChange={(e) => setCategory(e.target.value)}>
           {rule.categories.map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}
         </select></label>}
         {ownerType !== 'UNIT' && <label>Keterangan (opsional)<input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} /></label>}
         <input ref={input} type="file" accept={accept} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); }} />
-        <button className="btn" disabled={upload.isPending} onClick={() => { upload.reset(); input.current?.click(); }}>
-          <Upload size={16} />{progress ?? (category === 'PHOTO' ? 'Unggah foto' : 'Unggah dokumen')}
+        <button type="button" className="btn" disabled={upload.isPending} onClick={() => { upload.reset(); input.current?.click(); }}>
+          <Upload size={16} />{progress ?? (category === 'LOGO' ? 'Unggah logo' : IMAGE_ONLY.includes(category) ? 'Unggah foto' : 'Unggah dokumen')}
         </button>
-        <span className="note">{category === 'PHOTO' ? 'JPG, PNG, WebP' : 'JPG, PNG, WebP, PDF'} · maks. 10 MB</span>
+        <span className="note">{IMAGE_ONLY.includes(category) ? 'JPG, PNG, WebP' : 'JPG, PNG, WebP, PDF'} · maks. 10 MB</span>
       </div>}
       {upload.error && <ErrorState error={upload.error} />}
     </section>

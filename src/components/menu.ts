@@ -1,6 +1,11 @@
 import {
+<<<<<<< HEAD
   Activity, BarChart3, Building2, CalendarDays, CreditCard, DoorOpen, IdCard, Layers, LayoutGrid, LogIn, LogOut,
   Tags, Settings, Shield, Users, Wallet, Wrench, type LucideIcon,
+=======
+  Activity, BarChart3, Bell, Building2, CalendarDays, CreditCard, DoorOpen, IdCard, Landmark, Layers, LayoutGrid, LogIn, LogOut,
+  Settings, Shield, Users, Wallet, Wrench, type LucideIcon,
+>>>>>>> 1034ef2f53e11e12decb988a3313b69ee9664c7c
 } from 'lucide-react';
 
 export interface MenuItem {
@@ -23,7 +28,12 @@ export const TENANT_MENU: MenuGroup[] = [
     { path: '/unit', label: 'Unit', icon: DoorOpen, anyOf: ['unit.view'] },
     { path: '/penyewa', label: 'Data penyewa', icon: Users, anyOf: ['guest.view'] },
     { path: '/properti', label: 'Properti & gedung', icon: Building2, anyOf: ['property.manage'] },
+<<<<<<< HEAD
     { path: '/pengguna', label: 'Tim & hak akses', icon: Shield, anyOf: ['user.manage'] },
+=======
+    { path: '/perusahaan', label: 'Profil perusahaan', icon: Landmark, anyOf: ['settings.manage'] },
+    { path: '/pengguna', label: 'Pengguna & peran', icon: Shield, anyOf: ['user.manage'] },
+>>>>>>> 1034ef2f53e11e12decb988a3313b69ee9664c7c
   ] },
   { label: 'Actuating', items: [
     { path: '/check-in', label: 'Check-in', icon: LogIn, anyOf: ['checkin.process'] },

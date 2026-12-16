@@ -15,7 +15,7 @@ interface SlipProps {
 function BookingSlip({ booking, company, status }: SlipProps) {
   return <article className="booking-slip">
     <header>
-      <span className="slip-brand"><Building2 size={19} aria-hidden />{company || 'PropertyOS'}</span>
+      <span className="slip-brand"><Building2 size={19} aria-hidden />{company}</span>
       <div className="slip-title"><h2>Bukti booking</h2><strong>{booking.code}</strong></div>
     </header>
     <dl>
