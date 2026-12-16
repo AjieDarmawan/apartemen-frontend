@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, CalendarPlus, FileText, KeyRound, Paperclip, Printer, Receipt, Wallet } from 'lucide-react';
+import { ArrowLeft, CalendarClock, CalendarPlus, FileText, KeyRound, Paperclip, Printer, Receipt, Wallet } from 'lucide-react';
 import { Attachments } from '@/components/Attachments';
 import { Card, Chip, Empty, PageHeader } from '@/components/ui';
 import { QueryState, useResource } from '@/components/Workspace';
@@ -12,12 +12,14 @@ import { fd, rp } from '@/lib/format';
 import { CHARGEABLE_STATUSES, ManualChargeDialog } from '@/features/finance/ManualChargeDialog';
 import { payableAmount, RecordPaymentDialog } from '@/features/finance/RecordPaymentDialog';
 import { RefundDialog, type RefundTask } from '@/features/finance/RefundDialog';
+import { VoidPaymentDialog, type VoidTarget } from '@/features/finance/VoidPaymentDialog';
 import { DEPOSIT_STATUS, DEPOSIT_TYPES, INVOICE_STATUS, INVOICE_TYPES, PAYMENT_METHODS, PAYMENT_STATUS } from '@/features/finance/labels';
 import { docDate, fileTitle, InvoiceDocument, ReceiptDocument, RefundDocument, ThermalReceipt } from '@/features/print/documents';
 import { usePrint, type Paper } from '@/features/print/usePrint';
 import { CancelBookingDialog } from './CancelBookingDialog';
 import { ContractDialog } from './ContractDialog';
 import { ExtendDialog, EXTENDABLE_STATUSES } from './ExtendDialog';
+import { RescheduleDialog, RESCHEDULABLE_STATUSES } from './RescheduleDialog';
 import { BOOKING_STATUS, RENT_TYPES, RENT_UNITS, type BookingDetail, type DepositEntry, type DetailInvoice, type DetailPayment, type StayRecord } from './types';
 
 const CONDITION: Record<string, string> = { GOOD: 'Baik', DAMAGED: 'Rusak', MISSING: 'Hilang' };
@@ -40,6 +42,8 @@ export function BookingDetailPage({ id }: { id: string }) {
   const [extending, setExtending] = useState(false);
   const [paying, setPaying] = useState<DetailInvoice[]>();
   const [refund, setRefund] = useState<RefundTask>();
+  const [voiding, setVoiding] = useState<VoidTarget>();
+  const [rescheduling, setRescheduling] = useState(false);
   const { print, printing, portal } = usePrint();
   const payable = can('payment.record') ? (booking?.invoices ?? []).filter((invoice) => payableAmount(invoice) > 0) : [];
 
@@ -70,6 +74,7 @@ export function BookingDetailPage({ id }: { id: string }) {
       actions={<>
         <Link href="/booking" className="btn"><ArrowLeft size={16} />Kembali</Link>
         {booking && <button className="btn" onClick={() => setContract(true)}><FileText size={16} />Kontrak</button>}
+        {booking && can('booking.update') && RESCHEDULABLE_STATUSES.includes(booking.status) && booking.extensions.length === 0 && <button className="btn" onClick={() => setRescheduling(true)}><CalendarClock size={16} />Ubah jadwal</button>}
         {booking && can('booking.update') && EXTENDABLE_STATUSES.includes(booking.status) && <button className="btn p" onClick={() => setExtending(true)}><CalendarPlus size={16} />Perpanjang</button>}
         {booking && can('penalty.create') && (CHARGEABLE_STATUSES as readonly string[]).includes(booking.status) && <button className="btn" onClick={() => setCharge(true)}>Denda / biaya</button>}
         {booking && can('booking.cancel') && ['DRAFT', 'PENDING', 'AWAITING_PAYMENT', 'CONFIRMED'].includes(booking.status) && <button className="btn d" onClick={() => setCancelling(true)}>Batalkan</button>}
@@ -121,6 +126,7 @@ export function BookingDetailPage({ id }: { id: string }) {
             : booking.invoices.length === 0 ? <Empty>Belum ada invoice untuk booking ini.</Empty>
             : <div className="space-y-4">{booking.invoices.map((invoice) => <InvoiceBlock key={invoice.id} invoice={invoice} timeZone={timeZone} users={booking.users} busy={printing}
               onPay={payable.includes(invoice) ? () => setPaying([invoice]) : undefined}
+              onVoid={can('payment.verify') && !['COMPLETED', 'CANCELLED', 'EXPIRED'].includes(booking.status) ? (payment) => setVoiding({ ...payment, invoiceNumber: invoice.number }) : undefined}
               onPrintInvoice={() => void printInvoice(invoice)} onPrintReceipt={(payment, paper) => void printReceipt(invoice, payment, paper)} />)}</div>}
         </Card>
 
@@ -144,7 +150,7 @@ export function BookingDetailPage({ id }: { id: string }) {
                 <span><b>{DEPOSIT_TYPES[entry.type] ?? entry.type}</b> · {entry.reason}<br /><span className="text-muted">{docDate(entry.createdAt, timeZone, true)} · {DEPOSIT_STATUS[entry.status] ?? entry.status}
                   {entry.paidAt && <><br />Dibayar {docDate(entry.paidAt, timeZone, true)} · {PAYMENT_METHODS[entry.method ?? ''] ?? entry.method} · {entry.reference}{entry.paidBy && booking.users[entry.paidBy] && ` · ${booking.users[entry.paidBy]}`}</>}</span></span>
                 <span className="flex flex-wrap items-center gap-2">
-                  <b className={entry.status === 'REJECTED' ? 'line-through' : ''}>{entry.type === 'RECEIVED' ? '+' : '−'} {rp(entry.amount)}</b>
+                  <b className={['REJECTED', 'VOIDED'].includes(entry.status) ? 'line-through' : ''}>{entry.type === 'RECEIVED' ? '+' : '−'} {rp(entry.amount)}</b>
                   {entry.type === 'REFUND' && entry.status === 'PAID' && <button className="btn s" disabled={printing} onClick={() => void printRefund(entry)}><Printer size={15} />Bukti</button>}
                 </span>
               </li>)}
@@ -163,6 +169,8 @@ export function BookingDetailPage({ id }: { id: string }) {
     {paying && <RecordPaymentDialog invoices={paying} onClose={() => setPaying(undefined)} />}
     {refund && <RefundDialog task={refund} onClose={() => setRefund(undefined)} />}
     {booking && extending && <ExtendDialog booking={booking} onClose={() => setExtending(false)} />}
+    {voiding && <VoidPaymentDialog payment={voiding} onClose={() => setVoiding(undefined)} />}
+    {booking && rescheduling && <RescheduleDialog booking={booking} today={todayIn(timeZone)} onClose={() => setRescheduling(false)} />}
     {booking && cancelling && <CancelBookingDialog booking={booking} onClose={() => setCancelling(false)} />}
     {portal}
   </>;
@@ -234,9 +242,9 @@ function PaymentProgress({ booking }: { booking: BookingDetail }) {
   </div>;
 }
 
-function InvoiceBlock({ invoice, timeZone, users, busy, onPay, onPrintInvoice, onPrintReceipt }: {
+function InvoiceBlock({ invoice, timeZone, users, busy, onPay, onVoid, onPrintInvoice, onPrintReceipt }: {
   invoice: DetailInvoice; timeZone: string; users: Record<string, string>; busy: boolean;
-  onPay?: () => void; onPrintInvoice: () => void; onPrintReceipt: (payment: DetailPayment, paper: Paper) => void;
+  onPay?: () => void; onVoid?: (payment: DetailPayment) => void; onPrintInvoice: () => void; onPrintReceipt: (payment: DetailPayment, paper: Paper) => void;
 }) {
   const [proofFor, setProofFor] = useState<string>();
   return <section className="rounded-panel border border-line p-4">
@@ -255,13 +263,13 @@ function InvoiceBlock({ invoice, timeZone, users, busy, onPay, onPrintInvoice, o
     {invoice.payments.length > 0 && <ul className="mt-3 divide-y divide-line border-t border-line text-sm">
       {invoice.payments.map((payment) => <li key={payment.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
         <span>
-          <b>{rp(payment.amount)}</b> · {PAYMENT_METHODS[payment.method] ?? payment.method} · ref. {payment.reference}<br />
+          <b className={payment.status === 'VOIDED' ? 'line-through' : ''}>{rp(payment.amount)}</b> · {PAYMENT_METHODS[payment.method] ?? payment.method} · ref. {payment.reference}<br />
           <span className="text-muted">
             {PAYMENT_STATUS[payment.status] ?? payment.status}
             {payment.receiptNumber && ` · ${payment.receiptNumber}`}
             {payment.verifiedAt && ` · ${docDate(payment.verifiedAt, timeZone, true)}`}
             {payment.verifiedBy && users[payment.verifiedBy] && ` · ${users[payment.verifiedBy]}`}
-            {payment.status === 'REJECTED' && payment.reason && ` · ${payment.reason}`}
+            {['REJECTED', 'VOIDED'].includes(payment.status) && payment.reason && ` · ${payment.reason}`}
           </span>
         </span>
         <span className="flex flex-wrap gap-2">
@@ -269,11 +277,12 @@ function InvoiceBlock({ invoice, timeZone, users, busy, onPay, onPrintInvoice, o
           {payment.status === 'VERIFIED' && <>
             <button className="btn s" disabled={busy} onClick={() => onPrintReceipt(payment, 'A5')}><Receipt size={15} />Kwitansi</button>
             <button className="btn s" disabled={busy} onClick={() => onPrintReceipt(payment, 'THERMAL')} title="Struk printer thermal 80mm">Struk 80mm</button>
+            {onVoid && <button className="btn s d" onClick={() => onVoid(payment)} title="Koreksi pembayaran yang salah catat">Batalkan</button>}
           </>}
         </span>
         {proofFor === payment.id && <div className="w-full rounded-panel bg-canvas p-3">
           {/* Setelah pembayaran sah, bukti masih bisa ditambah tetapi yang lama tidak bisa dihapus. */}
-          <Attachments ownerType="PAYMENT" ownerId={payment.id} readOnly={payment.status === 'REJECTED'} addOnly={payment.status === 'VERIFIED'} />
+          <Attachments ownerType="PAYMENT" ownerId={payment.id} readOnly={['REJECTED', 'VOIDED'].includes(payment.status)} addOnly={payment.status === 'VERIFIED'} />
         </div>}
       </li>)}
     </ul>}

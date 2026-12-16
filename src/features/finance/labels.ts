@@ -5,12 +5,12 @@ export const INVOICE_STATUS: Record<string, string> = {
 /** Warna chip status (token CSS): hijau selesai, kuning menunggu, merah bermasalah, abu-abu tidak aktif. */
 export const FINANCE_COLORS: Record<string, string> = {
   UNPAID: '--amb', PARTIALLY_PAID: '--blu', PAID: '--grn', OVERDUE: '--red', CANCELLED: '--gry', REFUNDED: '--gry',
-  PENDING_VERIFICATION: '--amb', VERIFIED: '--grn', REJECTED: '--red', POSTED: '--grn', PENDING_APPROVAL: '--amb', APPROVED: '--blu',
+  PENDING_VERIFICATION: '--amb', VERIFIED: '--grn', REJECTED: '--red', POSTED: '--grn', PENDING_APPROVAL: '--amb', APPROVED: '--blu', VOIDED: '--gry',
 };
 export const PAYMENT_METHODS: Record<string, string> = { BANK_TRANSFER: 'Transfer bank', CASH: 'Tunai', QRIS_STATIC: 'QRIS', DEBIT_CARD: 'Kartu debit' };
-export const PAYMENT_STATUS: Record<string, string> = { PENDING_VERIFICATION: 'Menunggu verifikasi', VERIFIED: 'Diterima', REJECTED: 'Ditolak' };
+export const PAYMENT_STATUS: Record<string, string> = { PENDING_VERIFICATION: 'Menunggu verifikasi', VERIFIED: 'Diterima', REJECTED: 'Ditolak', VOIDED: 'Dibatalkan' };
 export const DEPOSIT_TYPES: Record<string, string> = { RECEIVED: 'Diterima', DEDUCTION: 'Potongan', REFUND: 'Pengembalian' };
-export const DEPOSIT_STATUS: Record<string, string> = { POSTED: 'Tercatat', PENDING_APPROVAL: 'Menunggu persetujuan', APPROVED: 'Disetujui, belum dibayar', PAID: 'Sudah dikembalikan', REJECTED: 'Ditolak' };
+export const DEPOSIT_STATUS: Record<string, string> = { POSTED: 'Tercatat', PENDING_APPROVAL: 'Menunggu persetujuan', APPROVED: 'Disetujui, belum dibayar', PAID: 'Sudah dikembalikan', REJECTED: 'Ditolak', VOIDED: 'Dibatalkan' };
 
 const SATUAN = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
 

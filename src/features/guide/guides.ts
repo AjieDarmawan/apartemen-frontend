@@ -69,6 +69,7 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Booking berstatus Butuh persetujuan: periksa diskonnya, lalu klik [Setujui].', need: ['booking.discount'] },
       { text: 'Klik [Kontrak] untuk melihat isi perjanjian, dan [Cetak] untuk mencetak bukti booking.' },
       { text: 'Klik [Perpanjang] bila penyewa menambah masa sewa. Hitung dulu, lalu simpan; tagihan perpanjangan terbit otomatis.', need: ['booking.update'] },
+      { text: 'Penyewa minta mundur atau maju tanggal sebelum check-in? Klik [Ubah jadwal]. Durasi dan harga tetap; jatuh tempo tagihan ikut pindah.', need: ['booking.update'] },
       { text: 'Klik [Batalkan] dan isi alasannya. Nasib uang yang sudah dibayar mengikuti aturan di Pengaturan.', need: ['booking.cancel'] },
     ],
     statuses: bookingStatuses,
@@ -200,11 +201,13 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Lihat tabel [Hak akses per role] untuk memilih peran yang paling sesuai.' },
       { text: 'Klik [Tambah pengguna], isi nama, email, role, dan password awal minimal 10 karakter.' },
       { text: 'Berikan email dan password awal itu langsung ke orangnya.' },
-      { text: 'Petugas berhenti bekerja? Klik [Nonaktifkan]. Data yang pernah ia catat tetap tersimpan.' },
+      { text: 'Klik [Kelola] pada pengguna untuk mengganti role, mereset password, atau menonaktifkan akun.' },
+      { text: 'Pengguna lupa password? Di [Kelola] klik [Reset password], lalu berikan password sementara yang muncul langsung ke orangnya.' },
+      { text: 'Petugas berhenti bekerja? Klik [Nonaktifkan pengguna]. Data yang pernah ia catat tetap tersimpan.' },
     ],
     tips: [
       { text: 'Buat satu akun untuk satu orang, supaya jelas siapa yang mencatat setiap pembayaran.' },
-      { text: 'Anda tidak bisa menonaktifkan akun sendiri.' },
+      { text: 'Anda tidak bisa menonaktifkan atau mengganti role akun sendiri. Ganti password sendiri di menu Pengaturan.' },
       { text: 'Jumlah pengguna dibatasi kuota paket langganan perusahaan.' },
     ],
     next: ['/pengaturan'],
@@ -223,6 +226,7 @@ export const GUIDES: Record<string, Guide> = {
     tips: [
       { text: 'Check-in ditolak bila tanggal sewa belum mulai, syarat pembayaran belum terpenuhi, unit belum siap huni, atau unit masih ditempati.' },
       { text: 'Bila perusahaan mewajibkan kontrak, kontrak harus ditandatangani lebih dulu.' },
+      { text: 'Tamu datang lebih awal, kontrak atau pembayaran belum lengkap, atau unit belum ditandai siap? SPV/admin bisa meneruskan check-in dengan [Alasan pengecualian]; alasannya tercatat di audit log.', need: ['checkin.override'] },
       { text: 'Unit masih Cleaning? Ubah ke Siap huni di menu Unit setelah dicek.', need: ['unit.status.update'] },
     ],
     next: ['/unit', '/pembayaran', '/check-out'],
@@ -299,13 +303,14 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Untuk pembayaran yang menunggu, cocokkan bukti dan referensi dengan mutasi rekening, lalu klik [Verifikasi]. Bila tidak cocok, klik [Tolak] dan isi alasannya.', need: ['payment.verify'] },
       { text: 'Gunakan [Tagihan manual] untuk denda atau biaya tambahan di luar sewa.', need: ['penalty.create'] },
       { text: 'Klik nomor invoice di daftar pembayaran untuk membuka booking dan mencetak kwitansi.' },
+      { text: 'Salah catat? Klik [Batalkan] pada pembayaran yang sudah diterima dan isi alasannya. Sisa tagihan kembali terbuka dan kwitansinya tidak berlaku.', need: ['payment.verify'] },
     ],
     statuses: [
       ...explain(INVOICE_STATUS, FINANCE_COLORS, {
         UNPAID: 'Invoice belum dibayar.', PARTIALLY_PAID: 'Baru dibayar sebagian.', PAID: 'Invoice lunas.', OVERDUE: 'Lewat tanggal jatuh tempo.',
       }),
       ...explain(PAYMENT_STATUS, FINANCE_COLORS, {
-        PENDING_VERIFICATION: 'Pembayaran dicatat, belum dihitung.', VERIFIED: 'Uang diterima, kwitansi bisa dicetak.', REJECTED: 'Tidak sah, tagihan tetap terbuka.',
+        PENDING_VERIFICATION: 'Pembayaran dicatat, belum dihitung.', VERIFIED: 'Uang diterima, kwitansi bisa dicetak.', REJECTED: 'Tidak sah, tagihan tetap terbuka.', VOIDED: 'Dibatalkan karena salah catat, tidak dihitung.',
       }),
     ],
     tips: [

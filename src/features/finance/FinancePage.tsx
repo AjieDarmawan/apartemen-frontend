@@ -13,6 +13,7 @@ import { Attachments } from '@/components/Attachments';
 import { ManualChargeDialog } from './ManualChargeDialog';
 import { RefundDialog, type RefundTask } from './RefundDialog';
 import { payableAmount, RecordPaymentDialog } from './RecordPaymentDialog';
+import { VoidPaymentDialog, type VoidTarget } from './VoidPaymentDialog';
 import { ListFilters, useFilters } from '@/components/ListFilters';
 import { DEPOSIT_STATUS, DEPOSIT_TYPES, FINANCE_COLORS, INVOICE_STATUS, INVOICE_TYPES, PAYMENT_METHODS, PAYMENT_STATUS } from './labels';
 
@@ -33,6 +34,7 @@ export function FinancePage() {
   const payments = useList<Payment>(`/payments?${paymentFilters.params}`);
   const [invoice, setInvoice] = useState<Invoice>();
   const [charging, setCharging] = useState(false);
+  const [voiding, setVoiding] = useState<VoidTarget>();
   const [decision, setDecision] = useState<{ payment: Payment; action: 'verify' | 'reject' }>();
   const review = useWrite((reason: string) => post(`/payments/${decision!.payment.id}/${decision!.action}`, { reason }), () => setDecision(undefined));
   return <>
@@ -56,7 +58,8 @@ export function FinancePage() {
           { label: 'Invoice', render: (row) => <Link href={`/booking/${row.invoice.bookingId}`} className="underline-offset-2 hover:underline">{row.invoice.number}</Link> }, { label: 'Tanggal', render: (row) => day(row.createdAt) }, { label: 'Metode', render: (row) => PAYMENT_METHODS[row.method] ?? row.method },
           { label: 'Referensi', render: (row) => row.reference }, { label: 'Jumlah', render: (row) => rp(row.amount) },
           { label: 'Status', render: (row) => <><Chip color={FINANCE_COLORS[row.status] ?? '--gry'}>{PAYMENT_STATUS[row.status] ?? row.status}</Chip>{row.receiptNumber && <p className="text-xs text-muted">{row.receiptNumber}</p>}</> },
-          { label: 'Aksi', render: (row) => can('payment.verify') && row.status === 'PENDING_VERIFICATION' && <div className="flex flex-wrap gap-2">
+          { label: 'Aksi', render: (row) => can('payment.verify') && row.status === 'VERIFIED' ? <button className="btn s d" onClick={() => setVoiding({ id: row.id, amount: row.amount, receiptNumber: row.receiptNumber, invoiceNumber: row.invoice.number })}>Batalkan</button>
+            : can('payment.verify') && row.status === 'PENDING_VERIFICATION' && <div className="flex flex-wrap gap-2">
             {(row.recordedBy !== user?.id || Boolean(payments.result.data?.meta?.selfVerify)) && <button className="btn s" onClick={() => { review.reset(); setDecision({ payment: row, action: 'verify' }); }}>Verifikasi</button>}
             <button className="btn s d" onClick={() => { review.reset(); setDecision({ payment: row, action: 'reject' }); }}>Tolak</button>
           </div> },
@@ -65,6 +68,7 @@ export function FinancePage() {
       </QueryState></Card>
     </div>
     {charging && <ManualChargeDialog onClose={() => setCharging(false)} />}
+    {voiding && <VoidPaymentDialog payment={voiding} onClose={() => setVoiding(undefined)} />}
     {invoice && <RecordPaymentDialog invoices={[invoice]} onClose={() => setInvoice(undefined)} />}
     <Modal open={!!decision} title={decision?.action === 'verify' ? 'Verifikasi pembayaran' : 'Tolak pembayaran'} onClose={() => setDecision(undefined)}>
       {/* Di luar <form>: tombol lampiran tidak boleh ikut mengirim keputusan. */}

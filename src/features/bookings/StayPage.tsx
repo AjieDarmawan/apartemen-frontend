@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Card, Chip, ErrorState, Modal, PageHeader } from '@/components/ui';
 import { DataTable, Form, NumberField, QueryState, Text, useList, useWrite } from '@/components/Workspace';
-import { post } from '@/lib/api';
+import { ApiError, post } from '@/lib/api';
 import { ListFilters, useFilters } from '@/components/ListFilters';
 import { useAuth } from '@/lib/auth';
 import { daysBetween, todayIn } from '@/lib/period';
@@ -35,7 +35,7 @@ export function StayPage({ direction }: { direction: 'in' | 'out' }) {
   const [preview, setPreview] = useState<{ data: Preview; input: Record<string, unknown> }>();
   const [items, setItems] = useState<InspectionItem[]>([]);
   const changeItems = (next: InspectionItem[]) => { setItems(next); setPreview(undefined); };
-  const { user } = useAuth();
+  const { user, can } = useAuth();
   const today = todayIn(user?.company?.timezone);
   const pending = arriving ? 'CONFIRMED' : 'CHECKED_IN';
   const filters = useFilters({ status: pending }, 'type', useSearchParams().get('q') ?? '');
@@ -47,6 +47,10 @@ export function StayPage({ direction }: { direction: 'in' | 'out' }) {
   const estimate = useWrite(async (input: Record<string, unknown>) => ({
     input, data: (await post<Preview>(`/bookings/${selected!.id}/check-out/preview`, input)).data,
   }), setPreview);
+
+  // Syarat yang boleh dikecualikan (jadwal, kontrak, pembayaran, unit siap) bisa diteruskan atasan dengan alasan.
+  const blocked = write.error instanceof ApiError && write.error.code === 'CHECKIN_REQUIREMENTS_NOT_MET' ? write.error.details as { reasons?: string[]; overridable?: boolean } | undefined : undefined;
+  const overridable = Boolean(blocked?.overridable);
 
   return <>
     <PageHeader title={arriving ? 'Check-in' : 'Check-out'} subtitle={arriving ? 'Booking terkonfirmasi yang siap diproses.' : 'Selesaikan inspeksi, kunci, dan deposit penyewa.'} />
@@ -70,14 +74,21 @@ export function StayPage({ direction }: { direction: 'in' | 'out' }) {
       {arriving ? <div className="space-y-4">
         {/* Di luar <form> check-in: input lampiran tidak boleh ikut mengirim check-in. */}
         {selected && <div className="rounded-panel border border-line p-3"><Attachments ownerType="GUEST" ownerId={selected.guestId} heading="Dokumen identitas penyewa" /></div>}
-        <Form pending={write.isPending} error={write.error} action="Selesaikan check-in" onSubmit={(form) => write.mutate({
+        <Form pending={write.isPending} error={write.error} onSubmit={(form) => write.mutate({
         identityVerified: form.has('identityVerified'), keysCount: NumberField(form, 'keysCount'), accessCard: Text(form, 'accessCard') || undefined,
         items: inspectionPayload(items),
-      })}>
+        ...(overridable && Text(form, 'overrideReason') ? { override: { reason: Text(form, 'overrideReason') } } : {}),
+      })} action={overridable ? 'Check-in dengan pengecualian' : 'Selesaikan check-in'}>
         <label>Jumlah kunci<input name="keysCount" type="number" min={0} max={20} defaultValue={1} required /></label>
         <label>Nomor kartu akses<input name="accessCard" maxLength={40} /></label>
         <InspectionItems items={items} onChange={setItems} charges={false} />
         <label className="flex items-center"><input name="identityVerified" type="checkbox" required />Identitas sudah diverifikasi</label>
+        {overridable && <label className="md:col-span-2">Alasan pengecualian (dicatat di audit log)
+          <textarea name="overrideReason" minLength={5} maxLength={300} required placeholder="Mis. tamu datang sehari lebih awal, unit sudah dicek SPV" />
+        </label>}
+        {blocked && !overridable && blocked.reasons?.length ? <p className="text-sm text-muted md:col-span-2">
+          {can('checkin.override') ? 'Syarat ini tidak bisa dikecualikan. Selesaikan dulu, lalu coba lagi.' : 'Minta SPV atau admin memproses check-in ini bila perlu pengecualian.'}
+        </p> : null}
       </Form></div> : <div className="space-y-4" onChange={() => setPreview(undefined)}>
         <Form pending={estimate.isPending || write.isPending} error={estimate.error} action="Hitung settlement" onSubmit={(form) => estimate.mutate({
           lateHours: NumberField(form, 'lateHours'), cleaning: NumberField(form, 'cleaning'), nextStatus: Text(form, 'nextStatus'),

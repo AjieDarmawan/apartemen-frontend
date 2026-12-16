@@ -7,6 +7,7 @@ import { DataTable, Form, NumberField, QueryState, Text, useList, useResource, u
 import { ListFilters, useFilters } from '@/components/ListFilters';
 import { patch, post } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { ChangePassword } from '@/features/settings/ChangePassword';
 import { AppearanceSettings } from '@/features/settings/AppearanceSettings';
 import { fd, rp } from '@/lib/format';
 import type { Unit } from '@/features/bookings/types';
@@ -127,6 +128,7 @@ export function SettingsPage() {
     <PageHeader title="Pengaturan" />
     <div className="space-y-5">
       <AppearanceSettings />
+      <ChangePassword />
       {can('settings.manage') && <CompanySettings />}
     </div>
   </>;
