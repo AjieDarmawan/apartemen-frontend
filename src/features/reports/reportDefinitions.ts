@@ -1,6 +1,7 @@
 import { BOOKING_STATUS, RENT_TYPES } from '@/features/bookings/types';
 import { DEPOSIT_STATUS, INVOICE_STATUS, INVOICE_TYPES, PAYMENT_METHODS } from '@/features/finance/labels';
 import { GUEST_STATUS, PRIORITIES, TICKET_STATUS } from '@/features/operations/labels';
+import { COMPLAINT_CATEGORIES, COMPLAINT_STATUS } from '@/features/frontoffice/labels';
 import { UNIT_STATUS } from '@/lib/format';
 
 /** Satu bentuk longgar untuk semua baris laporan; tiap laporan hanya mengisi kolomnya sendiri. */
@@ -16,6 +17,7 @@ export interface ReportRow {
   fullName?: string; phone?: string; email?: string | null; guestStatus?: string; lastStay?: string | null;
   name?: string; purpose?: string; vehiclePlate?: string | null; arrivedAt?: string; departedAt?: string | null; minutes?: number | null;
   priority?: string; ticketStatus?: string; cost?: number; assignedTo?: string | null; reportedBy?: string | null;
+  category?: string; complaintStatus?: string; reporterName?: string; resolvedAt?: string | null; hours?: number; slaMet?: boolean; escalated?: boolean; rating?: number | null; reopened?: number;
   booking?: { id: string; code: string; guest: { fullName: string; phone: string }; unit: { number: string; unitType: { name: string } } };
   guest?: { fullName: string; phone?: string }; unit?: { number: string; unitType?: { name: string } };
 }
@@ -215,6 +217,25 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
     ],
     totals: [total('Biaya perbaikan', 'cost'), { label: 'Belum ditutup', as: 'number', value: (rows) => rows.filter((row) => row.ticketStatus !== 'CLOSED').length }],
   },
+  {
+    key: 'complaints', label: 'Komplain', permission: 'report.operational', scope: 'period',
+    about: 'Komplain yang dicatat pada periode ini: ketepatan SLA, eskalasi, lama penanganan, dan kepuasan pelapor.',
+    filter: { label: 'Status', field: 'complaintStatus', options: COMPLAINT_STATUS },
+    columns: [
+      { label: 'Dicatat', as: 'stamp', value: (row) => row.createdAt }, { label: 'Nomor', value: (row) => row.code },
+      { label: 'Kategori', value: (row) => name(COMPLAINT_CATEGORIES, row.category) }, { label: 'Prioritas', value: (row) => name(PRIORITIES, row.priority) },
+      { label: 'Pelapor', value: (row) => row.reporterName }, unit, { label: 'Keluhan', value: (row) => row.description },
+      { label: 'Status', value: (row) => name(COMPLAINT_STATUS, row.complaintStatus) }, { label: 'Petugas', value: (row) => row.assignedTo },
+      { label: 'Lama (jam)', as: 'number', value: (row) => row.hours }, { label: 'Sesuai SLA', value: (row) => (row.slaMet ? 'Ya' : 'Tidak') },
+      { label: 'Eskalasi', value: (row) => (row.escalated ? 'Ya' : '') }, { label: 'Rating', as: 'number', value: (row) => row.rating },
+      { label: 'Dibuka ulang', as: 'number', value: (row) => row.reopened },
+    ],
+    totals: [
+      { label: 'Belum selesai', as: 'number', value: (rows) => rows.filter((row) => row.complaintStatus !== 'RESOLVED').length },
+      { label: 'Selesai sesuai SLA', as: 'number', value: (rows) => rows.filter((row) => row.complaintStatus === 'RESOLVED' && row.slaMet).length },
+      { label: 'Eskalasi', as: 'number', value: (rows) => rows.filter((row) => row.escalated).length },
+    ],
+  },
   operational('bookings', 'Semua booking', 'Semua booking yang mulai pada periode ini, apa pun statusnya. Maksimal 500 baris terbaru.'),
   operational('check-ins', 'Check-in', 'Penyewa yang sudah masuk, menurut tanggal mulai sewa. Maksimal 500 baris terbaru.'),
   operational('check-outs', 'Check-out', 'Penyewa yang sudah keluar, menurut tanggal selesai sewa. Maksimal 500 baris terbaru.'),
@@ -227,4 +248,5 @@ export const REPORT_PAGES: Record<string, { title: string; subtitle: string; key
   unit: { title: 'Laporan unit & okupansi', subtitle: 'Status unit hari ini dan kinerja tiap unit pada periode.', keys: ['occupancy', 'units'] },
   penyewa: { title: 'Laporan penyewa & tamu', subtitle: 'Daftar penyewa dan kunjungan tamu.', keys: ['guests', 'visitors'] },
   maintenance: { title: 'Laporan maintenance', subtitle: 'Tiket perbaikan, status, dan biayanya.', keys: ['maintenance'] },
+  komplain: { title: 'Laporan komplain & helpdesk', subtitle: 'Jumlah komplain, ketepatan SLA, eskalasi, dan kepuasan pelapor.', keys: ['complaints'] },
 };

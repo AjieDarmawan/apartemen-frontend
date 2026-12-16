@@ -7,16 +7,16 @@ import { useAuth } from '@/lib/auth';
 import { ErrorState, useToast } from './ui';
 import { useResource, useWrite } from './Workspace';
 
-export type OwnerType = 'GUEST' | 'PROPERTY' | 'UNIT' | 'PAYMENT' | 'COMPANY';
+export type OwnerType = 'GUEST' | 'PROPERTY' | 'UNIT' | 'PAYMENT' | 'COMPANY' | 'COMPLAINT' | 'MAINTENANCE_TICKET';
 type StoredFile = { id: string; category: string; title: string | null; fileName: string; contentType: string; size: number; createdAt: string; previewUrl: string | null };
 
 const CATEGORY_LABEL: Record<string, string> = {
-  KTP: 'KTP', PASSPORT: 'Paspor', SIM: 'SIM', KK: 'Kartu keluarga', OTHER: 'Lainnya', DOCUMENT: 'Dokumen', PHOTO: 'Foto', PROOF: 'Bukti bayar', LOGO: 'Logo',
+  KTP: 'KTP', PASSPORT: 'Paspor', SIM: 'SIM', KK: 'Kartu keluarga', OTHER: 'Lainnya', DOCUMENT: 'Dokumen', PHOTO: 'Foto', PROOF: 'Bukti bayar', LOGO: 'Logo', BEFORE: 'Foto sebelum', AFTER: 'Foto sesudah',
 };
 const IMAGE = 'image/jpeg,image/png,image/webp';
 const DOCUMENT = `${IMAGE},application/pdf`;
 const MAX_SIZE = 10 * 1024 * 1024;
-const IMAGE_ONLY = ['PHOTO', 'LOGO'];
+const IMAGE_ONLY = ['PHOTO', 'LOGO', 'BEFORE', 'AFTER'];
 
 /** Aturan tampilan per pemilik, mengikuti permission backend. */
 const RULES: Record<OwnerType, { categories: string[]; manage: string; open: string; title: string }> = {
@@ -25,6 +25,8 @@ const RULES: Record<OwnerType, { categories: string[]; manage: string; open: str
   UNIT: { categories: ['PHOTO'], manage: 'unit.manage', open: 'unit.view', title: 'Foto unit' },
   PAYMENT: { categories: ['PROOF'], manage: 'payment.record', open: 'invoice.view', title: 'Bukti pembayaran' },
   COMPANY: { categories: ['LOGO'], manage: 'settings.manage', open: 'dashboard.view', title: 'Logo perusahaan' },
+  COMPLAINT: { categories: ['PHOTO', 'DOCUMENT'], manage: 'complaint.manage', open: 'complaint.manage', title: 'Foto & dokumen komplain' },
+  MAINTENANCE_TICKET: { categories: ['BEFORE', 'AFTER'], manage: 'maintenance.create', open: 'maintenance.create', title: 'Foto sebelum & sesudah perbaikan' },
 };
 
 /** Upload satu file: presigned URL → PUT ke storage → daftarkan ke API. Dipakai juga di luar komponen ini (mis. form pembayaran). */

@@ -55,6 +55,7 @@ export const TENANT_MENU: MenuGroup[] = [
       { path: '/laporan/unit', label: 'Unit & okupansi', icon: 'door', anyOf: ['report.operational', 'report.financial'] },
       { path: '/laporan/penyewa', label: 'Penyewa & tamu', icon: 'people-hugging', anyOf: ['report.operational'] },
       { path: '/laporan/maintenance', label: 'Maintenance', icon: 'hammer-and-wrench', anyOf: ['report.operational'] },
+      { path: '/laporan/komplain', label: 'Komplain & helpdesk', icon: 'bell', anyOf: ['report.operational'] },
     ] },
     { path: '/pengguna', label: 'Manajemen tim (user)', icon: 'shield', anyOf: ['user.manage'] },
     { path: '/aktivitas', label: 'Log aktivitas', icon: 'magnifying-glass-tilted-left', anyOf: ['activity.view'] },
