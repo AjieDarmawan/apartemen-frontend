@@ -12,13 +12,17 @@ import { usePrint } from '@/features/print/usePrint';
 import { usePropertyPicker } from '@/features/building/usePropertyPicker';
 import Link from 'next/link';
 import { CodeInput, patrolUrl, qrDataUrl } from './QrCode';
-import { CAMERA_COLORS, CAMERA_STATUS, when } from './labels';
+import { Attachments, uploadAttachment } from '@/components/Attachments';
+import { currentPosition } from './position';
+import { PatrolSchedulesTab } from './PatrolSchedules';
+import { CAMERA_COLORS, CAMERA_STATUS, SEVERITIES, when } from './labels';
 
-type Checkpoint = { id: string; propertyId: string; name: string; location: string | null; code: string; sort: number; isActive: boolean; lastScannedAt: string | null };
+type Checkpoint = { id: string; propertyId: string; name: string; location: string | null; code: string; sort: number; isActive: boolean; lastScannedAt: string | null; latitude: number | null; longitude: number | null; radiusM: number };
 type Scan = {
   id: string; checkpointId: string; scannedAt: string; condition: 'OK' | 'ISSUE'; note: string | null; incidentId: string | null; checkpoint: { name: string; location: string | null };
-  latitude: number | null; longitude: number | null; accuracyM: number | null;
+  latitude: number | null; longitude: number | null; accuracyM: number | null; distanceM: number | null; isFar: boolean;
 };
+export type ScanResult = { scanId: string; checkpoint: string; incidentCode: string | null; distanceM: number | null; isFar: boolean };
 export type Round = {
   id: string; code: string; propertyId: string; status: string; startedAt: string; finishedAt: string | null; checkpointTotal: number; notes: string | null;
   startedByName: string | null; scans: Scan[]; remaining: { id: string; name: string; location: string | null }[];
@@ -29,22 +33,24 @@ type Camera = {
   notes: string | null; isActive: boolean; ticket: { id: string; status: string } | null;
 };
 
-const TABS = [['', 'Ronde patroli', 'security.patrol'], ['cctv', 'CCTV', ''], ['titik', 'Titik patroli', 'security.manage']] as const;
+const TABS = [['', 'Ronde patroli', 'security.patrol'], ['jadwal', 'Jadwal', ''], ['cctv', 'CCTV', ''], ['titik', 'Titik patroli', 'security.manage']] as const;
 
-/** Patroli & CCTV: ronde (?tab=), cek kamera (?tab=cctv), kelola titik patroli + cetak QR (?tab=titik). */
+/** Patroli & CCTV: ronde (?tab=), jadwal (?tab=jadwal), cek kamera (?tab=cctv), kelola titik patroli + cetak QR (?tab=titik). */
 export function PatrolPage() {
   const router = useRouter();
   const { can } = useAuth();
   const requested = useSearchParams().get('tab') ?? '';
   const tabs = TABS.filter(([, , permission]) => !permission || can(permission));
   const tab = tabs.some(([value]) => value === requested) ? requested : tabs[0]?.[0] ?? '';
+  const [openRound, setOpenRound] = useState<string>();
   return <>
     <PageHeader title="Patroli & CCTV" subtitle="Ronde patroli dengan pindai QR di setiap titik, dan pengecekan kamera CCTV." actions={can('report.operational') && <Link className="btn" href="/laporan/patroli">Laporan patroli</Link>} />
     <div className="tabs mb-4" role="tablist" aria-label="Tampilan patroli">
       {tabs.map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value} className={tab === value ? 'on' : ''}
         onClick={() => router.replace(value ? `/patroli?tab=${value}` : '/patroli', { scroll: false })}>{label}</button>)}
     </div>
-    {tab === 'titik' ? <CheckpointsTab /> : tab === 'cctv' ? <CctvTab /> : <RoundsTab />}
+    {tab === 'titik' ? <CheckpointsTab /> : tab === 'jadwal' ? <PatrolSchedulesTab onOpenRound={setOpenRound} /> : tab === 'cctv' ? <CctvTab /> : <RoundsTab />}
+    <Modal open={!!openRound} wide title="Detail ronde" onClose={() => setOpenRound(undefined)}>{openRound && <RoundDetail id={openRound} />}</Modal>
   </>;
 }
 
@@ -57,9 +63,12 @@ function RoundsTab() {
   const [code, setCode] = useState<string>();
   const [openId, setOpenId] = useState<string>();
   const start = useWrite(() => post<Round>('/patrol/rounds', { propertyId: picker.propertyId }), ({ data }) => toast(`Ronde ${data.code} dimulai`));
-  const scan = useWrite((form: FormData) => post<{ checkpoint: string; incidentCode: string | null }>(`/patrol/rounds/${current.data!.id}/scan`, {
-    code, condition: Text(form, 'condition'), note: Text(form, 'note') || undefined, reportIncident: form.get('reportIncident') === 'on',
-  }), ({ data }) => { toast(`${data.checkpoint} tercatat${data.incidentCode ? ` · laporan ${data.incidentCode} dibuat` : ''}`); setCode(undefined); });
+  const scan = useWrite(async (form: FormData) => {
+    const { data } = await post<ScanResult>(`/patrol/rounds/${current.data!.id}/scan`, {
+      code, condition: Text(form, 'condition'), note: Text(form, 'note') || undefined, reportIncident: form.get('reportIncident') === 'on',
+    });
+    return { data, photoError: await savePhoto(data.scanId, form.get('photo')) };
+  }, ({ data, photoError }) => { toast(scanMessage(data, photoError), !!photoError); setCode(undefined); });
   const finish = useWrite((form: FormData) => post(`/patrol/rounds/${current.data!.id}/finish`, { notes: Text(form, 'notes') || undefined }), () => toast('Ronde patroli selesai'));
   const round = current.data;
 
@@ -107,11 +116,19 @@ function RoundsTab() {
   </div>;
 }
 
+/** Unggah foto temuan. Titiknya sudah tercatat, jadi kegagalan unggah dilaporkan sebagai pesan, bukan menggagalkan pindaian. */
+export async function savePhoto(scanId: string, photo: unknown) {
+  if (!(photo instanceof File) || !photo.size) return undefined;
+  try { await uploadAttachment({ ownerType: 'PATROL_SCAN', ownerId: scanId }, 'PHOTO', photo); return undefined; } catch (error) { return (error as Error).message; }
+}
+export const scanMessage = (data: ScanResult, photoError?: string) => `${data.checkpoint} tercatat${data.incidentCode ? ` · laporan ${data.incidentCode} dibuat` : ''}${photoError ? `, tetapi foto gagal diunggah: ${photoError}. Unggah ulang fotonya di titik ini.` : ''}`;
+
 function ScanForm({ onSubmit, pending, error }: { onSubmit: (form: FormData) => void; pending: boolean; error: unknown }) {
   const [issue, setIssue] = useState(false);
   return <Form onSubmit={onSubmit} pending={pending} error={error} action="Catat titik">
     <label>Kondisi<select name="condition" onChange={(event) => setIssue(event.target.value === 'ISSUE')}><option value="OK">Aman</option><option value="ISSUE">Ada masalah</option></select></label>
     <label>Catatan{issue && ' (wajib)'}<input name="note" maxLength={500} required={issue} placeholder={issue ? 'Lampu mati, pintu darurat terbuka, …' : ''} /></label>
+    {issue && <label className="md:col-span-2">Foto temuan<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" /></label>}
     {issue && <label className="flex items-center md:col-span-2"><input type="checkbox" name="reportIncident" />Buat laporan kejadian dari temuan ini</label>}
   </Form>;
 }
@@ -122,6 +139,7 @@ function ScanList({ scans }: { scans: Scan[] }) {
     <Chip color={scan.condition === 'OK' ? '--grn' : '--red'}>{scan.condition === 'OK' ? 'Aman' : 'Masalah'}</Chip> <b>{scan.checkpoint.name}</b>
     <span className="text-muted"> · {new Date(scan.scannedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}{scan.note && ` · ${scan.note}`}</span>
     {scan.latitude !== null && scan.longitude !== null && <> · <a className="text-primary underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${scan.latitude},${scan.longitude}`}>GPS ±{scan.accuracyM} m</a></>}
+    {scan.isFar && <> <Chip color="--amb">Jauh dari titik · {scan.distanceM} m</Chip></>}
   </li>)}</ul>;
 }
 
@@ -130,8 +148,50 @@ function RoundDetail({ id }: { id: string }) {
   return <QueryState pending={round.isPending} error={round.error}>{round.data && <div className="space-y-3">
     <p className="text-sm"><b>{round.data.code}</b> · {round.data.startedByName} · {when(round.data.startedAt)}{round.data.finishedAt && ` – ${when(round.data.finishedAt)}`}</p>
     <ScanList scans={round.data.scans} />
+    {round.data.scans.filter((scan) => scan.condition === 'ISSUE').map((scan) => <Finding key={scan.id} scan={scan} />)}
     {round.data.notes && <p className="note">Catatan: {round.data.notes}</p>}
   </div>}</QueryState>;
+}
+
+/** Temuan di satu titik: fotonya, dan tombol menjadikannya laporan kejadian bila belum. */
+function Finding({ scan }: { scan: Scan }) {
+  const { can } = useAuth();
+  const toast = useToast();
+  const [severity, setSeverity] = useState('MEDIUM');
+  const report = useWrite(() => post<{ code: string }>(`/patrol/scans/${scan.id}/incident`, { severity }), ({ data }) => toast(`Laporan kejadian ${data.code} dibuat`));
+  return <section className="rounded-panel border border-line p-4">
+    <p className="mb-3 text-sm"><b>{scan.checkpoint.name}</b>: {scan.note}</p>
+    {can('security.patrol') && <Attachments ownerType="PATROL_SCAN" ownerId={scan.id} addOnly />}
+    <div className="mt-3 flex flex-wrap items-end gap-3">
+      {scan.incidentId ? <Chip color="--blu">Sudah ada laporan kejadian</Chip> : can('security.manage') && <>
+        <label>Tingkat<select value={severity} onChange={(event) => setSeverity(event.target.value)}>{Object.entries(SEVERITIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        <button className="btn" disabled={report.isPending} onClick={() => report.mutate(undefined)}>Buat laporan kejadian</button>
+      </>}
+    </div>
+    {Boolean(report.error) && <ErrorState error={report.error} />}
+  </section>;
+}
+
+/** Posisi GPS titik dan radiusnya. Pindaian dari luar radius ditandai jauh. */
+function PositionForm({ row, onDone }: { row: Checkpoint; onDone: () => void }) {
+  const [value, setValue] = useState(row.latitude !== null ? `${row.latitude}, ${row.longitude}` : '');
+  const [hint, setHint] = useState('');
+  const locate = async () => {
+    setHint('Mencari lokasi…');
+    const position = await currentPosition();
+    if (position) setValue(`${position.latitude.toFixed(6)}, ${position.longitude.toFixed(6)}`);
+    setHint(position ? `Akurasi sekitar ${Math.round(position.accuracy)} m.${position.accuracy > 30 ? ' Kurang akurat: coba di tempat terbuka, atau salin koordinat dari Google Maps.' : ''}` : 'Lokasi tidak tersedia. Izinkan akses lokasi (butuh HTTPS), atau salin koordinat dari Google Maps.');
+  };
+  const save = useWrite((form: FormData) => {
+    const [latitude, longitude] = value.split(',').map((part) => Number(part.trim()));
+    return patch(`/patrol/checkpoints/${row.id}`, { position: value.trim() ? { latitude, longitude } : null, radiusM: NumberField(form, 'radiusM') });
+  }, onDone);
+  return <Form onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error} action="Simpan lokasi">
+    <p className="note md:col-span-2">Berdiri di titik ini lalu klik Pakai lokasi saya, atau tempel koordinat dari Google Maps. Bila satpam memindai dari luar radius, kepala keamanan, SPV, dan admin diberi tahu. Kosongkan untuk mematikan pemeriksaan jarak.</p>
+    <label>Koordinat<input value={value} onChange={(event) => setValue(event.target.value)} pattern="\s*-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?\s*" title="Contoh: -6.224600, 106.809700" placeholder="-6.224600, 106.809700" /></label>
+    <label>Radius (meter)<input name="radiusM" type="number" required min={10} max={1000} defaultValue={row.radiusM} /></label>
+    <div className="md:col-span-2"><button type="button" className="btn" onClick={() => void locate()}>Pakai lokasi saya</button>{hint && <p className="note mt-2" role="status">{hint}</p>}</div>
+  </Form>;
 }
 
 function CheckpointsTab() {
@@ -140,6 +200,7 @@ function CheckpointsTab() {
   const picker = usePropertyPicker();
   const list = useResource<Checkpoint[]>(`/patrol/checkpoints?all=1&propertyId=${picker.propertyId}`, !!picker.propertyId);
   const [creating, setCreating] = useState(false);
+  const [locating, setLocating] = useState<Checkpoint>();
   const { print, printing, portal } = usePrint();
   const save = useWrite((form: FormData) => post<Checkpoint>('/patrol/checkpoints', {
     propertyId: picker.propertyId, name: Text(form, 'name'), location: Text(form, 'location') || undefined, sort: NumberField(form, 'sort') || 0,
@@ -183,15 +244,18 @@ function CheckpointsTab() {
           { label: 'Urutan', render: (row) => row.sort },
           { label: 'Titik', render: (row) => <><b>{row.name}</b>{row.location && <p className="text-xs text-muted">{row.location}</p>}</> },
           { label: 'Kode', render: (row) => <code>{row.code}</code> },
+          { label: 'Lokasi GPS', render: (row) => row.latitude !== null ? <><a className="text-primary underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${row.latitude},${row.longitude}`}>Lihat peta</a><p className="text-xs text-muted">radius {row.radiusM} m</p></> : <span className="text-muted">Belum diatur</span> },
           { label: 'Terakhir dipindai', render: (row) => row.lastScannedAt ? when(row.lastScannedAt) : 'Belum pernah' },
           { label: 'Status', render: (row) => <Chip color={row.isActive ? '--grn' : '--gry'}>{row.isActive ? 'Aktif' : 'Nonaktif'}</Chip> },
           { label: 'Aksi', render: (row) => <div className="flex flex-wrap gap-2">
             {row.isActive && <button className="btn s" disabled={printing} onClick={() => void printSheet([row])}>Cetak QR</button>}
+            <button className="btn s" onClick={() => setLocating(row)}>Atur lokasi</button>
             <button className="btn s" disabled={toggle.isPending} onClick={() => toggle.mutate(row)}>{row.isActive ? 'Nonaktifkan' : 'Aktifkan'}</button>
           </div> },
         ]} />
       </QueryState>
     </Card>
+    <Modal side open={!!locating} title={locating && `Lokasi ${locating.name}`} onClose={() => setLocating(undefined)}>{locating && <PositionForm row={locating} onDone={() => { toast('Lokasi titik disimpan'); setLocating(undefined); }} />}</Modal>
     {portal}
   </div>;
 }

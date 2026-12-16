@@ -25,6 +25,10 @@ export const LF_CATEGORIES: Record<string, string> = {
 export const LF_STATUS: Record<string, string> = { OPEN: 'Terbuka', RETURNED: 'Dikembalikan', DISPOSED: 'Dimusnahkan / disumbangkan', CLOSED: 'Ditutup' };
 export const LF_COLORS: Record<string, string> = { OPEN: '--amb', RETURNED: '--grn', DISPOSED: '--gry', CLOSED: '--gry' };
 
+export const SLOT_STATUS: Record<string, string> = { DONE: 'Terlaksana', MISSED: 'Terlewat', PENDING: 'Menunggu', UPCOMING: 'Berikutnya' };
+export const SLOT_COLORS: Record<string, string> = { DONE: '--grn', MISSED: '--red', PENDING: '--amb', UPCOMING: '--gry' };
+
+export const clock = (stamp: string) => new Date(stamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 export const when = (stamp: string) => new Date(stamp).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
 /** Nilai default input datetime-local: sekarang (waktu lokal browser). */
 export const nowLocal = () => { const now = new Date(); now.setMinutes(now.getMinutes() - now.getTimezoneOffset()); return now.toISOString().slice(0, 16); };

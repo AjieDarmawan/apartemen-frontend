@@ -7,10 +7,11 @@ import { api, post } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fd } from '@/lib/format';
 import type { Unit } from '@/features/bookings/types';
+import type { AssetOption } from '@/features/assets/types';
 import { INTERVAL_UNITS, MAINTENANCE_CATEGORIES, PRIORITIES } from '@/features/operations/labels';
 
 type Schedule = {
-  id: string; title: string; category: string; priority: string; unitIds: string[]; unitNumbers: string[]; location: string | null;
+  id: string; title: string; category: string; priority: string; unitIds: string[]; unitNumbers: string[]; location: string | null; assetId: string | null;
   intervalValue: number; intervalUnit: string; nextDueDate: string; leadDays: number; assignedTo: string | null; checklist: string[];
   notes: string | null; isActive: boolean; lastGeneratedFor: string | null; overdue: boolean;
 };
@@ -69,14 +70,16 @@ export function SchedulesTab() {
 function ScheduleDialog({ schedule, technicians, onClose }: { schedule?: Schedule; technicians: { id: string; name: string }[]; onClose: () => void }) {
   const toast = useToast();
   const units = useResource<Unit[]>('/units');
-  const [area, setArea] = useState(Boolean(schedule?.location));
+  const { can } = useAuth();
+  const [kind, setKind] = useState<'UNIT' | 'ASSET' | 'AREA'>(schedule?.assetId ? 'ASSET' : schedule?.location ? 'AREA' : 'UNIT');
+  const assets = useResource<AssetOption[]>('/assets/options', can('asset.view'));
   const [picked, setPicked] = useState<string[]>(schedule?.unitIds ?? []);
   const [search, setSearch] = useState('');
   const shown = (units.data ?? []).filter((unit) => unit.number.toLowerCase().includes(search.trim().toLowerCase()));
   const save = useWrite((form: FormData) => {
     const input = {
       title: Text(form, 'title'), category: Text(form, 'category'), priority: Text(form, 'priority'),
-      unitIds: area ? [] : picked, location: area ? Text(form, 'location') : '',
+      unitIds: kind === 'UNIT' ? picked : [], location: kind === 'AREA' ? Text(form, 'location') : '', assetId: kind === 'ASSET' ? Text(form, 'assetId') : null,
       intervalValue: NumberField(form, 'intervalValue'), intervalUnit: Text(form, 'intervalUnit'),
       // Jadwal yang sudah lewat tetap bisa diubah tanpa memaksa tanggal baru.
       nextDueDate: schedule && Text(form, 'nextDueDate') === schedule.nextDueDate.slice(0, 10) ? undefined : Text(form, 'nextDueDate'), leadDays: NumberField(form, 'leadDays'), assignedTo: Text(form, 'assignedTo') || null,
@@ -96,9 +99,11 @@ function ScheduleDialog({ schedule, technicians, onClose }: { schedule?: Schedul
       <label>Buat tiket lebih awal (hari)<input name="leadDays" type="number" min={0} max={60} defaultValue={schedule?.leadDays ?? 0} /></label>
       <label>Teknisi<select name="assignedTo" defaultValue={schedule?.assignedTo ?? ''}><option value="">Siapa saja (semua teknisi diberi tahu)</option>
         {technicians.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>
-      <label>Target<select value={area ? 'AREA' : 'UNIT'} onChange={(event) => setArea(event.target.value === 'AREA')}>
-        <option value="UNIT">Unit (satu tiket per unit)</option><option value="AREA">Area / aset bersama (satu tiket)</option></select></label>
-      {area ? <label className="md:col-span-2">Area atau aset<input name="location" required minLength={2} maxLength={120} defaultValue={schedule?.location ?? ''} placeholder="Lift Tower A, genset, pompa transfer" /></label>
+      <label>Target<select value={kind} onChange={(event) => setKind(event.target.value as typeof kind)}>
+        <option value="UNIT">Unit (satu tiket per unit)</option>{(can('asset.view') || kind === 'ASSET') && <option value="ASSET">Aset terdaftar (satu tiket)</option>}<option value="AREA">Area bersama (satu tiket)</option></select></label>
+      {kind === 'ASSET' ? <label className="md:col-span-2">Aset<select key={assets.data ? 'ready' : 'wait'} name="assetId" required defaultValue={schedule?.assetId ?? ''}><option value="">Pilih aset</option>
+        {assets.data?.map((asset) => <option key={asset.id} value={asset.id}>{asset.name} · {asset.location}</option>)}</select></label>
+        : kind === 'AREA' ? <label className="md:col-span-2">Area<input name="location" required minLength={2} maxLength={120} defaultValue={schedule?.location ?? ''} placeholder="Lobi, taman, saluran air" /></label>
         : <fieldset className="md:col-span-2">
           <legend className="mb-1 font-bold">Unit ({picked.length} dipilih)</legend>
           <div className="mb-2 flex flex-wrap items-center gap-2">

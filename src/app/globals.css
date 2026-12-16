@@ -522,6 +522,7 @@ dialog:has(.booking-slip) .mb { padding: 16px; background: var(--panel2); }
 .report-body{display:grid;gap:16px;transition:opacity .15s}
 .report-body>*{min-width:0}
 .report-body.stale{opacity:.5}
+.space-y-4>.report-kpis{margin-bottom:16px}
 .report-kpis{margin:0;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
 .report-kpis .kpi i{grid-row:1}
 .report-kpis .kpi b{grid-column:1/-1;font-size:22px;white-space:nowrap}
@@ -557,6 +558,9 @@ dialog:has(.booking-slip) .mb { padding: 16px; background: var(--panel2); }
 .list-filters .grow{flex:1 1 220px;max-width:340px}
 .list-filters :is(input,select){width:100%;min-height:40px}
 .list-filters p{flex-basis:100%;margin:0;font-size:13px;color:var(--red)}
+/* Filter tambahan halaman menyatu sebaris dengan ListFilters. */
+.filter-line{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 12px;margin-bottom:16px}
+.filter-line>.list-filters{display:contents}
 @media(max-width:600px){.list-filters label{flex:1 1 140px}.list-filters .grow{flex-basis:100%;max-width:none}}
 
 /* Panduan per menu (src/features/guide) */

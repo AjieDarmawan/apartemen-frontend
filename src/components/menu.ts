@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Building2, CalendarCheck, CalendarDays, Car, ChartColumn, ConciergeBell, CreditCard, Database, Gauge, Home, LayoutDashboard, Landmark, Receipt, ScrollText, Server, Settings, ShieldCheck, UserCog, Users, Wrench } from 'lucide-react';
+import { Boxes, Building2, CalendarCheck, CalendarDays, Car, ChartColumn, ConciergeBell, CreditCard, Database, Gauge, Home, LayoutDashboard, Landmark, Receipt, ScrollText, Server, Settings, ShieldCheck, UserCog, Users, Wrench } from 'lucide-react';
 import type { Icon3DName } from './Icon3D';
 
 export interface MenuItem {
@@ -27,6 +27,7 @@ export const TENANT_MENU: MenuGroup[] = [
       { path: '/fasilitas?tab=data', label: 'Data fasilitas', icon: 'spiral-calendar', anyOf: ['facility.manage'] },
       { path: '/parkir?tab=area', label: 'Area & tarif parkir', icon: 'key', anyOf: ['parking.manage'] },
       { path: '/patroli?tab=titik', label: 'Titik patroli', icon: 'shield', anyOf: ['security.manage'] },
+      { path: '/patroli?tab=jadwal', label: 'Jadwal patroli', icon: 'spiral-calendar', anyOf: ['security.manage'] },
       { path: '/patroli?tab=cctv', label: 'Kamera CCTV', icon: 'desktop-computer', anyOf: ['security.manage'] },
       { path: '/maintenance?tab=jadwal', label: 'Jadwal preventive', icon: 'hammer-and-wrench', anyOf: ['maintenance.manage'] },
     ] },
@@ -61,6 +62,10 @@ export const TENANT_MENU: MenuGroup[] = [
     ] },
     { path: '/fasilitas', label: 'Fasilitas', icon: 'spiral-calendar', glyph: CalendarCheck, anyOf: ['facility.book', 'facility.manage', 'facility.approve'] },
     { path: '/maintenance', label: 'Maintenance', icon: 'hammer-and-wrench', glyph: Wrench, anyOf: ['maintenance.create', 'maintenance.manage'] },
+    { label: 'Aset', icon: 'package', glyph: Boxes, children: [
+      { path: '/aset', label: 'Daftar aset', icon: 'package', anyOf: ['asset.view'] },
+      { path: '/aset?tab=opname', label: 'Opname fisik', icon: 'magnifying-glass-tilted-left', anyOf: ['asset.view'] },
+    ] },
     { label: 'Keamanan', icon: 'shield', glyph: ShieldCheck, children: [
       { path: '/pos-jaga', label: 'Pos jaga', icon: 'door', anyOf: ['gate.log'] },
       { path: '/kejadian', label: 'Kejadian & darurat', icon: 'bell', anyOf: ['incident.report'] },
@@ -80,6 +85,7 @@ export const TENANT_MENU: MenuGroup[] = [
       { path: '/laporan/penyewa', label: 'Penyewa & tamu', icon: 'people-hugging', anyOf: ['report.operational'] },
       { path: '/laporan/kinerja', label: 'Kinerja petugas', icon: 'people-hugging', anyOf: ['report.operational'] },
       { path: '/laporan/maintenance', label: 'Maintenance', icon: 'hammer-and-wrench', anyOf: ['report.operational'] },
+      { path: '/laporan/aset', label: 'Aset', icon: 'package', anyOf: ['report.operational'] },
       { path: '/laporan/komplain', label: 'Komplain', icon: 'bell', anyOf: ['report.operational'] },
       { path: '/laporan/fasilitas', label: 'Fasilitas', icon: 'spiral-calendar', anyOf: ['report.operational'] },
       { path: '/laporan/patroli', label: 'Patroli', icon: 'shield', anyOf: ['report.operational'] },

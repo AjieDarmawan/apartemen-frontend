@@ -346,7 +346,7 @@ export const GUIDES: Record<string, Guide> = {
     title: 'Maintenance',
     purpose: 'Mencatat perbaikan unit dan area bersama, serta perawatan berkala yang membuat tiket otomatis.',
     steps: [
-      { text: 'Tab [Tiket]: pilih unit, atau Area / aset bersama (lift, lobi, pompa), isi kategori dan masalahnya, lalu klik [Buat tiket].', need: ['maintenance.create'] },
+      { text: 'Tab [Tiket]: pilih unit, aset terdaftar, atau area bersama, isi kategori dan masalahnya, lalu klik [Buat tiket].', need: ['maintenance.create'] },
       { text: 'Klik [Detail] pada tiket untuk menugaskan teknisi, mengubah status, mencentang checklist, mencatat biaya, dan mengunggah foto sebelum/sesudah.' },
       { text: 'Tab [Jadwal preventive]: klik [Tambah jadwal], isi pekerjaan, unit atau aset, frekuensi (mis. tiap 3 bulan), jatuh tempo pertama, dan checklist.', need: ['maintenance.manage'] },
       { text: 'Saat jatuh tempo (atau H-lead time), sistem membuat tiket untuk setiap unit dan memberi tahu teknisi. Jadwal maju otomatis ke periode berikutnya.' },
@@ -362,6 +362,31 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Tiket tidak mengubah status unit. Ubah unit ke Maintenance, lalu kembali ke Siap huni, lewat menu Unit.', need: ['unit.status.update'] },
     ],
     next: ['/unit', '/komplain', '/laporan/maintenance'],
+  },
+
+  '/aset': {
+    title: 'Aset',
+    purpose: 'Mendata semua barang dan peralatan gedung: lokasi, kondisi, nilai, garansi, dan riwayat perbaikannya.',
+    steps: [
+      { text: 'Klik [Tambah aset], isi nama, kategori, lokasi, dan data pembeliannya. Nomor aset dan QR dibuat otomatis.', need: ['asset.manage'] },
+      { text: 'Klik [Cetak label halaman ini], lalu tempel label QR di setiap aset.' },
+      { text: 'Klik [Pindai label] (atau pindai dengan kamera HP) untuk langsung membuka detail aset.' },
+      { text: 'Di detail aset, klik [Cek kondisi]. Kondisi kurang atau rusak bisa langsung dibuatkan tiket maintenance.', need: ['asset.check'] },
+      { text: 'Pakai [Pindah lokasi] saat aset dipindahkan dan [Hapuskan] saat dijual, dibuang, hilang, atau dihibahkan. Riwayatnya tetap tersimpan.', need: ['asset.manage'] },
+      { text: 'Di tab [Opname fisik], klik [Mulai opname], pindai label setiap aset, lalu [Tutup opname]. Aset yang tidak dipindai tercatat tidak ditemukan.', need: ['asset.check'] },
+    ],
+    statuses: [
+      { label: 'Baik', color: '--grn', meaning: 'Berfungsi normal.' },
+      { label: 'Cukup', color: '--blu', meaning: 'Berfungsi, mulai aus.' },
+      { label: 'Kurang', color: '--amb', meaning: 'Berfungsi tetapi perlu perbaikan.' },
+      { label: 'Rusak', color: '--red', meaning: 'Tidak berfungsi.' },
+    ],
+    tips: [
+      { text: 'Nilai buku turun rata tiap bulan dari harga beli ke nilai sisa selama masa manfaat. Kosongkan masa manfaat bila tidak ingin disusutkan.' },
+      { text: 'Pilih Aset terdaftar saat membuat tiket atau jadwal preventive, supaya riwayat dan biayanya masuk ke aset itu.' },
+      { text: 'Sistem mengingatkan garansi yang akan habis dalam 30 hari.' },
+    ],
+    next: ['/maintenance', '/laporan/aset'],
   },
 
   '/fasilitas': {
@@ -426,13 +451,17 @@ export const GUIDES: Record<string, Guide> = {
     purpose: 'Memastikan ronde patroli benar-benar melewati semua titik, dan memeriksa kondisi kamera CCTV.',
     steps: [
       { text: 'Admin/SPV menambah titik patroli di tab [Titik patroli], lalu klik [Cetak semua QR] dan tempel QR di setiap titik.', need: ['security.manage'] },
+      { text: 'Di [Titik patroli], klik [Atur lokasi] untuk menyimpan koordinat dan radius titik. Satpam yang memindai dari luar radius akan ditandai dan atasannya diberi tahu.', need: ['security.manage'] },
+      { text: 'Di tab [Jadwal], klik [Tambah jadwal]: isi jam patroli, hari, toleransi, dan petugasnya. Jam yang lewat batas tanpa ronde tercatat terlewat.', need: ['security.manage'] },
       { text: 'Petugas memilih properti dan klik [Mulai patroli].', need: ['security.patrol'] },
       { text: 'Di setiap titik, pindai QR (atau ketik kodenya), pilih kondisi [Aman] atau [Ada masalah], lalu klik [Catat titik].', need: ['security.patrol'] },
       { text: 'Setelah semua titik, klik [Selesaikan ronde]. Titik yang terlewat wajib dijelaskan di catatan.', need: ['security.patrol'] },
+      { text: 'Buka [Detail] ronde untuk melihat foto temuan. Temuan yang belum dilaporkan bisa dijadikan kejadian dengan [Buat laporan kejadian].', need: ['security.manage'] },
       { text: 'Di tab [CCTV], klik [Cek] pada kamera dan catat kondisinya.' },
       { text: 'Klik [Laporan patroli] untuk melihat titik mana yang aman, bermasalah, atau terlewat.', need: ['report.operational'] },
     ],
     tips: [
+      { text: 'Ronde memenuhi jadwal bila dimulai antara 15 menit sebelum jamnya sampai batas toleransi.' },
       { text: 'Satu petugas hanya bisa menjalankan satu ronde pada satu waktu.' },
       { text: 'Kamera yang dicatat mati atau rusak otomatis dibuatkan tiket maintenance berprioritas tinggi, sekali selama tiketnya masih terbuka.' },
     ],
@@ -443,12 +472,13 @@ export const GUIDES: Record<string, Guide> = {
     purpose: 'Mode patroli untuk HP satpam: pindai QR di setiap titik, catat kondisinya, dan selesaikan ronde.',
     steps: [
       { text: 'Datangi titik pertama, klik [Pindai QR titik], dan arahkan kamera ke QR yang tertempel. Bisa juga memakai aplikasi kamera HP biasa: tautan di QR langsung membuka halaman ini.' },
-      { text: 'Pilih [Aman] atau [Ada masalah]. Ada masalah wajib diberi catatan, dan bisa langsung dibuatkan laporan kejadian.' },
+      { text: 'Pilih [Aman] atau [Ada masalah]. Ada masalah wajib diberi catatan, bisa ditambah [Foto temuan], dan bisa langsung dibuatkan laporan kejadian.' },
       { text: 'Klik [Mulai ronde & catat titik] di titik pertama; titik berikutnya cukup [Catat titik].' },
       { text: 'Setelah semua titik, klik [Selesaikan ronde]. Titik yang terlewat wajib diberi alasan.' },
     ],
     tips: [
       { text: 'Izinkan akses kamera dan lokasi saat diminta browser. Lokasi GPS ikut tercatat sebagai bukti petugas berada di titik.' },
+      { text: 'Bila muncul peringatan posisi jauh dari titik, titiknya tetap tercatat tetapi atasan diberi tahu. Pindai sambil berdiri di titiknya.' },
       { text: 'Kamera di dalam aplikasi butuh alamat HTTPS. Bila tidak bisa dibuka, pindai QR dengan aplikasi kamera HP, atau ketik kode di bawah QR.' },
       { text: 'Tambahkan halaman ini ke layar utama HP (menu browser › Tambahkan ke Layar Utama) supaya terbuka seperti aplikasi.' },
     ],
@@ -615,7 +645,8 @@ export const GUIDES: Record<string, Guide> = {
       { text: '[Unit & okupansi]: status unit hari ini dan kinerja tiap unit.' },
       { text: '[Penyewa & tamu] dan [Maintenance]: daftar penyewa, kunjungan tamu, dan tiket perbaikan.', need: ['report.operational'] },
       { text: '[Kinerja petugas]: check-in/out, pembayaran, tamu, paket, komplain selesai (dan ketepatan SLA), tiket selesai, patroli, dan log pos jaga per petugas.', need: ['report.operational'] },
-      { text: '[Patroli]: hasil setiap titik yang dipindai satpam (aman, ada masalah, terlewat), titik yang perlu perhatian, dan rekap ronde.', need: ['report.operational'] },
+      { text: '[Patroli]: hasil setiap titik yang dipindai satpam (aman, ada masalah, terlewat), titik yang perlu perhatian, kepatuhan jadwal, dan rekap ronde.', need: ['report.operational'] },
+      { text: '[Aset]: nilai perolehan, penyusutan, nilai buku, kondisi, garansi, dan biaya perbaikan setiap aset.', need: ['report.operational'] },
       { text: 'Grafik di atas tabel mengikuti periode, filter, dan pencarian yang dipilih.' },
       { text: 'Pilih laporan di tab atas, atur periode atau properti, lalu klik [Unduh CSV (Excel)] untuk mengolahnya.' },
     ],

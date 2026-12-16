@@ -13,7 +13,7 @@ import { INCIDENT_COLORS, INCIDENT_STATUS, INCIDENT_TYPES, nowLocal, SEVERITIES,
 export type Incident = {
   id: string; code: string; type: string; severity: string; isEmergency: boolean; occurredAt: string; location: string; unitNumber: string | null;
   description: string; peopleInvolved: string | null; actionTaken: string | null; status: string; resolution: string | null;
-  reportedByName: string | null; resolvedByName: string | null; resolvedAt: string | null;
+  reportedByName: string | null; resolvedByName: string | null; resolvedAt: string | null; patrolScanId: string | null;
 };
 
 /** Form lapor kejadian. Mode darurat: jenis & lokasi saja yang wajib, langsung memberi tahu petugas keamanan dan admin. */
@@ -83,6 +83,7 @@ export function IncidentsPage() {
 }
 
 function IncidentDetail({ incident, manage }: { incident: Incident; manage: boolean }) {
+  const { can } = useAuth();
   const toast = useToast();
   const [action, setAction] = useState<'follow-up' | 'resolve'>();
   const act = useWrite((form: FormData) => post(`/incidents/${incident.id}/${action}`, action === 'resolve' ? { resolution: Text(form, 'text') } : { note: Text(form, 'text') }),
@@ -99,6 +100,7 @@ function IncidentDetail({ incident, manage }: { incident: Incident; manage: bool
       {incident.actionTaken && <div className="md:col-span-2"><dt className="text-muted">Tindakan</dt><dd className="whitespace-pre-line">{incident.actionTaken}</dd></div>}
       {incident.resolution && <div className="md:col-span-2"><dt className="text-muted">Penyelesaian</dt><dd>{incident.resolution}<p className="text-xs text-muted">{incident.resolvedByName} · {incident.resolvedAt && when(incident.resolvedAt)}</p></dd></div>}
     </dl>
+    {incident.patrolScanId && can('security.patrol') && <Attachments ownerType="PATROL_SCAN" ownerId={incident.patrolScanId} readOnly heading="Foto dari temuan patroli" />}
     <Attachments ownerType="INCIDENT" ownerId={incident.id} readOnly={!open} />
     {open && manage && !action && <div className="flex gap-2">
       <button className="btn" onClick={() => { act.reset(); setAction('follow-up'); }}>Tambah tindak lanjut</button>

@@ -33,8 +33,9 @@ interface Overview {
     visitorsToday: number; visitorsInside: number; parcelsWaiting: number; visitorsWeek: { date: string; count: number }[];
     complaints: { open: number; inProgress: number; overdue: number; byCategory: { category: string; count: number }[] };
   };
-  security?: { patrolWeek?: { rounds: number; safe: number; issues: number; missed: number; findings: { id: string; createdAt: string; checkpointName: string; reason: string | null; guard: string | null; incidentCode: string | null }[] }; incidentsOpen: number; emergencies: number; incidents30: number; patrolsToday: number; checkpoints: number; camerasProblem: number; camerasTotal: number; parkingInside: number; parkingCapacity: number };
+  security?: { patrolWeek?: { far: number; slotsDone: number; slotsMissed: number; rounds: number; safe: number; issues: number; missed: number; findings: { id: string; createdAt: string; checkpointName: string; reason: string | null; guard: string | null; incidentCode: string | null }[] }; incidentsOpen: number; emergencies: number; incidents30: number; patrolsToday: number; checkpoints: number; camerasProblem: number; camerasTotal: number; parkingInside: number; parkingCapacity: number };
   maintenance?: { open: number; urgent: number; overdue: number; mine: number; byCategory: { category: string; count: number }[] };
+  assets?: { count: number; problem: number; warrantySoon: number };
   staff?: { frontOffice: Leader[]; technicians: Leader[]; security: Leader[] };
 }
 
@@ -94,6 +95,10 @@ function PatrolWeek({ patrol, href }: { patrol: NonNullable<NonNullable<Overview
   const rows = [{ label: 'Aman', color: '--grn', count: patrol.safe }, { label: 'Ada masalah', color: '--red', count: patrol.issues }, { label: 'Terlewat', color: '--gry', count: patrol.missed }];
   return <>
     <h3 className="sub-h">Hasil patroli 7 hari <Link href={href}>Lihat laporan</Link></h3>
+    {(patrol.slotsDone + patrol.slotsMissed > 0 || patrol.far > 0) && <div className="metrics">
+      {patrol.slotsDone + patrol.slotsMissed > 0 && <Metric label="Jadwal terlaksana" value={`${patrol.slotsDone} / ${patrol.slotsDone + patrol.slotsMissed}`} color={patrol.slotsMissed ? '--red' : '--grn'} href="/patroli?tab=jadwal" />}
+      <Metric label="Dipindai jauh dari titik" value={patrol.far} color={patrol.far ? '--amb' : '--grn'} />
+    </div>}
     {patrol.safe + patrol.issues + patrol.missed > 0 ? <>
       <div className="stack-bar" aria-hidden>{rows.filter((row) => row.count).map((row) => <i key={row.label} style={{ flex: row.count, background: `var(${row.color})` }} />)}</div>
       <ul className="chart-legend">{rows.map((row) => <li key={row.label}><span className="dot" style={{ background: `var(${row.color})` }} />{row.label} <b>{row.count}</b></li>)}</ul>
@@ -268,6 +273,14 @@ export function DashboardPage() {
         </div>
         <h3 className="sub-h">Tiket terbuka per kategori</h3>
         <Breakdown rows={mt.byCategory} labels={MAINTENANCE_CATEGORIES} empty="Tidak ada tiket terbuka." />
+        {data.assets && <>
+          <h3 className="sub-h">Aset gedung <Link href="/aset">Lihat aset</Link></h3>
+          <div className="metrics">
+            <Metric label="Aset aktif" value={data.assets.count} href="/aset" />
+            <Metric label="Kurang / rusak" value={data.assets.problem} color={data.assets.problem ? '--red' : '--grn'} />
+            <Metric label="Garansi habis 30 hari" value={data.assets.warrantySoon} color={data.assets.warrantySoon ? '--amb' : undefined} />
+          </div>
+        </>}
       </ModuleCard>}
     </div>}
 

@@ -4,7 +4,8 @@ import { GUEST_STATUS, MAINTENANCE_CATEGORIES, PRIORITIES, TICKET_STATUS } from 
 import { COMPLAINT_CATEGORIES, COMPLAINT_STATUS } from '@/features/frontoffice/labels';
 import { UNIT_STATUS } from '@/lib/format';
 import { RESERVATION_STATUS } from '@/features/facilities/labels';
-import { INCIDENT_COLORS, INCIDENT_STATUS, INCIDENT_TYPES, SEVERITIES, SEVERITY_COLORS } from '@/features/security/labels';
+import { INCIDENT_COLORS, INCIDENT_STATUS, INCIDENT_TYPES, SEVERITIES, SEVERITY_COLORS, SLOT_COLORS, SLOT_STATUS } from '@/features/security/labels';
+import { ASSET_CATEGORIES, ASSET_STATUS, CONDITION_COLORS, CONDITIONS } from '@/features/assets/labels';
 import { BILL_STATUS, CASH_FLOW, EXPENSE_CATEGORIES, EXPENSE_STATUS, monthLabel } from '@/features/building/labels';
 
 /** Satu bentuk longgar untuk semua baris laporan; tiap laporan hanya mengisi kolomnya sendiri. */
@@ -25,7 +26,8 @@ export interface ReportRow {
   roles?: string; isActive?: boolean; checkIns?: number; checkOuts?: number; payments?: number; visitors?: number; parcels?: number; complaintsResolved?: number; complaintsOnTime?: number;
   resolveHours?: number | null; ratings?: number; ticketsCompleted?: number; ticketHours?: number | null; ticketsOpen?: number; gateLogs?: number; patrols?: number; patrolCoverage?: number | null; incidents?: number; actions?: number;
   severity?: string; emergency?: boolean; incidentStatus?: string; guard?: string | null; roundStatus?: string; scanned?: number; checkpointTotal?: number; coverage?: number; issues?: number;
-  checkpointName?: string; scanCondition?: string; incidentCode?: string | null; position?: string | null; accuracyM?: number | null;
+  checkpointName?: string; scanCondition?: string; incidentCode?: string | null; position?: string | null; accuracyM?: number | null; distanceM?: number | null; isFar?: boolean; slotStatus?: string;
+  assetCategory?: string; assetStatus?: string; condition?: string; bookValue?: number; depreciation?: number; tickets?: number;
   facilityName?: string; reserverName?: string; participants?: number; time?: string; reservationStatus?: string; fee?: number;
   flow?: string; vendor?: string | null; propertyName?: string | null; expenseStatus?: string; unitNumber?: string | null; ownerName?: string; period?: string | null;
   booking?: { id: string; code: string; guest: { fullName: string; phone: string }; unit: { number: string; unitType: { name: string } } };
@@ -82,6 +84,7 @@ const aging = (row: ReportRow) => { const late = row.lateDays ?? 0; return late 
 export const SCAN_CONDITION: Record<string, string> = { OK: 'Aman', ISSUE: 'Ada masalah', MISSED: 'Terlewat' };
 export const SCAN_COLORS: Record<string, string> = { OK: '--grn', ISSUE: '--red', MISSED: '--gry' };
 const SCANS = [when('Aman', '--grn', (row) => row.scanCondition === 'OK'), when('Masalah', '--red', (row) => row.scanCondition === 'ISSUE'), when('Terlewat', '--gry', (row) => row.scanCondition === 'MISSED')];
+const SLOTS = [when('Terlaksana', '--grn', (row) => row.slotStatus === 'DONE'), when('Terlewat', '--red', (row) => row.slotStatus === 'MISSED')];
 const SLA = [when('Sesuai SLA', '--grn', (row) => !!row.slaMet), when('Lewat SLA', '--red', (row) => !row.slaMet)];
 const FLOWS: ReportSeries[] = [{ label: 'Masuk', color: '--pri', value: (row) => (row.flow === 'IN' ? row.amount ?? 0 : 0) }, { label: 'Keluar', color: '--amb', value: (row) => (row.flow === 'OUT' ? row.amount ?? 0 : 0) }];
 
@@ -353,6 +356,7 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
       { label: 'Hasil', value: (row) => name(SCAN_CONDITION, row.scanCondition), color: (row) => SCAN_COLORS[row.scanCondition ?? ''] }, { label: 'Catatan', value: (row) => row.reason },
       { label: 'Satpam', value: (row) => row.guard }, { label: 'Ronde', value: (row) => row.code }, { label: 'Jeda (menit)', as: 'number', value: (row) => row.minutes },
       { label: 'Laporan kejadian', value: (row) => (row.incidentCode ? `${row.incidentCode} · ${name(INCIDENT_STATUS, row.incidentStatus)}` : null) },
+      { label: 'Jarak (m)', as: 'number', value: (row) => row.distanceM }, { label: 'Posisi', value: (row) => (row.isFar ? 'Jauh dari titik' : row.distanceM != null ? 'Sesuai' : null), color: (row) => (row.isFar ? '--amb' : row.distanceM != null ? '--grn' : undefined) },
       { label: 'Lokasi GPS', as: 'map', value: (row) => row.position },
     ],
     totals: [
@@ -360,8 +364,47 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
       { label: 'Ada masalah', as: 'number', value: (rows) => rows.filter((row) => row.scanCondition === 'ISSUE').length },
       { label: 'Terlewat', as: 'number', value: (rows) => rows.filter((row) => row.scanCondition === 'MISSED').length },
       { label: 'Masalah tanpa laporan kejadian', as: 'number', value: (rows) => rows.filter((row) => row.scanCondition === 'ISSUE' && !row.incidentCode).length },
+      { label: 'Dipindai jauh dari titik', as: 'number', value: (rows) => rows.filter((row) => row.isFar).length },
       { label: 'Dipindai tanpa GPS', as: 'number', value: (rows) => rows.filter((row) => row.scanCondition !== 'MISSED' && !row.position).length },
     ],
+  },
+  {
+    key: 'patrol-slots', label: 'Kepatuhan jadwal', permission: 'report.operational', scope: 'period',
+    about: 'Setiap jam patroli yang dijadwalkan: dijalankan atau terlewat, siapa yang menjalankan, telat berapa menit, dan seberapa lengkap titiknya.',
+    filter: { label: 'Status', field: 'slotStatus', options: { DONE: SLOT_STATUS.DONE!, MISSED: SLOT_STATUS.MISSED!, PENDING: SLOT_STATUS.PENDING! } },
+    charts: [
+      { kind: 'trend', title: 'Jadwal terlaksana dan terlewat', at: (row) => row.createdAt, series: SLOTS },
+      { kind: 'rank', title: 'Kepatuhan per jadwal', by: (row) => row.name, series: SLOTS },
+      { kind: 'hours', title: 'Jam patroli yang terlewat', at: (row) => row.createdAt, only: (row) => row.slotStatus === 'MISSED' },
+    ],
+    columns: [
+      { label: 'Jadwal', as: 'stamp', value: (row) => row.createdAt }, { label: 'Nama jadwal', value: (row) => row.name }, { label: 'Status', value: (row) => name(SLOT_STATUS, row.slotStatus), color: (row) => SLOT_COLORS[row.slotStatus ?? ''] },
+      { label: 'Petugas', value: (row) => row.guard }, { label: 'Ronde', value: (row) => row.code }, { label: 'Mulai', as: 'stamp', value: (row) => row.arrivedAt }, { label: 'Telat (menit)', as: 'number', value: (row) => row.minutes },
+      { label: 'Titik dipindai', as: 'number', value: (row) => row.scanned }, { label: 'Total titik', as: 'number', value: (row) => row.checkpointTotal }, { label: 'Cakupan (%)', as: 'number', value: (row) => row.coverage },
+    ],
+    totals: [
+      { label: 'Terlaksana', as: 'number', value: (rows) => rows.filter((row) => row.slotStatus === 'DONE').length },
+      { label: 'Terlewat', as: 'number', value: (rows) => rows.filter((row) => row.slotStatus === 'MISSED').length },
+      { label: 'Kepatuhan (%)', as: 'number', value: (rows) => { const closed = rows.filter((row) => row.slotStatus !== 'PENDING'); return closed.length ? Math.round(closed.filter((row) => row.slotStatus === 'DONE').length / closed.length * 100) : 0; } },
+    ],
+  },
+  {
+    key: 'assets', label: 'Daftar aset', permission: 'report.operational', scope: 'now',
+    about: 'Semua aset saat ini. Nilai buku dihitung dengan penyusutan garis lurus dari tanggal beli; aset tanpa masa manfaat tidak disusutkan, dan aset yang dihapuskan bernilai nol.',
+    filter: { label: 'Kategori', field: 'assetCategory', options: ASSET_CATEGORIES },
+    charts: [
+      { kind: 'rank', title: 'Nilai buku per kategori', by: (row) => name(ASSET_CATEGORIES, row.assetCategory), as: 'money', series: [measure('Nilai buku', 'bookValue')], only: (row) => row.assetStatus === 'ACTIVE' },
+      { kind: 'rank', title: 'Kondisi aset', by: (row) => name(CONDITIONS, row.condition), only: (row) => row.assetStatus === 'ACTIVE' },
+      { kind: 'rank', title: 'Biaya perbaikan tertinggi', by: (row) => row.name, as: 'money', series: [measure('Biaya', 'cost')], only: (row) => (row.cost ?? 0) > 0 },
+      { kind: 'rank', title: 'Aset paling sering diperbaiki', by: (row) => row.name, series: [measure('Tiket', 'tickets')], only: (row) => (row.tickets ?? 0) > 0 },
+    ],
+    columns: [
+      { label: 'Nomor', value: (row) => row.code }, { label: 'Aset', value: (row) => row.name }, { label: 'Kategori', value: (row) => name(ASSET_CATEGORIES, row.assetCategory) }, { label: 'Lokasi', value: (row) => row.location },
+      { label: 'Kondisi', value: (row) => name(CONDITIONS, row.condition), color: (row) => CONDITION_COLORS[row.condition ?? ''] }, { label: 'Status', value: (row) => name(ASSET_STATUS, row.assetStatus) },
+      { label: 'Dibeli', as: 'day', value: (row) => row.date }, money('Harga beli', 'amount'), money('Penyusutan', 'depreciation'), money('Nilai buku', 'bookValue'), { label: 'Garansi sampai', as: 'day', value: (row) => row.until },
+      { label: 'Tiket', as: 'number', value: (row) => row.tickets }, money('Biaya perbaikan', 'cost'), { label: 'Terakhir dicek', as: 'stamp', value: (row) => row.resolvedAt },
+    ],
+    totals: [total('Nilai perolehan', 'amount'), total('Nilai buku', 'bookValue'), total('Biaya perbaikan', 'cost')],
   },
   {
     key: 'patrols', label: 'Rekap ronde', permission: 'report.operational', scope: 'period',
@@ -538,7 +581,8 @@ export const REPORT_PAGES: Record<string, { title: string; subtitle: string; key
   fasilitas: { title: 'Laporan fasilitas', subtitle: 'Pemakaian fasilitas, biaya, dan pembatalan reservasi.', keys: ['facilities'] },
   parkir: { title: 'Laporan parkir', subtitle: 'Pendapatan tiket parkir harian dan langganan bulanan.', keys: ['parking'] },
   kinerja: { title: 'Kinerja petugas', subtitle: 'Produktivitas resepsionis, teknisi, dan satpam per periode.', keys: ['staff'] },
-  patroli: { title: 'Laporan patroli', subtitle: 'Titik mana yang aman, bermasalah, atau terlewat, dan seberapa lengkap rondenya.', keys: ['patrol-scans', 'patrols'] },
+  patroli: { title: 'Laporan patroli', subtitle: 'Titik mana yang aman, bermasalah, atau terlewat, dan seberapa lengkap rondenya.', keys: ['patrol-scans', 'patrol-slots', 'patrols'] },
+  aset: { title: 'Laporan aset', subtitle: 'Nilai, penyusutan, kondisi, garansi, dan biaya perbaikan setiap aset gedung.', keys: ['assets'] },
   keamanan: { title: 'Laporan keamanan', subtitle: 'Kejadian keamanan: jenis, tingkat, lokasi, dan penyelesaiannya.', keys: ['incidents'] },
   komplain: { title: 'Laporan komplain & helpdesk', subtitle: 'Jumlah komplain, ketepatan SLA, eskalasi, dan kepuasan pelapor.', keys: ['complaints'] },
 };

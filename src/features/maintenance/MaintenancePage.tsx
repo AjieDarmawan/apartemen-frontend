@@ -12,6 +12,7 @@ import { useAuth } from '@/lib/auth';
 import { fd, rp } from '@/lib/format';
 import type { Unit } from '@/features/bookings/types';
 import { MAINTENANCE_CATEGORIES, PRIORITIES, PRIORITY_COLORS, TICKET_COLORS, TICKET_STATUS } from '@/features/operations/labels';
+import type { AssetOption } from '@/features/assets/types';
 import { SchedulesTab } from './SchedulesTab';
 
 export type Ticket = {
@@ -52,10 +53,11 @@ function TicketsTab() {
   const list = useList<Ticket>(`/maintenance-tickets?${filters.params}`);
   const users = (list.result.data?.meta?.users ?? {}) as Record<string, string>;
   const [creating, setCreating] = useState(false);
-  const [area, setArea] = useState(false);
+  const [target, setTarget] = useState<'UNIT' | 'ASSET' | 'AREA'>('UNIT');
+  const assets = useResource<AssetOption[]>('/assets/options', can('asset.view'));
   const [openId, setOpenId] = useState<string>();
   const save = useWrite((form: FormData) => post('/maintenance-tickets', {
-    unitId: area ? undefined : Text(form, 'unitId'), location: area ? Text(form, 'location') : undefined,
+    unitId: Text(form, 'unitId') || undefined, assetId: Text(form, 'assetId') || undefined, location: Text(form, 'location') || undefined,
     category: Text(form, 'category'), description: Text(form, 'description'), priority: Text(form, 'priority'),
   }), () => { toast('Tiket dibuat'); setCreating(false); });
   const rows = list.result.data?.data ?? [];
@@ -64,9 +66,10 @@ function TicketsTab() {
   return <div className="space-y-4">
     <Modal side open={creating} title="Tiket baru" description="Tiket masuk ke daftar dan bisa langsung ditugaskan ke teknisi." onClose={() => { if (!save.isPending) setCreating(false); }}>
       <Form onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error ?? units.error} action="Buat tiket">
-        <label>Lokasi<select value={area ? 'AREA' : 'UNIT'} onChange={(event) => setArea(event.target.value === 'AREA')}>
-          <option value="UNIT">Unit</option><option value="AREA">Area / aset bersama</option></select></label>
-        {area ? <label>Area atau aset<input name="location" required minLength={2} maxLength={120} placeholder="Lift Tower A, lobi, pompa air" /></label>
+        <label>Lokasi<select value={target} onChange={(event) => setTarget(event.target.value as typeof target)}>
+          <option value="UNIT">Unit</option>{can('asset.view') && <option value="ASSET">Aset terdaftar</option>}<option value="AREA">Area bersama</option></select></label>
+        {target === 'ASSET' ? <label>Aset<select name="assetId" required><option value="">Pilih aset</option>{assets.data?.map((asset) => <option key={asset.id} value={asset.id}>{asset.name} · {asset.location}</option>)}</select></label>
+          : target === 'AREA' ? <label>Area<input name="location" required minLength={2} maxLength={120} placeholder="Lobi, tangga darurat, taman" /></label>
           : <label>Unit<select name="unitId" required><option value="">Pilih unit</option>{units.data?.map((unit) => <option key={unit.id} value={unit.id}>{unit.number}</option>)}</select></label>}
         <label>Kategori<select name="category" defaultValue="GENERAL">{Object.entries(MAINTENANCE_CATEGORIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         <label>Prioritas<select name="priority" defaultValue="NORMAL">{Object.entries(PRIORITIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
