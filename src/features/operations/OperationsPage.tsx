@@ -8,6 +8,7 @@ import { patch, post } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { ChangePassword } from '@/features/settings/ChangePassword';
 import { SlaSettings } from '@/features/frontoffice/SlaSettings';
+import { BuildingSettings } from '@/features/building/BuildingSettings';
 import { AppearanceSettings } from '@/features/settings/AppearanceSettings';
 import { fd } from '@/lib/format';
 import type { Unit } from '@/features/bookings/types';
@@ -82,6 +83,7 @@ export function SettingsPage() {
       <ChangePassword />
       {can('settings.manage') && <CompanySettings />}
       {can('settings.manage') && <SlaSettings />}
+      {can('settings.manage') && <BuildingSettings />}
     </div>
   </>;
 }

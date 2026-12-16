@@ -14,7 +14,7 @@ import { actionLabel, HANDOVER_STATUS } from './labels';
 type Summary = {
   activity: Record<string, number>;
   payments: { method: string; count: number; amount: number }[];
-  cash: { received: number; refunded: number; expected: number };
+  cash: { received: number; refunded: number; spent?: number; expected: number };
   open: { complaints: number; parcels: number; visitors: number; arrivals: number; departures: number };
 };
 type Preview = { periodStart: string; periodEnd: string; summary: Summary };
@@ -51,6 +51,7 @@ function SummaryView({ summary }: { summary: Summary }) {
       <dl className="mt-3 grid grid-cols-[1fr_auto] gap-1 border-t border-line pt-2">
         <dt>Tunai masuk</dt><dd className="m-0 text-right">{rp(summary.cash.received)}</dd>
         {summary.cash.refunded > 0 && <><dt>Tunai keluar (deposit)</dt><dd className="m-0 text-right">− {rp(summary.cash.refunded)}</dd></>}
+        {(summary.cash.spent ?? 0) > 0 && <><dt>Tunai keluar (pengeluaran)</dt><dd className="m-0 text-right">− {rp(summary.cash.spent!)}</dd></>}
         <dt className="font-bold">Kas tunai seharusnya</dt><dd className="m-0 text-right font-bold">{rp(summary.cash.expected)}</dd>
       </dl>
     </section>

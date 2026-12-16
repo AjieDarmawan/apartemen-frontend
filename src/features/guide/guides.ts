@@ -315,7 +315,7 @@ export const GUIDES: Record<string, Guide> = {
     purpose: 'Menutup shift dengan ringkasan kerja dan kas tunai, lalu diterima petugas berikutnya.',
     steps: [
       { text: 'Periksa [Mulai shift]. Otomatis dari serah terima Anda sebelumnya; ubah bila tidak sesuai.' },
-      { text: 'Lihat ringkasan: apa yang Anda kerjakan, uang yang Anda terima per metode, dan pekerjaan yang masih terbuka.' },
+      { text: 'Lihat ringkasan: apa yang Anda kerjakan, uang yang Anda terima per metode (sewa dan iuran), pengeluaran tunai, dan pekerjaan yang masih terbuka.' },
       { text: 'Hitung uang tunai di laci, isi [Kas tunai dihitung]. Selisih dengan kas seharusnya langsung terlihat.' },
       { text: 'Tulis catatan untuk shift berikutnya, lalu klik [Kirim serah terima].' },
       { text: 'Petugas berikutnya membuka riwayat, klik [Terima], dan bisa menambah catatan.' },
@@ -359,6 +359,57 @@ export const GUIDES: Record<string, Guide> = {
     next: ['/unit', '/komplain', '/laporan/maintenance'],
   },
 
+  '/pemilik': {
+    title: 'Pemilik unit',
+    purpose: 'Data pemilik unit dan riwayat kepemilikannya. Pemilik adalah pihak yang menerima tagihan iuran gedung.',
+    steps: [
+      { text: 'Di tab Pemilik, isi nama dan telepon pemilik, lalu klik [Simpan pemilik].' },
+      { text: 'Buka tab [Kepemilikan per unit], pilih properti, lalu klik [Catat pemilik] di baris unit.' },
+      { text: 'Unit dijual? Klik [Ganti pemilik] dan isi tanggal mulai. Kepemilikan lama otomatis berakhir sehari sebelumnya.' },
+      { text: 'Klik [Detail] pada pemilik untuk melihat riwayat unit, tagihan iuran, dan mengunggah bukti kepemilikan (AJB/SHM).' },
+    ],
+    tips: [
+      { text: 'Unit tanpa pemilik dianggap milik pengelola dan tidak ditagih iuran.' },
+      { text: 'Pemilik yang masih memiliki unit tidak bisa dinonaktifkan; akhiri dulu kepemilikannya.' },
+    ],
+    next: ['/iuran'],
+  },
+  '/iuran': {
+    title: 'Iuran & utilitas',
+    purpose: 'Menagih IPL, service charge, sinking fund, listrik, dan air ke pemilik unit setiap bulan.',
+    steps: [
+      { text: 'Atur tarif sekali di tab [Tarif]: iuran per m² atau per unit; listrik/air per kWh/m³ plus abonemen.' },
+      { text: 'Tiap bulan, catat angka meteran di tab [Meteran]. Angka awal terisi dari angka akhir bulan lalu.' },
+      { text: 'Di tab Tagihan, klik [Terbitkan tagihan bulanan], pilih properti dan periode, periksa rinciannya, lalu terbitkan.' },
+      { text: 'Saat pemilik membayar, klik [Bayar / detail] dan catat pembayarannya. Kwitansi bernomor otomatis.' },
+      { text: 'Biaya lain ke pemilik (mis. perbaikan yang dibebankan) lewat [Tagihan manual].' },
+    ],
+    statuses: [
+      { label: 'Belum dibayar', color: '--amb', meaning: 'Tagihan terbit, belum ada pembayaran.' },
+      { label: 'Dibayar sebagian', color: '--blu', meaning: 'Sudah dicicil, masih ada sisa.' },
+      { label: 'Lewat jatuh tempo', color: '--red', meaning: 'Belum lunas setelah jatuh tempo; denda ditambahkan sekali bila diatur di Pengaturan.' },
+      { label: 'Lunas', color: '--grn', meaning: 'Sudah dibayar penuh.' },
+    ],
+    tips: [
+      { text: 'Tagihan tiap unit hanya terbit sekali per periode; menerbitkan ulang hanya menagih unit yang belum.' },
+      { text: 'Salah tarif atau meteran? Batalkan tagihannya (selama belum ada pembayaran), perbaiki, lalu terbitkan lagi.' },
+    ],
+    next: ['/pemilik', '/pengeluaran'],
+  },
+  '/pengeluaran': {
+    title: 'Pengeluaran',
+    purpose: 'Mencatat uang keluar operasional gedung supaya arus kas dan laporan pengeluaran lengkap.',
+    steps: [
+      { text: 'Pilih kategori dan properti (atau Umum), isi keterangan, jumlah, tanggal, dan cara bayar.' },
+      { text: 'Lampirkan foto nota bila ada, lalu klik [Simpan pengeluaran].' },
+      { text: 'Salah catat? Klik [Batalkan] dan tulis alasannya. Nomornya tetap tercatat untuk jejak audit.' },
+    ],
+    tips: [
+      { text: 'Pengeluaran tunai ikut mengurangi kas tunai seharusnya di serah terima shift petugas yang mencatatnya.' },
+      { text: 'Lihat ringkasannya di Laporan › Arus kas & iuran.' },
+    ],
+    next: ['/laporan'],
+  },
   '/pembayaran': {
     title: 'Invoice',
     purpose: 'Mencatat uang masuk dan memastikan setiap pembayaran benar-benar diterima.',

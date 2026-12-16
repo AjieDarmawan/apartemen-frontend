@@ -8,6 +8,7 @@
   --color-muted: var(--mute);
   --color-line: var(--line);
   --color-primary: var(--pri);
+  --color-danger: var(--red);
   --color-on-primary: var(--on);
   --radius-panel: var(--r);
 }

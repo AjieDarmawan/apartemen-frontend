@@ -1,0 +1,97 @@
+'use client';
+
+import { useState } from 'react';
+import { Attachments, uploadAttachment } from '@/components/Attachments';
+import { Card, Chip, Modal, PageHeader, useToast } from '@/components/ui';
+import { DataTable, Form, NumberField, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
+import { ListFilters, useFilters } from '@/components/ListFilters';
+import { post } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+import { todayIn } from '@/lib/period';
+import { fd, rp } from '@/lib/format';
+import { PAYMENT_METHODS } from '@/features/finance/labels';
+import { EXPENSE_CATEGORIES, EXPENSE_STATUS } from './labels';
+
+type Expense = {
+  id: string; number: string; propertyName: string | null; category: string; description: string; vendor: string | null; amount: number; expenseDate: string;
+  method: string; reference: string | null; status: string; voidReason: string | null; createdByName: string | null; voidedByName: string | null;
+};
+
+/** Catat uang keluar operasional gedung; masuk ke laporan pengeluaran dan arus kas. */
+export function ExpensesPage() {
+  const { user, can } = useAuth();
+  const toast = useToast();
+  const today = todayIn(user?.company?.timezone);
+  const properties = useResource<{ id: string; name: string }[]>('/properties', can('unit.view'));
+  const filters = useFilters({ status: 'POSTED', from: `${today.slice(0, 7)}-01`, to: today }, 'category');
+  const list = useList<Expense>(`/expenses?${filters.params}`);
+  const [formKey, setFormKey] = useState(0);
+  const [open, setOpen] = useState<Expense>();
+  const [voiding, setVoiding] = useState<Expense>();
+  const save = useWrite(async (form: FormData) => {
+    const { data } = await post<Expense>('/expenses', {
+      propertyId: Text(form, 'propertyId') || undefined, category: Text(form, 'category'), description: Text(form, 'description'), vendor: Text(form, 'vendor') || undefined,
+      amount: NumberField(form, 'amount'), expenseDate: Text(form, 'expenseDate'), method: Text(form, 'method'), reference: Text(form, 'reference') || undefined,
+    });
+    const file = form.get('receipt');
+    if (!(file instanceof File) || !file.size) return { data };
+    // Pengeluaran sudah tersimpan; nota yang gagal diunggah bisa ditambahkan dari detail.
+    try { await uploadAttachment({ ownerType: 'EXPENSE', ownerId: data.id }, 'RECEIPT', file); return { data }; } catch (error) { return { data, uploadError: (error as Error).message }; }
+  }, ({ data, uploadError }: { data: Expense; uploadError?: string }) => {
+    toast(uploadError ? `Pengeluaran ${data.number} dicatat, tetapi nota gagal diunggah (${uploadError})` : `Pengeluaran ${data.number} dicatat`, !!uploadError);
+    setFormKey((key) => key + 1);
+  });
+  const cancel = useWrite((form: FormData) => post(`/expenses/${voiding!.id}/void`, { reason: Text(form, 'reason') }), () => { toast('Pengeluaran dibatalkan'); setVoiding(undefined); });
+
+  return <>
+    <PageHeader title="Pengeluaran" subtitle="Biaya operasional gedung: listrik PLN, gaji, kebersihan, keamanan, perbaikan, dan lainnya." />
+    <div className="space-y-4">
+      <Card title="Catat pengeluaran">
+        <Form key={formKey} onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error} action="Simpan pengeluaran">
+          <label>Kategori<select name="category" required defaultValue="">
+            <option value="" disabled>Pilih kategori</option>
+            {Object.entries(EXPENSE_CATEGORIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select></label>
+          <label>Properti<select name="propertyId" defaultValue="">
+            <option value="">Umum / semua properti</option>
+            {properties.data?.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
+          </select></label>
+          <label className="md:col-span-2">Keterangan<input name="description" required minLength={3} maxLength={300} placeholder="Mis. tagihan PLN area bersama Desember" /></label>
+          <label>Jumlah (Rp)<input name="amount" type="number" required min={1} /></label>
+          <label>Tanggal<input name="expenseDate" type="date" required max={today} defaultValue={today} /></label>
+          <label>Dibayar dengan<select name="method" defaultValue="BANK_TRANSFER">
+            {Object.entries(PAYMENT_METHODS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select></label>
+          <label>Vendor / penerima<input name="vendor" maxLength={120} placeholder="PLN, CV Bersih Jaya, …" /></label>
+          <label>No. referensi<input name="reference" maxLength={120} placeholder="No. transfer / nota" /></label>
+          <label>Nota / kuitansi<input name="receipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" /></label>
+        </Form>
+      </Card>
+      <Card title="Daftar pengeluaran" subtitle={`Total tercatat sesuai filter: ${rp(Number(list.result.data?.meta?.amount ?? 0))}`}>
+        <ListFilters filters={filters} search="Nomor, keterangan, atau vendor" status={EXPENSE_STATUS} kind={{ label: 'Kategori', options: EXPENSE_CATEGORIES }} periodLabel="Tanggal" />
+        <QueryState pending={list.result.isPending} error={list.result.error}>
+          <DataTable rows={list.result.data?.data ?? []} empty="Belum ada pengeluaran" columns={[
+            { label: 'Tanggal', render: (row) => <>{fd(row.expenseDate, true)}<p className="text-xs text-muted">{row.number}</p></> },
+            { label: 'Keterangan', render: (row) => <>{row.description}<p className="text-xs text-muted">{[EXPENSE_CATEGORIES[row.category], row.vendor, row.propertyName].filter(Boolean).join(' · ')}</p></> },
+            { label: 'Jumlah', render: (row) => <><b className={row.status === 'VOIDED' ? 'line-through' : ''}>{rp(row.amount)}</b><p className="text-xs text-muted">{PAYMENT_METHODS[row.method]}{row.reference && ` · ${row.reference}`}</p></> },
+            { label: 'Status', render: (row) => <><Chip color={row.status === 'POSTED' ? '--grn' : '--gry'}>{EXPENSE_STATUS[row.status]}</Chip>
+              <p className="text-xs text-muted">{row.status === 'VOIDED' ? `${row.voidReason} · ${row.voidedByName ?? ''}` : row.createdByName}</p></> },
+            { label: 'Aksi', render: (row) => <div className="flex flex-wrap gap-2">
+              <button className="btn s" onClick={() => setOpen(row)}>Nota</button>
+              {row.status === 'POSTED' && <button className="btn s d" onClick={() => { cancel.reset(); setVoiding(row); }}>Batalkan</button>}
+            </div> },
+          ]} />{list.pages}
+        </QueryState>
+      </Card>
+    </div>
+    <Modal open={!!open} title={open && `Nota ${open.number}`} onClose={() => setOpen(undefined)}>
+      {open && <Attachments ownerType="EXPENSE" ownerId={open.id} addOnly readOnly={open.status === 'VOIDED'} />}
+    </Modal>
+    <Modal open={!!voiding} title={voiding && `Batalkan ${voiding.number}`} onClose={() => { if (!cancel.isPending) setVoiding(undefined); }}>
+      {voiding && <Form onSubmit={(form) => cancel.mutate(form)} pending={cancel.isPending} error={cancel.error} action="Batalkan pengeluaran">
+        <p className="text-sm text-muted md:col-span-2">{voiding.description} · {rp(voiding.amount)}. Nomor tetap tercatat, tetapi tidak dihitung di laporan.</p>
+        <label className="md:col-span-2">Alasan<input name="reason" required minLength={3} maxLength={300} placeholder="Mis. dobel input, salah nominal" /></label>
+      </Form>}
+    </Modal>
+  </>;
+}

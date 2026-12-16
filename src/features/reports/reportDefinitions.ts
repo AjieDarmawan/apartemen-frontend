@@ -3,6 +3,7 @@ import { DEPOSIT_STATUS, INVOICE_STATUS, INVOICE_TYPES, PAYMENT_METHODS } from '
 import { GUEST_STATUS, MAINTENANCE_CATEGORIES, PRIORITIES, TICKET_STATUS } from '@/features/operations/labels';
 import { COMPLAINT_CATEGORIES, COMPLAINT_STATUS } from '@/features/frontoffice/labels';
 import { UNIT_STATUS } from '@/lib/format';
+import { BILL_STATUS, CASH_FLOW, EXPENSE_CATEGORIES, EXPENSE_STATUS, monthLabel } from '@/features/building/labels';
 
 /** Satu bentuk longgar untuk semua baris laporan; tiap laporan hanya mengisi kolomnya sendiri. */
 export interface ReportRow {
@@ -19,6 +20,7 @@ export interface ReportRow {
   priority?: string; ticketStatus?: string; cost?: number; assignedTo?: string | null; reportedBy?: string | null;
   category?: string; complaintStatus?: string; reporterName?: string; resolvedAt?: string | null; hours?: number; slaMet?: boolean; escalated?: boolean; rating?: number | null; reopened?: number;
   source?: string; scheduledFor?: string | null;
+  flow?: string; vendor?: string | null; propertyName?: string | null; expenseStatus?: string; unitNumber?: string | null; ownerName?: string; period?: string | null;
   booking?: { id: string; code: string; guest: { fullName: string; phone: string }; unit: { number: string; unitType: { name: string } } };
   guest?: { fullName: string; phone?: string }; unit?: { number: string; unitType?: { name: string } };
 }
@@ -240,6 +242,61 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
       { label: 'Eskalasi', as: 'number', value: (rows) => rows.filter((row) => row.escalated).length },
     ],
   },
+  {
+    key: 'cashflow', label: 'Arus kas', permission: 'report.financial', scope: 'period',
+    about: 'Semua uang masuk (pembayaran sewa yang sah, iuran gedung) dan keluar (pengeluaran, pengembalian deposit) pada periode. Transaksi yang dibatalkan tidak dihitung.',
+    filter: { label: 'Arah', field: 'flow', options: CASH_FLOW },
+    columns: [
+      { label: 'Tanggal', as: 'day', value: (row) => row.date }, { label: 'Kategori', value: (row) => `${name(CASH_FLOW, row.flow)} · ${row.category}` }, { label: 'Keterangan', value: (row) => row.description },
+      { label: 'Metode', value: (row) => name(PAYMENT_METHODS, row.method) }, { label: 'Referensi', value: (row) => row.reference },
+      { label: 'Jumlah (− keluar)', as: 'money', value: (row) => (row.flow === 'OUT' ? -(row.amount ?? 0) : row.amount) },
+    ],
+    totals: [
+      { label: 'Uang masuk', as: 'money', value: (rows) => rows.reduce((total, row) => total + (row.flow === 'IN' ? row.amount ?? 0 : 0), 0) },
+      { label: 'Uang keluar', as: 'money', value: (rows) => rows.reduce((total, row) => total + (row.flow === 'OUT' ? row.amount ?? 0 : 0), 0) },
+      { label: 'Arus kas bersih', as: 'money', value: (rows) => rows.reduce((total, row) => total + (row.flow === 'IN' ? 1 : -1) * (row.amount ?? 0), 0) },
+    ],
+  },
+  {
+    key: 'expenses', label: 'Pengeluaran', permission: 'report.financial', scope: 'period',
+    about: 'Pengeluaran menurut tanggalnya, termasuk yang dibatalkan (tidak ikut dijumlah).',
+    filter: { label: 'Kategori', field: 'category', options: EXPENSE_CATEGORIES },
+    columns: [
+      { label: 'Tanggal', as: 'day', value: (row) => row.date }, { label: 'Nomor', value: (row) => row.number },
+      { label: 'Kategori', value: (row) => name(EXPENSE_CATEGORIES, row.category) }, { label: 'Keterangan', value: (row) => row.description },
+      { label: 'Vendor', value: (row) => row.vendor }, { label: 'Properti', value: (row) => row.propertyName ?? 'Umum' },
+      { label: 'Metode', value: (row) => name(PAYMENT_METHODS, row.method) }, { label: 'Status', value: (row) => name(EXPENSE_STATUS, row.expenseStatus) },
+      { label: 'Dicatat oleh', value: (row) => row.createdBy }, money('Jumlah', 'amount'),
+    ],
+    totals: [{ label: 'Total pengeluaran', as: 'money', value: (rows) => rows.reduce((total, row) => total + (row.expenseStatus === 'POSTED' ? row.amount ?? 0 : 0), 0) }],
+  },
+  {
+    key: 'building-invoices', label: 'Tagihan iuran', permission: 'report.financial', scope: 'period',
+    about: 'Tagihan iuran & utilitas ke pemilik unit yang terbit pada periode ini, dengan pembayaran dan sisanya.',
+    filter: { label: 'Status', field: 'invoiceStatus', options: BILL_STATUS },
+    columns: [
+      { label: 'Terbit', as: 'day', value: (row) => row.date }, { label: 'Nomor', value: (row) => row.number }, { label: 'Unit', value: (row) => row.unitNumber },
+      { label: 'Pemilik', value: (row) => row.ownerName }, { label: 'Periode', value: (row) => (row.period ? monthLabel(row.period) : 'Manual') },
+      { label: 'Jatuh tempo', as: 'day', value: (row) => row.dueDate }, { label: 'Status', value: (row) => name(BILL_STATUS, row.invoiceStatus) },
+      money('Tagihan', 'total'), money('Dibayar', 'paidAmount'), money('Sisa', 'outstanding'),
+    ],
+    totals: [
+      { label: 'Ditagih', as: 'money', value: (rows) => rows.reduce((total, row) => total + (row.invoiceStatus === 'CANCELLED' ? 0 : row.total ?? 0), 0) },
+      { label: 'Dibayar', as: 'money', value: (rows) => rows.reduce((total, row) => total + (row.invoiceStatus === 'CANCELLED' ? 0 : row.paidAmount ?? 0), 0) },
+      total('Sisa', 'outstanding'),
+    ],
+  },
+  {
+    key: 'building-arrears', label: 'Tunggakan iuran', permission: 'report.financial', scope: 'now',
+    about: 'Tagihan iuran yang belum lunas saat ini, diurutkan dari jatuh tempo terlama.',
+    columns: [
+      { label: 'Nomor', value: (row) => row.number }, { label: 'Unit', value: (row) => row.unitNumber }, { label: 'Pemilik', value: (row) => row.ownerName },
+      { label: 'Telepon', value: (row) => row.phone }, { label: 'Periode', value: (row) => (row.period ? monthLabel(row.period) : 'Manual') },
+      { label: 'Jatuh tempo', as: 'day', value: (row) => row.dueDate }, { label: 'Telat (hari)', as: 'number', value: (row) => row.lateDays || null },
+      money('Tagihan', 'total'), money('Sisa', 'outstanding'),
+    ],
+    totals: [total('Total tunggakan', 'outstanding'), { label: 'Lewat jatuh tempo', as: 'money', value: (rows) => rows.reduce((sum, row) => sum + ((row.lateDays ?? 0) > 0 ? row.outstanding ?? 0 : 0), 0) }],
+  },
   operational('bookings', 'Semua booking', 'Semua booking yang mulai pada periode ini, apa pun statusnya. Maksimal 500 baris terbaru.'),
   operational('check-ins', 'Check-in', 'Penyewa yang sudah masuk, menurut tanggal mulai sewa. Maksimal 500 baris terbaru.'),
   operational('check-outs', 'Check-out', 'Penyewa yang sudah keluar, menurut tanggal selesai sewa. Maksimal 500 baris terbaru.'),
@@ -252,5 +309,6 @@ export const REPORT_PAGES: Record<string, { title: string; subtitle: string; key
   unit: { title: 'Laporan unit & okupansi', subtitle: 'Status unit hari ini dan kinerja tiap unit pada periode.', keys: ['occupancy', 'units'] },
   penyewa: { title: 'Laporan penyewa & tamu', subtitle: 'Daftar penyewa dan kunjungan tamu.', keys: ['guests', 'visitors'] },
   maintenance: { title: 'Laporan maintenance', subtitle: 'Tiket perbaikan, status, dan biayanya.', keys: ['maintenance'] },
+  'keuangan-gedung': { title: 'Arus kas & keuangan gedung', subtitle: 'Uang masuk dan keluar, pengeluaran, tagihan iuran ke pemilik, dan tunggakannya.', keys: ['cashflow', 'expenses', 'building-invoices', 'building-arrears'] },
   komplain: { title: 'Laporan komplain & helpdesk', subtitle: 'Jumlah komplain, ketepatan SLA, eskalasi, dan kepuasan pelapor.', keys: ['complaints'] },
 };

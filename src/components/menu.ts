@@ -46,11 +46,17 @@ export const TENANT_MENU: MenuGroup[] = [
       { path: '/serah-terima', label: 'Serah terima shift', icon: 'receipt', anyOf: ['shift.handover'] },
     ] },
     { path: '/maintenance', label: 'Maintenance & perbaikan', icon: 'hammer-and-wrench', anyOf: ['maintenance.create', 'maintenance.manage'] },
+    { label: 'Keuangan gedung', icon: 'classical-building', children: [
+      { path: '/pemilik', label: 'Pemilik unit', icon: 'key', anyOf: ['owner.manage', 'building.billing'] },
+      { path: '/iuran', label: 'Iuran & utilitas', icon: 'receipt', anyOf: ['building.billing', 'meter.record'] },
+      { path: '/pengeluaran', label: 'Pengeluaran', icon: 'money-bag', anyOf: ['expense.manage'] },
+    ] },
   ] },
   { label: 'Manajemen bisnis', items: [
     { label: 'Laporan & analitik', icon: 'bar-chart', children: [
       { path: '/laporan', label: 'Penjualan & pendapatan', icon: 'chart-increasing', anyOf: ['report.financial'] },
       { path: '/laporan/keuangan', label: 'Keuangan', icon: 'money-bag', anyOf: ['report.financial'] },
+      { path: '/laporan/keuangan-gedung', label: 'Arus kas & iuran', icon: 'classical-building', anyOf: ['report.financial'] },
       { path: '/laporan/booking', label: 'Booking & sewa', icon: 'calendar', anyOf: ['report.operational', 'report.financial'] },
       { path: '/laporan/unit', label: 'Unit & okupansi', icon: 'door', anyOf: ['report.operational', 'report.financial'] },
       { path: '/laporan/penyewa', label: 'Penyewa & tamu', icon: 'people-hugging', anyOf: ['report.operational'] },
