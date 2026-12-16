@@ -39,8 +39,13 @@ export const TENANT_MENU: MenuGroup[] = [
     ] },
   ] },
   { label: 'Manajemen operasional', items: [
+    { label: 'Front office', icon: 'identification-card', children: [
+      { path: '/tamu', label: 'Pengunjung (buku tamu)', icon: 'identification-card', anyOf: ['visitor.manage'] },
+      { path: '/komplain', label: 'Komplain', icon: 'bell', anyOf: ['complaint.manage'] },
+      { path: '/paket', label: 'Paket & barang', icon: 'package', anyOf: ['parcel.manage'] },
+      { path: '/serah-terima', label: 'Serah terima shift', icon: 'receipt', anyOf: ['shift.handover'] },
+    ] },
     { path: '/maintenance', label: 'Maintenance & perbaikan', icon: 'hammer-and-wrench', anyOf: ['maintenance.create', 'maintenance.manage'] },
-    { path: '/tamu', label: 'Pengunjung (buku tamu)', icon: 'identification-card', anyOf: ['visitor.manage'] },
   ] },
   { label: 'Manajemen bisnis', items: [
     { label: 'Laporan & analitik', icon: 'bar-chart', children: [
@@ -52,6 +57,7 @@ export const TENANT_MENU: MenuGroup[] = [
       { path: '/laporan/maintenance', label: 'Maintenance', icon: 'hammer-and-wrench', anyOf: ['report.operational'] },
     ] },
     { path: '/pengguna', label: 'Manajemen tim (user)', icon: 'shield', anyOf: ['user.manage'] },
+    { path: '/aktivitas', label: 'Log aktivitas', icon: 'magnifying-glass-tilted-left', anyOf: ['activity.view'] },
   ] },
   { label: 'Konfigurasi & sistem', items: [
     { path: '/perusahaan', label: 'Profil perusahaan', icon: 'classical-building', anyOf: ['settings.manage'] },
