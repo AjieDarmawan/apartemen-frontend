@@ -1,0 +1,20 @@
+export const rp = (n: number | null | undefined) => `Rp ${Math.round(n ?? 0).toLocaleString('id-ID')}`;
+const d = (s: string) => { const [y, m, day] = s.split('-').map(Number); return new Date(y!, m! - 1, day); };
+export const fd = (s: string, withYear = false) =>
+  d(s).toLocaleDateString('id-ID', withYear ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' });
+export const longDate = (s: string) => d(s).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+export const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+
+export const UNIT_STATUS: Record<string, { label: string; color: string }> = {
+  AVAILABLE: { label: 'Tersedia', color: '--pri' },
+  RESERVED: { label: 'Ditahan', color: '--amb' },
+  BOOKED: { label: 'Booking', color: '--blu' },
+  OCCUPIED: { label: 'Terisi', color: '--vio' },
+  CLEANING: { label: 'Cleaning', color: '--cya' },
+  MAINTENANCE: { label: 'Maintenance', color: '--red' },
+  INACTIVE: { label: 'Nonaktif', color: '--gry' },
+};
+export const COMPANY_STATUS: Record<string, { label: string; color: string }> = {
+  ACTIVE: { label: 'Aktif', color: '--grn' }, TRIAL: { label: 'Trial', color: '--amb' },
+  SUSPENDED: { label: 'Suspended', color: '--red' }, INACTIVE: { label: 'Nonaktif', color: '--gry' },
+};

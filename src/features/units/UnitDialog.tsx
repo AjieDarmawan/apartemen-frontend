@@ -1,0 +1,71 @@
+import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { get, patch } from '../../lib/api';
+import { useAuth } from '../../lib/auth';
+import { fd, rp, UNIT_STATUS } from '../../lib/format';
+import { Chip, ErrorState, Loading, Modal, useToast } from '../../components/ui';
+import type { UnitDetail } from './types';
+
+const OP_LABEL = { READY: 'Siap huni', CLEANING: 'Cleaning', MAINTENANCE: 'Maintenance', INACTIVE: 'Nonaktif' } as const;
+const NEXT: Record<string, (keyof typeof OP_LABEL)[]> = { READY: ['CLEANING', 'MAINTENANCE', 'INACTIVE'], CLEANING: ['READY', 'MAINTENANCE'], MAINTENANCE: ['READY', 'CLEANING'], INACTIVE: ['READY'] };
+const BK_COLOR: Record<string, string> = { CHECKED_IN: '--vio', CONFIRMED: '--blu', AWAITING_PAYMENT: '--amb', PENDING: '--amb', COMPLETED: '--grn', CANCELLED: '--gry', EXPIRED: '--gry', CHECKED_OUT: '--cya' };
+
+export function UnitDialog({ id, onClose }: { id: string | null; onClose: () => void }) {
+  const { can } = useAuth();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ['unit', id], queryFn: () => get<UnitDetail>(`/units/${id}`).then((r) => r.data), enabled: !!id });
+  const [next, setNext] = useState('');
+  const [reason, setReason] = useState('');
+  useEffect(() => { setNext(''); setReason(''); }, [id]);
+  const m = useMutation({
+    mutationFn: () => patch(`/units/${id}/status`, { status: next, reason: reason || undefined }),
+    onSuccess: () => { toast(`Unit ${q.data?.number} → ${OP_LABEL[next as keyof typeof OP_LABEL]}`); qc.invalidateQueries({ queryKey: ['units'] }); qc.invalidateQueries({ queryKey: ['unit', id] }); setNext(''); },
+    onError: (e) => toast(e.message, true),
+  });
+  const u = q.data;
+  const s = u && UNIT_STATUS[u.status]!;
+  const options = u ? NEXT[u.operationalStatus]!.filter((x) => x !== 'INACTIVE' || can('unit.manage')) : [];
+
+  return (
+    <Modal open={!!id} onClose={onClose} title={u ? <>Unit {u.number} <Chip color={s!.color}>{s!.label}</Chip></> : 'Unit'}
+      footer={u && can('unit.status.update') && options.length > 0 ? (
+        <>
+          <select aria-label="Status operasional baru" value={next} onChange={(e) => setNext(e.target.value)} style={{ width: 'auto' }}>
+            <option value="">Ubah status operasional…</option>
+            {options.map((o) => <option key={o} value={o}>{OP_LABEL[o]}</option>)}
+          </select>
+          {next && <input aria-label="Alasan" placeholder="Alasan (opsional)" value={reason} onChange={(e) => setReason(e.target.value)} style={{ width: 220 }} />}
+          <button className="btn p" disabled={!next || m.isPending} onClick={() => m.mutate()}>Simpan</button>
+        </>
+      ) : undefined}>
+      {q.isLoading && <Loading />}
+      {q.error && <ErrorState error={q.error} retry={() => q.refetch()} />}
+      {u && (
+        <>
+          <div className="grid g2">
+            <div className="rcpt"><dl>
+              <dt>Tipe</dt><dd>{u.unitType.name} · {u.unitType.bedrooms || 'Studio'} KT / {u.unitType.bathrooms} KM</dd>
+              <dt>Lokasi</dt><dd>{u.tower.name} · Lantai {u.floor}</dd>
+              <dt>Luas</dt><dd>{u.areaM2} m² · kapasitas {u.unitType.capacity} orang</dd>
+              <dt>Status fisik</dt><dd>{OP_LABEL[u.operationalStatus]}</dd>
+              {u.pricing && <><dt>Harga</dt><dd>{rp(u.pricing.daily)}/malam · {rp(u.pricing.weekly)}/minggu · {rp(u.pricing.monthly)}/bulan</dd><dt>Deposit</dt><dd>{rp(u.pricing.deposit)}</dd></>}
+            </dl></div>
+            <div className="rcpt">
+              <b>Penghuni saat ini</b>
+              <p className="note">{u.currentBooking ? `${u.currentBooking.guestName} · ${u.currentBooking.code} · s/d ${fd(u.currentBooking.endDate, true)}` : 'Tidak ada penghuni'}</p>
+              <b>Booking berikutnya</b>
+              <p className="note">{u.nextBooking ? `${u.nextBooking.code} · ${fd(u.nextBooking.startDate)} – ${fd(u.nextBooking.endDate, true)}` : 'Belum ada'}</p>
+            </div>
+          </div>
+          <h3>Riwayat penyewaan</h3>
+          {u.history.length ? (
+            <div className="scroll"><table className="stack"><thead><tr><th>Booking</th><th>Penyewa</th><th>Periode</th><th>Status</th></tr></thead><tbody>
+              {u.history.map((h) => <tr key={h.id}><td>{h.code}</td><td>{h.guestName}</td><td>{fd(h.startDate)} – {fd(h.endDate, true)}</td><td><Chip color={BK_COLOR[h.status] ?? '--gry'}>{h.status.replace('_', ' ').toLowerCase()}</Chip></td></tr>)}
+            </tbody></table></div>
+          ) : <p className="note">Belum ada riwayat</p>}
+        </>
+      )}
+    </Modal>
+  );
+}
