@@ -9,12 +9,16 @@ import { patch, post } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { usePrint } from '@/features/print/usePrint';
 import { usePropertyPicker } from '@/features/building/usePropertyPicker';
-import { CodeInput, qrDataUrl } from './QrCode';
+import Link from 'next/link';
+import { CodeInput, patrolUrl, qrDataUrl } from './QrCode';
 import { CAMERA_COLORS, CAMERA_STATUS, when } from './labels';
 
 type Checkpoint = { id: string; propertyId: string; name: string; location: string | null; code: string; sort: number; isActive: boolean; lastScannedAt: string | null };
-type Scan = { id: string; checkpointId: string; scannedAt: string; condition: 'OK' | 'ISSUE'; note: string | null; incidentId: string | null; checkpoint: { name: string; location: string | null } };
-type Round = {
+type Scan = {
+  id: string; checkpointId: string; scannedAt: string; condition: 'OK' | 'ISSUE'; note: string | null; incidentId: string | null; checkpoint: { name: string; location: string | null };
+  latitude: number | null; longitude: number | null; accuracyM: number | null;
+};
+export type Round = {
   id: string; code: string; propertyId: string; status: string; startedAt: string; finishedAt: string | null; checkpointTotal: number; notes: string | null;
   startedByName: string | null; scans: Scan[]; remaining: { id: string; name: string; location: string | null }[];
 };
@@ -60,7 +64,7 @@ function RoundsTab() {
 
   return <div className="space-y-4">
     <QueryState pending={current.isPending} error={current.error}>
-      {round ? <Card title={`Ronde ${round.code}`} subtitle={`Mulai ${when(round.startedAt)} · ${round.scans.length} dari ${round.checkpointTotal} titik`}>
+      {round ? <Card title={`Ronde ${round.code}`} subtitle={`Mulai ${when(round.startedAt)} · ${round.scans.length} dari ${round.checkpointTotal} titik`} actions={<Link className="btn" href="/patroli/scan">Mode pindai HP</Link>}>
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="space-y-3">
             <CodeInput label="Kode titik patroli" onCode={(value) => { scan.reset(); setCode(value.toUpperCase()); }} />
@@ -75,7 +79,7 @@ function RoundsTab() {
             <label className="md:col-span-2">Catatan ronde{round.remaining.length > 0 && ' (wajib: jelaskan titik yang terlewat)'}<input name="notes" maxLength={500} required={round.remaining.length > 0} /></label>
           </Form>
         </div>
-      </Card> : <Card title="Mulai ronde patroli">
+      </Card> : <Card title="Mulai ronde patroli" actions={<Link className="btn" href="/patroli/scan">Mode pindai HP</Link>}>
         <div className="flex flex-wrap items-end gap-3">{picker.select}
           <button className="btn p" disabled={start.isPending || !picker.propertyId} onClick={() => start.mutate(undefined)}>Mulai patroli</button>
         </div>
@@ -116,6 +120,7 @@ function ScanList({ scans }: { scans: Scan[] }) {
   return <ul className="space-y-1 text-sm">{scans.map((scan) => <li key={scan.id}>
     <Chip color={scan.condition === 'OK' ? '--grn' : '--red'}>{scan.condition === 'OK' ? 'Aman' : 'Masalah'}</Chip> <b>{scan.checkpoint.name}</b>
     <span className="text-muted"> · {new Date(scan.scannedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}{scan.note && ` · ${scan.note}`}</span>
+    {scan.latitude !== null && scan.longitude !== null && <> · <a className="text-primary underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${scan.latitude},${scan.longitude}`}>GPS ±{scan.accuracyM} m</a></>}
   </li>)}</ul>;
 }
 
@@ -143,7 +148,7 @@ function CheckpointsTab() {
   const propertyName = picker.properties.data?.find((row) => row.id === picker.propertyId)?.name ?? '';
 
   async function printSheet(rows: Checkpoint[]) {
-    const codes = await Promise.all(rows.map((row) => qrDataUrl(row.code, 200)));
+    const codes = await Promise.all(rows.map((row) => qrDataUrl(patrolUrl(row.code), 200)));
     print(<article className="doc">
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10mm' }}>
         {rows.map((row, index) => <div key={row.id} style={{ border: '1px dashed #999', padding: '6mm', textAlign: 'center', breakInside: 'avoid' }}>
@@ -154,6 +159,7 @@ function CheckpointsTab() {
           <p style={{ fontSize: '12pt' }}><b>{row.name}</b></p>
           {row.location && <p style={{ fontSize: '9pt' }}>{row.location}</p>}
           <p style={{ fontSize: '10pt', letterSpacing: '2pt' }}>{row.code}</p>
+          <p style={{ fontSize: '8pt' }}>Pindai dengan HP petugas saat patroli</p>
         </div>)}
       </div>
     </article>, 'A4', `QR titik patroli ${propertyName}`);
@@ -169,7 +175,7 @@ function CheckpointsTab() {
       </Form>
     </Card>
     <Card title="Titik patroli" actions={active.length > 0 && <button className="btn" disabled={printing} onClick={() => void printSheet(active)}>Cetak semua QR</button>}>
-      <p className="note mb-3">Tempel QR di setiap titik. Petugas memindainya saat patroli; kodenya juga bisa diketik.</p>
+      <p className="note mb-3">Tempel QR di setiap titik. Satpam memindainya dengan HP (tombol Pindai di menu Pindai patroli, atau kamera HP biasa) saat patroli; kodenya juga bisa diketik.</p>
       {Boolean(toggle.error) && <ErrorState error={toggle.error} />}
       <QueryState pending={list.isPending && !!picker.propertyId} error={list.error}>
         <DataTable rows={list.data ?? []} empty="Belum ada titik patroli" columns={[

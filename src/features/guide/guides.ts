@@ -436,6 +436,22 @@ export const GUIDES: Record<string, Guide> = {
     ],
     next: ['/kejadian', '/maintenance', '/laporan/keamanan'],
   },
+  '/patroli/scan': {
+    title: 'Pindai patroli (HP)',
+    purpose: 'Mode patroli untuk HP satpam: pindai QR di setiap titik, catat kondisinya, dan selesaikan ronde.',
+    steps: [
+      { text: 'Datangi titik pertama, klik [Pindai QR titik], dan arahkan kamera ke QR yang tertempel. Bisa juga memakai aplikasi kamera HP biasa: tautan di QR langsung membuka halaman ini.' },
+      { text: 'Pilih [Aman] atau [Ada masalah]. Ada masalah wajib diberi catatan, dan bisa langsung dibuatkan laporan kejadian.' },
+      { text: 'Klik [Mulai ronde & catat titik] di titik pertama; titik berikutnya cukup [Catat titik].' },
+      { text: 'Setelah semua titik, klik [Selesaikan ronde]. Titik yang terlewat wajib diberi alasan.' },
+    ],
+    tips: [
+      { text: 'Izinkan akses kamera dan lokasi saat diminta browser. Lokasi GPS ikut tercatat sebagai bukti petugas berada di titik.' },
+      { text: 'Kamera di dalam aplikasi butuh alamat HTTPS. Bila tidak bisa dibuka, pindai QR dengan aplikasi kamera HP, atau ketik kode di bawah QR.' },
+      { text: 'Tambahkan halaman ini ke layar utama HP (menu browser › Tambahkan ke Layar Utama) supaya terbuka seperti aplikasi.' },
+    ],
+    next: ['/patroli', '/kejadian'],
+  },
   '/barang-temuan': {
     title: 'Barang temuan & kehilangan',
     purpose: 'Mencatat barang yang ditemukan di gedung dan laporan kehilangan dari penghuni atau tamu, sampai barang kembali ke pemiliknya.',

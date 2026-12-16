@@ -48,6 +48,7 @@ export const TENANT_MENU: MenuGroup[] = [
     { label: 'Keamanan', icon: 'shield', children: [
       { path: '/pos-jaga', label: 'Pos jaga', icon: 'door', anyOf: ['gate.log'] },
       { path: '/kejadian', label: 'Kejadian & darurat', icon: 'bell', anyOf: ['incident.report'] },
+      { path: '/patroli/scan', label: 'Pindai patroli (HP)', icon: 'shield', anyOf: ['security.patrol'] },
       { path: '/patroli', label: 'Patroli & CCTV', icon: 'desktop-computer', anyOf: ['security.patrol', 'security.manage'] },
       { path: '/barang-temuan', label: 'Barang temuan', icon: 'magnifying-glass-tilted-left', anyOf: ['lostfound.manage'] },
     ] },

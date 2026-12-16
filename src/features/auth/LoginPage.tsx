@@ -10,9 +10,10 @@ import { ApiError } from '../../lib/api';
 
 // Hanya untuk lingkungan dev/staging (akun dari seed backend).
 const DEMO = (process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_DEMO === 'true') ? [
-  { email: 'admin@mawar.test', title: 'Admin / Owner', desc: 'Ratih · Apartemen Mawar — semua modul' },
-  { email: 'bambang@mawar.test', title: 'Supervisor (SPV)', desc: 'Bambang · operasional, properti, dan unit' },
-  { email: 'rina@mawar.test', title: 'Resepsionis', desc: 'Rina · booking, check-in/out, dan pembayaran' },
+  { email: 'admin@anwa.test', title: 'Admin / Owner', desc: 'Ratih · Anwa Residence Bintaro — semua modul' },
+  { email: 'bambang@anwa.test', title: 'Supervisor (SPV)', desc: 'Bambang · operasional, properti, dan unit' },
+  { email: 'rina@anwa.test', title: 'Resepsionis', desc: 'Rina · booking, check-in/out, dan pembayaran' },
+  { email: 'agus@anwa.test', title: 'Satpam', desc: 'Agus · pos jaga, patroli (pindai QR dari HP), kejadian' },
   { email: 'superadmin@tip.test', title: 'Admin TIP', desc: 'Kelola tenant SaaS, paket, dan monitoring' },
 ] : [];
 const DEMO_PASSWORD = 'Demo12345!';

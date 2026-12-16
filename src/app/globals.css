@@ -620,3 +620,8 @@ dialog:has(.booking-slip) .mb { padding: 16px; background: var(--panel2); }
 .nav-sub{display:grid;gap:2px;margin:0 0 4px 21px;padding-left:10px;border-left:1px solid var(--line)}
 .nav a.sub-link{min-height:32px;font-size:12.5px;padding-block:5px}
 .nav a.sub-link .icon3d{width:18px;height:18px}
+
+/* Pemindai QR (pos jaga, patroli dari HP) */
+.qr-scanner{position:relative;width:100%;max-width:420px;aspect-ratio:1;overflow:hidden;border-radius:16px;background:#000}
+.qr-scanner video{width:100%;height:100%;object-fit:cover}
+.qr-frame{position:absolute;inset:18%;border:3px solid rgba(255,255,255,.9);border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}

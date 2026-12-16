@@ -13,7 +13,7 @@ export function SessionGate({ scope, permissions, children }: { scope?: 'TENANT'
 
   useEffect(() => {
     if (!ready) return;
-    if (!user) router.replace(scope ? `/login?from=${encodeURIComponent(pathname)}` : '/login');
+    if (!user) router.replace(scope ? `/login?from=${encodeURIComponent(pathname + window.location.search)}` : '/login'); // query ikut, mis. kode QR patroli
     else if (scope !== user.scope) router.replace(user.scope === 'PLATFORM' ? '/platform' : '/dasbor');
   }, [ready, user, scope, pathname, router]);
 
