@@ -1,6 +1,6 @@
 # PropertyOS — Frontend
 
-Vite + React 19 + TypeScript + TanStack Query + Tailwind v4. Tampilan mengikuti prototipe di `../prototype/index.html`.
+Vite + React 19 + TypeScript + TanStack Query + Tailwind v4. Tampilan mengikuti prototipe di `prototype/index.html` di repo [apartemen-backend](https://github.com/AjieDarmawan/apartemen-backend).
 
 ## Menjalankan
 ```bash

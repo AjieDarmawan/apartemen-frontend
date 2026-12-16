@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Design system PropertyOS — diambil dari prototype/index.html. Token = CSS variables; tema lewat data-theme di <html>. */
+/* Design system PropertyOS — diambil dari backend/prototype/index.html. Token = CSS variables; tema lewat data-theme di <html>. */
 @layer components {
 
 :root{color-scheme:light dark;

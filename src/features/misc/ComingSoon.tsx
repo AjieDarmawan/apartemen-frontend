@@ -17,7 +17,7 @@ export function ComingSoon({ title, milestone }: { title: string; milestone: str
         <div className="empty">
           <Hammer size={32} className="ic" />
           <p style={{ maxWidth: 520, margin: '8px auto' }}>{WHAT[milestone]}</p>
-          <p className="note">Tampilan & alurnya sudah ada di prototype: <code>apartemen/prototype/index.html</code></p>
+          <p className="note">Tampilan & alurnya sudah ada di prototype: <code>backend/prototype/index.html</code></p>
         </div>
       </Card>
     </>
