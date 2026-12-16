@@ -16,12 +16,14 @@
     "@tanstack/react-query": "^5.108.7",
     "lucide-react": "1.74.0",
     "next": "16.5.1",
+    "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.3.4",
     "@types/node": "^22.20.8",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "postcss": "8.5.34",

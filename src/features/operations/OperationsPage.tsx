@@ -12,8 +12,10 @@ import { BuildingSettings } from '@/features/building/BuildingSettings';
 import { AppearanceSettings } from '@/features/settings/AppearanceSettings';
 import { fd } from '@/lib/format';
 import type { Unit } from '@/features/bookings/types';
+import { VisitorPassButton, type PassVisitor } from '@/features/security/VisitorPass';
+import { ID_TYPES } from '@/features/security/labels';
 
-type Visitor = { id: string; name: string; unitNumber?: string; purpose: string; arrivedAt: string; departedAt?: string };
+type Visitor = PassVisitor & { idType: string | null; idNumberLast4: string | null; phone: string | null };
 type Notification = { id: string; message: string; readAt?: string; createdAt: string };
 type DownPaymentType = 'NONE' | 'PERCENT_TOTAL' | 'PERCENT_RENT' | 'FIXED';
 type Settings = {
@@ -26,27 +28,42 @@ export function VisitorsPage() {
   const units = useResource<Unit[]>('/units');
   const filters = useFilters();
   const list = useList<Visitor>(`/visitors?${filters.params}`);
-  const save = useWrite((form: FormData) => post('/visitors', { unitId: Text(form, 'unitId'), name: Text(form, 'name'), purpose: Text(form, 'purpose'), vehiclePlate: Text(form, 'vehiclePlate') }));
+  const [formKey, setFormKey] = useState(0);
+  const [saved, setSaved] = useState<Visitor>();
+  const save = useWrite((form: FormData) => post<Visitor>('/visitors', {
+    unitId: Text(form, 'unitId'), name: Text(form, 'name'), purpose: Text(form, 'purpose'), vehiclePlate: Text(form, 'vehiclePlate') || undefined,
+    phone: Text(form, 'phone') || undefined, idType: Text(form, 'idType') || undefined, idNumber: Text(form, 'idNumber') || undefined,
+  }), ({ data }) => { setFormKey((key) => key + 1); setSaved({ ...data, unitNumber: units.data?.find((unit) => unit.id === data.unitId)?.number }); });
   const depart = useWrite((id: string) => post(`/visitors/${id}/check-out`));
 
   return <><PageHeader title="Buku tamu" subtitle="Catat tamu yang berkunjung ke unit penyewa. Untuk orang yang mau menyewa, buat Booking baru." />
     <div className="space-y-4">
-      <Card title="Registrasi tamu"><Form onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error ?? units.error} action="Catat kedatangan">
+      <Card title="Registrasi tamu"><Form key={formKey} onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error ?? units.error} action="Catat kedatangan">
         <UnitField units={units.data} />
         <label>Nama tamu<input name="name" required minLength={2} maxLength={120} /></label>
         <label>Keperluan<input name="purpose" required minLength={2} maxLength={200} /></label>
-        <label>Nomor kendaraan<input name="vehiclePlate" maxLength={20} /></label>
-      </Form>{save.isSuccess && <p className="mt-3 text-sm text-primary" role="status">Kedatangan tercatat.</p>}</Card>
-      <Card title="Daftar kunjungan"><ListFilters filters={filters} search="Nama atau keperluan" status={{ IN: 'Masih di dalam', OUT: 'Sudah keluar' }} periodLabel="Tanggal datang" />
+        <label>Nomor kendaraan<input name="vehiclePlate" maxLength={20} style={{ textTransform: 'uppercase' }} /></label>
+        <label>No. HP<input name="phone" type="tel" maxLength={30} /></label>
+        <label>Identitas<select name="idType"><option value="">Tidak dicatat</option>{Object.entries(ID_TYPES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        <label>Nomor identitas<input name="idNumber" minLength={4} maxLength={40} placeholder="Hanya 4 digit terakhir yang disimpan" /></label>
+      </Form>{saved && <div className="mt-3 flex flex-wrap items-center gap-3" role="status">
+        <p className="text-sm text-primary">Kedatangan {saved.name} tercatat. Kode kartu tamu: <b>{saved.passCode}</b></p>
+        <VisitorPassButton visitor={saved} />
+      </div>}</Card>
+      <Card title="Daftar kunjungan"><ListFilters filters={filters} search="Nama, keperluan, plat, atau kode kartu" status={{ IN: 'Masih di dalam', OUT: 'Sudah keluar' }} periodLabel="Tanggal datang" />
         <QueryState pending={list.result.isPending} error={list.result.error}>
         {depart.error && <ErrorState error={depart.error} />}
         <DataTable rows={list.result.data?.data ?? []} columns={[
-          { label: 'Nama', render: (row) => <b>{row.name}</b> }, { label: 'Unit', render: (row) => row.unitNumber },
+          { label: 'Nama', render: (row) => <><b>{row.name}</b><p className="text-xs text-muted">{[row.phone, row.idType && `${ID_TYPES[row.idType] ?? row.idType}${row.idNumberLast4 ? ` …${row.idNumberLast4}` : ''}`, row.vehiclePlate].filter(Boolean).join(' · ')}</p></> },
+          { label: 'Unit', render: (row) => row.unitNumber },
           { label: 'Keperluan', render: (row) => row.purpose },
           { label: 'Masuk', render: (row) => new Date(row.arrivedAt).toLocaleString('id-ID') },
           { label: 'Keluar', render: (row) => row.departedAt ? new Date(row.departedAt).toLocaleString('id-ID') : '—' },
           { label: 'Status', render: (row) => <Chip color={row.departedAt ? '--gry' : '--grn'}>{row.departedAt ? 'Sudah keluar' : 'Masih di dalam'}</Chip> },
-          { label: 'Aksi', render: (row) => !row.departedAt && <button className="btn s" disabled={depart.isPending} onClick={() => depart.mutate(row.id)}>Catat keluar</button> },
+          { label: 'Kartu', render: (row) => row.passCode && <code>{row.passCode}</code> },
+          { label: 'Aksi', render: (row) => !row.departedAt && <div className="flex flex-wrap gap-2">
+            <button className="btn s" disabled={depart.isPending} onClick={() => depart.mutate(row.id)}>Catat keluar</button><VisitorPassButton visitor={row} />
+          </div> },
         ]} />{list.pages}
       </QueryState></Card>
     </div>

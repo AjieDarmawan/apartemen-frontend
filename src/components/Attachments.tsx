@@ -7,7 +7,7 @@ import { useAuth } from '@/lib/auth';
 import { ErrorState, useToast } from './ui';
 import { useResource, useWrite } from './Workspace';
 
-export type OwnerType = 'GUEST' | 'PROPERTY' | 'UNIT' | 'PAYMENT' | 'COMPANY' | 'COMPLAINT' | 'MAINTENANCE_TICKET' | 'EXPENSE' | 'UNIT_OWNER';
+export type OwnerType = 'GUEST' | 'PROPERTY' | 'UNIT' | 'PAYMENT' | 'COMPANY' | 'COMPLAINT' | 'MAINTENANCE_TICKET' | 'EXPENSE' | 'UNIT_OWNER' | 'INCIDENT' | 'LOST_FOUND';
 type StoredFile = { id: string; category: string; title: string | null; fileName: string; contentType: string; size: number; createdAt: string; previewUrl: string | null };
 
 const CATEGORY_LABEL: Record<string, string> = {
@@ -29,6 +29,8 @@ const RULES: Record<OwnerType, { categories: string[]; manage: string; open: str
   COMPLAINT: { categories: ['PHOTO', 'DOCUMENT'], manage: 'complaint.manage', open: 'complaint.manage', title: 'Foto & dokumen komplain' },
   EXPENSE: { categories: ['RECEIPT'], manage: 'expense.manage', open: 'expense.manage', title: 'Nota / kuitansi' },
   UNIT_OWNER: { categories: ['OWNERSHIP', 'ID_CARD', 'OTHER'], manage: 'owner.manage', open: 'owner.manage', title: 'Dokumen pemilik' },
+  INCIDENT: { categories: ['PHOTO', 'DOCUMENT'], manage: 'incident.report', open: 'incident.report', title: 'Foto & dokumen kejadian' },
+  LOST_FOUND: { categories: ['PHOTO'], manage: 'lostfound.manage', open: 'lostfound.manage', title: 'Foto barang' },
   MAINTENANCE_TICKET: { categories: ['BEFORE', 'AFTER'], manage: 'maintenance.create', open: 'maintenance.create', title: 'Foto sebelum & sesudah perbaikan' },
 };
 

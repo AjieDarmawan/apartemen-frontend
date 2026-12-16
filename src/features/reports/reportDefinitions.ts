@@ -4,6 +4,7 @@ import { GUEST_STATUS, MAINTENANCE_CATEGORIES, PRIORITIES, TICKET_STATUS } from 
 import { COMPLAINT_CATEGORIES, COMPLAINT_STATUS } from '@/features/frontoffice/labels';
 import { UNIT_STATUS } from '@/lib/format';
 import { RESERVATION_STATUS } from '@/features/facilities/labels';
+import { INCIDENT_STATUS, INCIDENT_TYPES, SEVERITIES } from '@/features/security/labels';
 import { BILL_STATUS, CASH_FLOW, EXPENSE_CATEGORIES, EXPENSE_STATUS, monthLabel } from '@/features/building/labels';
 
 /** Satu bentuk longgar untuk semua baris laporan; tiap laporan hanya mengisi kolomnya sendiri. */
@@ -21,6 +22,7 @@ export interface ReportRow {
   priority?: string; ticketStatus?: string; cost?: number; assignedTo?: string | null; reportedBy?: string | null;
   category?: string; complaintStatus?: string; reporterName?: string; resolvedAt?: string | null; hours?: number; slaMet?: boolean; escalated?: boolean; rating?: number | null; reopened?: number;
   source?: string; scheduledFor?: string | null;
+  severity?: string; emergency?: boolean; incidentStatus?: string; guard?: string | null; roundStatus?: string; scanned?: number; checkpointTotal?: number; coverage?: number; issues?: number;
   facilityName?: string; reserverName?: string; participants?: number; time?: string; reservationStatus?: string; fee?: number;
   flow?: string; vendor?: string | null; propertyName?: string | null; expenseStatus?: string; unitNumber?: string | null; ownerName?: string; period?: string | null;
   booking?: { id: string; code: string; guest: { fullName: string; phone: string }; unit: { number: string; unitType: { name: string } } };
@@ -245,6 +247,36 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
     ],
   },
   {
+    key: 'incidents', label: 'Kejadian keamanan', permission: 'report.operational', scope: 'period',
+    about: 'Kejadian keamanan pada periode ini: jenis, tingkat, kejadian darurat, dan lama sampai ditutup.',
+    filter: { label: 'Status', field: 'incidentStatus', options: INCIDENT_STATUS },
+    columns: [
+      { label: 'Waktu', as: 'stamp', value: (row) => row.createdAt }, { label: 'Nomor', value: (row) => row.code },
+      { label: 'Jenis', value: (row) => name(INCIDENT_TYPES, row.type) }, { label: 'Tingkat', value: (row) => name(SEVERITIES, row.severity) },
+      { label: 'Darurat', value: (row) => (row.emergency ? 'Ya' : '') }, { label: 'Lokasi', value: (row) => row.location }, { label: 'Unit', value: (row) => row.unitNumber },
+      { label: 'Uraian', value: (row) => row.description }, { label: 'Status', value: (row) => name(INCIDENT_STATUS, row.incidentStatus) },
+      { label: 'Pelapor', value: (row) => row.reportedBy }, { label: 'Lama (jam)', as: 'number', value: (row) => row.hours },
+    ],
+    totals: [
+      { label: 'Darurat', as: 'number', value: (rows) => rows.filter((row) => row.emergency).length },
+      { label: 'Belum selesai', as: 'number', value: (rows) => rows.filter((row) => row.incidentStatus !== 'RESOLVED').length },
+    ],
+  },
+  {
+    key: 'patrols', label: 'Patroli', permission: 'report.operational', scope: 'period',
+    about: 'Ronde patroli pada periode ini: berapa titik yang dipindai dari seluruh titik aktif, dan temuan masalah.',
+    columns: [
+      { label: 'Mulai', as: 'stamp', value: (row) => row.createdAt }, { label: 'Ronde', value: (row) => row.code }, { label: 'Petugas', value: (row) => row.guard },
+      { label: 'Titik dipindai', as: 'number', value: (row) => row.scanned }, { label: 'Total titik', as: 'number', value: (row) => row.checkpointTotal },
+      { label: 'Cakupan (%)', as: 'number', value: (row) => row.coverage }, { label: 'Temuan', as: 'number', value: (row) => row.issues },
+      { label: 'Durasi (menit)', as: 'number', value: (row) => row.minutes }, { label: 'Catatan', value: (row) => row.reason },
+    ],
+    totals: [
+      { label: 'Temuan', as: 'number', value: (rows) => rows.reduce((sum, row) => sum + (row.issues ?? 0), 0) },
+      { label: 'Ronde tidak lengkap', as: 'number', value: (rows) => rows.filter((row) => (row.coverage ?? 0) < 100).length },
+    ],
+  },
+  {
     key: 'cashflow', label: 'Arus kas', permission: 'report.financial', scope: 'period',
     about: 'Semua uang masuk (pembayaran sewa yang sah, iuran gedung) dan keluar (pengeluaran, pengembalian deposit) pada periode. Transaksi yang dibatalkan tidak dihitung.',
     filter: { label: 'Arah', field: 'flow', options: CASH_FLOW },
@@ -330,5 +362,6 @@ export const REPORT_PAGES: Record<string, { title: string; subtitle: string; key
   maintenance: { title: 'Laporan maintenance', subtitle: 'Tiket perbaikan, status, dan biayanya.', keys: ['maintenance'] },
   'keuangan-gedung': { title: 'Arus kas & keuangan gedung', subtitle: 'Uang masuk dan keluar, pengeluaran, tagihan iuran ke pemilik, dan tunggakannya.', keys: ['cashflow', 'expenses', 'building-invoices', 'building-arrears'] },
   fasilitas: { title: 'Laporan fasilitas', subtitle: 'Pemakaian fasilitas, biaya, dan pembatalan reservasi.', keys: ['facilities'] },
+  keamanan: { title: 'Laporan keamanan', subtitle: 'Kejadian keamanan dan kepatuhan ronde patroli.', keys: ['incidents', 'patrols'] },
   komplain: { title: 'Laporan komplain & helpdesk', subtitle: 'Jumlah komplain, ketepatan SLA, eskalasi, dan kepuasan pelapor.', keys: ['complaints'] },
 };

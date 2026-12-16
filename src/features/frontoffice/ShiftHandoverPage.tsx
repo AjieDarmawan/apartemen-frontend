@@ -15,7 +15,8 @@ type Summary = {
   activity: Record<string, number>;
   payments: { method: string; count: number; amount: number }[];
   cash: { received: number; refunded: number; spent?: number; expected: number };
-  open: { complaints: number; parcels: number; visitors: number; arrivals: number; departures: number };
+  /** incidents & lostFound belum ada di serah terima lama. */
+  open: { complaints: number; parcels: number; visitors: number; arrivals: number; departures: number; incidents?: number; lostFound?: number };
 };
 type Preview = { periodStart: string; periodEnd: string; summary: Summary };
 type Handover = {
@@ -37,6 +38,7 @@ function SummaryView({ summary }: { summary: Summary }) {
   const openRows: [string, number][] = [
     ['Komplain belum selesai', open.complaints], ['Paket belum diambil', open.parcels], ['Tamu masih di dalam', open.visitors],
     ['Check-in belum diproses', open.arrivals], ['Check-out jatuh tempo', open.departures],
+    ...(open.incidents !== undefined ? [['Kejadian keamanan belum selesai', open.incidents], ['Barang temuan disimpan', open.lostFound ?? 0]] as [string, number][] : []),
   ];
   return <div className="grid gap-4 md:grid-cols-3">
     <section className="text-sm">

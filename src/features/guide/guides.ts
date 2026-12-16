@@ -257,16 +257,20 @@ export const GUIDES: Record<string, Guide> = {
     purpose: 'Mencatat tamu yang berkunjung ke unit penyewa dan kapan keluar. Bukan untuk orang yang mau menyewa; itu lewat Booking baru.',
     steps: [
       { text: 'Pilih [Unit] tujuan, lalu isi nama tamu dan keperluannya.' },
-      { text: 'Isi [Nomor kendaraan] bila tamu membawa kendaraan.' },
-      { text: 'Klik [Catat kedatangan]. Jam masuk tercatat otomatis.' },
-      { text: 'Saat tamu pulang, klik [Catat keluar] di daftar kunjungan.' },
+      { text: 'Isi [Nomor kendaraan], [No. HP], dan identitas bila perlu. Dari nomor identitas hanya 4 digit terakhir yang disimpan.' },
+      { text: 'Klik [Catat kedatangan]. Jam masuk tercatat otomatis dan tamu mendapat kode kartu tamu 6 huruf.' },
+      { text: 'Klik [Cetak kartu] untuk mencetak kartu tamu ber-QR di printer thermal, lalu berikan ke tamu.' },
+      { text: 'Saat tamu pulang, pindai kartunya di [Pos jaga], atau klik [Catat keluar] di daftar kunjungan.' },
     ],
     statuses: [
       { label: 'Masih di dalam', color: '--grn', meaning: 'Tamu belum dicatat keluar.' },
       { label: 'Sudah keluar', color: '--gry', meaning: 'Kunjungan selesai.' },
     ],
-    tips: [{ text: 'Sebelum ganti shift, saring status [Masih di dalam] untuk melihat tamu yang belum dicatat keluar.' }],
-    next: ['/komplain', '/paket', '/serah-terima'],
+    tips: [
+      { text: 'Sebelum ganti shift, saring status [Masih di dalam] untuk melihat tamu yang belum dicatat keluar.' },
+      { text: 'Kedatangan dan kepergian tamu otomatis masuk ke log keluar-masuk di Pos jaga.' },
+    ],
+    next: ['/pos-jaga', '/komplain', '/paket', '/serah-terima'],
   },
   '/komplain': {
     title: 'Komplain & helpdesk',
@@ -380,6 +384,74 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Membatalkan reservasi yang sudah dibayar: uang bisa hangus, atau dikembalikan oleh SPV/admin.' },
     ],
     next: ['/laporan'],
+  },
+  '/pos-jaga': {
+    title: 'Pos jaga',
+    purpose: 'Mencatat keluar-masuk orang dan kendaraan, memeriksa kartu tamu, dan mengirim tanda darurat.',
+    steps: [
+      { text: 'Di [Catat keluar / masuk], pilih arah dan siapa (penghuni, kontraktor, kurir, staf, kendaraan), isi nama atau plat nomor, lalu klik [Catat].' },
+      { text: 'Tamu dicatat lewat Buku tamu agar mendapat kartu. Saat tamu keluar, pindai QR kartunya atau ketik kodenya di [Kartu tamu], lalu klik [Catat keluar].' },
+      { text: '[Masih di dalam] menunjukkan tamu yang belum keluar dan kendaraan yang catatan terakhirnya masuk (30 hari terakhir). Klik [Keluar] untuk mencatat kendaraan keluar.' },
+      { text: 'Ada kebakaran, darurat medis, atau kejadian serius? Klik [Darurat]: semua petugas keamanan, SPV, dan admin langsung mendapat notifikasi.', need: ['incident.report'] },
+    ],
+    tips: [
+      { text: '[Pindai kamera] memakai kamera HP (Chrome di Android). Scanner QR USB juga bisa: arahkan ke kolom kode, hasilnya langsung terketik.' },
+      { text: 'Plat nomor disimpan dengan huruf besar dan spasi seragam, jadi pencarian "b1234" tetap menemukan "B 1234 XY".' },
+    ],
+    next: ['/tamu', '/kejadian', '/patroli', '/serah-terima'],
+  },
+  '/kejadian': {
+    title: 'Kejadian & darurat',
+    purpose: 'Mencatat kejadian keamanan (pencurian, keributan, kebakaran, kecelakaan, dan lainnya) beserta tindak lanjut sampai selesai.',
+    steps: [
+      { text: 'Klik [Lapor kejadian], pilih jenis dan tingkat, isi lokasi, waktu, dan apa yang terjadi, lalu simpan.' },
+      { text: 'Untuk keadaan darurat klik [Darurat]: cukup isi jenis, lokasi, dan uraian singkat.' },
+      { text: 'Buka [Detail] untuk menambah foto atau dokumen kejadian.' },
+      { text: 'Kepala keamanan, SPV, atau admin mencatat [Tambah tindak lanjut] lalu [Tutup kejadian] dengan penyelesaiannya.', need: ['security.manage'] },
+    ],
+    statuses: [
+      { label: 'Baru', color: '--red', meaning: 'Belum ada tindak lanjut.' },
+      { label: 'Ditangani', color: '--amb', meaning: 'Sudah ada tindak lanjut, belum selesai.' },
+      { label: 'Selesai', color: '--grn', meaning: 'Ditutup dengan penyelesaian; lampiran tidak bisa diubah lagi.' },
+    ],
+    tips: [
+      { text: 'Kejadian darurat atau Kritis langsung diberitahukan ke semua petugas keamanan, SPV, dan admin; tingkat Tinggi ke kepala keamanan, SPV, dan admin.' },
+      { text: 'Temuan patroli bisa langsung dijadikan laporan kejadian saat memindai titik.' },
+    ],
+    next: ['/pos-jaga', '/patroli', '/laporan/keamanan'],
+  },
+  '/patroli': {
+    title: 'Patroli & CCTV',
+    purpose: 'Memastikan ronde patroli benar-benar melewati semua titik, dan memeriksa kondisi kamera CCTV.',
+    steps: [
+      { text: 'Admin/SPV menambah titik patroli di tab [Titik patroli], lalu klik [Cetak semua QR] dan tempel QR di setiap titik.', need: ['security.manage'] },
+      { text: 'Petugas memilih properti dan klik [Mulai patroli].', need: ['security.patrol'] },
+      { text: 'Di setiap titik, pindai QR (atau ketik kodenya), pilih kondisi [Aman] atau [Ada masalah], lalu klik [Catat titik].', need: ['security.patrol'] },
+      { text: 'Setelah semua titik, klik [Selesaikan ronde]. Titik yang terlewat wajib dijelaskan di catatan.', need: ['security.patrol'] },
+      { text: 'Di tab [CCTV], klik [Cek] pada kamera dan catat kondisinya.' },
+    ],
+    tips: [
+      { text: 'Satu petugas hanya bisa menjalankan satu ronde pada satu waktu.' },
+      { text: 'Kamera yang dicatat mati atau rusak otomatis dibuatkan tiket maintenance berprioritas tinggi, sekali selama tiketnya masih terbuka.' },
+    ],
+    next: ['/kejadian', '/maintenance', '/laporan/keamanan'],
+  },
+  '/barang-temuan': {
+    title: 'Barang temuan & kehilangan',
+    purpose: 'Mencatat barang yang ditemukan di gedung dan laporan kehilangan dari penghuni atau tamu, sampai barang kembali ke pemiliknya.',
+    steps: [
+      { text: 'Pilih [Barang temuan] atau [Laporan kehilangan], isi kategori, ciri-ciri, lokasi, dan waktu, lalu simpan.' },
+      { text: 'Barang temuan: catat tempat penyimpanannya dan tambahkan foto di [Detail].' },
+      { text: 'Saat pemilik datang, buka [Detail], pilih [Diserahkan ke pemilik], isi nama penerima dan bukti kepemilikan yang dicek.' },
+    ],
+    statuses: [
+      { label: 'Terbuka', color: '--amb', meaning: 'Barang masih disimpan, atau laporan kehilangan belum selesai.' },
+      { label: 'Dikembalikan', color: '--grn', meaning: 'Barang sudah diterima pemiliknya.' },
+      { label: 'Dimusnahkan / disumbangkan', color: '--gry', meaning: 'Tidak diambil dalam batas waktu yang ditetapkan pengelola.' },
+      { label: 'Ditutup', color: '--gry', meaning: 'Laporan selesai tanpa penyerahan.' },
+    ],
+    tips: [{ text: 'Daftar menandai barang temuan yang punya laporan kehilangan terbuka dengan kategori sama (dan sebaliknya) supaya mudah dicocokkan.' }],
+    next: ['/pos-jaga', '/kejadian'],
   },
   '/pemilik': {
     title: 'Pemilik unit',
