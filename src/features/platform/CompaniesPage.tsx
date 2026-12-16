@@ -1,5 +1,7 @@
+'use client';
+
 import { useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router';
+import { useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Lock, Plus } from 'lucide-react';
 import { get, post } from '../../lib/api';
@@ -8,7 +10,7 @@ import { Card, Chip, ErrorState, Loading, Modal, PageHeader, useToast } from '..
 import type { CompanyRow, Plan } from './types';
 
 export function CompaniesPage({ usageView = false }: { usageView?: boolean }) {
-  const [params] = useSearchParams();
+  const params = useSearchParams();
   const [q, setQ] = useState(params.get('q') ?? '');
   const [st, setSt] = useState('');
   const [sel, setSel] = useState<CompanyRow | null>(null);

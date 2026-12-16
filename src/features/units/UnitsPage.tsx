@@ -1,5 +1,7 @@
+'use client';
+
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useSearchParams } from 'next/navigation';
 import { useUnits } from './useUnits';
 import { StatusLegend, UnitBoard } from './UnitBoard';
 import { UnitDialog } from './UnitDialog';
@@ -8,10 +10,10 @@ import { UNIT_STATUS, fd } from '../../lib/format';
 
 export function UnitsPage() {
   const q = useUnits();
-  const [params, setParams] = useSearchParams();
+  const params = useSearchParams();
   const [open, setOpen] = useState<string | null>(null);
   const f = { q: params.get('q') ?? '', tower: params.get('tower') ?? '', type: params.get('type') ?? '', status: params.get('status') ?? '', view: params.get('view') ?? 'board' };
-  const set = (k: string, v: string) => { const p = new URLSearchParams(params); if (v) p.set(k, v); else p.delete(k); setParams(p, { replace: true }); };
+  const set = (k: string, v: string) => { const p = new URLSearchParams(params); if (v) p.set(k, v); else p.delete(k); window.history.replaceState(null, '', p.size ? '?' + p : window.location.pathname); };
 
   const units = q.data?.units ?? [];
   const towers = useMemo(() => [...new Map(units.map((u) => [u.tower.id, u.tower])).values()], [units]);

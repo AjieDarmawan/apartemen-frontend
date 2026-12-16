@@ -1,3 +1,5 @@
+'use client';
+
 import { useQuery } from '@tanstack/react-query';
 import { Building2, CircleCheck, CreditCard, DoorOpen, Hourglass, PauseCircle } from 'lucide-react';
 import { get } from '../../lib/api';

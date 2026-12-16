@@ -1,5 +1,7 @@
+'use client';
+
 import { useState } from 'react';
-import { Link } from 'react-router';
+import Link from 'next/link';
 import { BedDouble, CalendarDays, DoorOpen, IdCard, LogIn, LogOut, Plus, Search, Users, Wrench, Sparkles } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { fd, initials, longDate } from '../../lib/format';
@@ -9,13 +11,13 @@ import { StatusLegend, UnitBoard } from '../units/UnitBoard';
 import { UnitDialog } from '../units/UnitDialog';
 
 const QUICK = [
-  { to: '/booking', label: 'Booking baru', icon: Plus }, { to: '/check-in', label: 'Check-in', icon: LogIn }, { to: '/check-out', label: 'Check-out', icon: LogOut },
-  { to: '/unit', label: 'Cari unit', icon: Search }, { to: '/penyewa', label: 'Cari penyewa', icon: Users }, { to: '/tamu', label: 'Registrasi tamu', icon: IdCard },
-  { to: '/maintenance', label: 'Maintenance ticket', icon: Wrench },
+  { to: '/booking/baru', permission: 'booking.create', label: 'Booking baru', icon: Plus }, { to: '/check-in', permission: 'checkin.process', label: 'Check-in', icon: LogIn }, { to: '/check-out', permission: 'checkout.process', label: 'Check-out', icon: LogOut },
+  { to: '/unit', permission: 'unit.view', label: 'Cari unit', icon: Search }, { to: '/penyewa', permission: 'guest.view', label: 'Cari penyewa', icon: Users }, { to: '/tamu', permission: 'visitor.manage', label: 'Registrasi tamu', icon: IdCard },
+  { to: '/maintenance', permission: 'maintenance.create', label: 'Maintenance ticket', icon: Wrench },
 ];
 
 export function DashboardPage() {
-  const { user } = useAuth();
+  const { user, can } = useAuth();
   const q = useUnits();
   const [hl, setHl] = useState('');
   const [tab, setTab] = useState<'in' | 'out'>('in');
@@ -34,16 +36,16 @@ export function DashboardPage() {
   return (
     <>
       <PageHeader title={`${greet}, ${user?.name.split(' ')[0]}`} subtitle={today ? `${longDate(today)} · ${user?.company?.name}` : user?.company?.name}
-        actions={<Link className="btn p" to="/booking"><Plus size={16} />Booking baru</Link>} />
-      <div className="qa">{QUICK.map((x) => <Link key={x.to + x.label} to={x.to} className="qa-btn"><x.icon size={22} className="ic" />{x.label}</Link>)}</div>
+        actions={can('booking.create') && <Link className="btn p" href="/booking/baru"><Plus size={16} />Booking baru</Link>} />
+      <div className="qa">{QUICK.filter((item) => can(item.permission)).map((x) => <Link key={x.to + x.label} href={x.to} className="qa-btn"><x.icon size={22} className="ic" />{x.label}</Link>)}</div>
       {q.isLoading && <Loading />}
       {q.error && <ErrorState error={q.error} retry={() => q.refetch()} />}
       {q.data && (
         <>
           <div className="kpis">
             <Kpi label="Total unit" value={total} sub={`${c.INACTIVE ?? 0} nonaktif`} icon={DoorOpen} />
-            <Kpi label="Unit tersedia" value={c.AVAILABLE ?? 0} sub={`${Math.round(((c.AVAILABLE ?? 0) / total) * 100)}% dari total`} color="--pri" icon={DoorOpen} />
-            <Kpi label="Unit terisi" value={c.OCCUPIED ?? 0} sub={`Okupansi ${Math.round(((c.OCCUPIED ?? 0) / total) * 100)}%`} color="--vio" icon={BedDouble} />
+            <Kpi label="Unit tersedia" value={c.AVAILABLE ?? 0} sub={`${Math.round(((c.AVAILABLE ?? 0) / Math.max(1, total)) * 100)}% dari total`} color="--pri" icon={DoorOpen} />
+            <Kpi label="Unit terisi" value={c.OCCUPIED ?? 0} sub={`Okupansi ${Math.round(((c.OCCUPIED ?? 0) / Math.max(1, total)) * 100)}%`} color="--vio" icon={BedDouble} />
             <Kpi label="Check-in hari ini" value={checkIns.length} color="--blu" icon={LogIn} />
             <Kpi label="Check-out hari ini" value={checkOuts.length} color="--cya" icon={LogOut} />
             <Kpi label="Cleaning / maintenance" value={(c.CLEANING ?? 0) + (c.MAINTENANCE ?? 0)} color="--amb" icon={Sparkles} />

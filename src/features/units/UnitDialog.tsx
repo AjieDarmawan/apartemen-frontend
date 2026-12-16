@@ -4,6 +4,7 @@ import { get, patch } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { fd, rp, UNIT_STATUS } from '../../lib/format';
 import { Chip, ErrorState, Loading, Modal, useToast } from '../../components/ui';
+import { UnitBlocks } from './UnitBlocks';
 import type { UnitDetail } from './types';
 
 const OP_LABEL = { READY: 'Siap huni', CLEANING: 'Cleaning', MAINTENANCE: 'Maintenance', INACTIVE: 'Nonaktif' } as const;
@@ -58,6 +59,7 @@ export function UnitDialog({ id, onClose }: { id: string | null; onClose: () => 
               <p className="note">{u.nextBooking ? `${u.nextBooking.code} · ${fd(u.nextBooking.startDate)} – ${fd(u.nextBooking.endDate, true)}` : 'Belum ada'}</p>
             </div>
           </div>
+          {id && <UnitBlocks id={id} />}
           <h3>Riwayat penyewaan</h3>
           {u.history.length ? (
             <div className="scroll"><table className="stack"><thead><tr><th>Booking</th><th>Penyewa</th><th>Periode</th><th>Status</th></tr></thead><tbody>

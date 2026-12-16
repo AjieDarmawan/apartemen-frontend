@@ -1,28 +1,16 @@
-# PropertyOS — Frontend
+# PropertyOS Frontend
 
-Vite + React 19 + TypeScript + TanStack Query + Tailwind v4. Tampilan mengikuti prototipe di `../prototype/index.html`.
+Next.js App Router, TypeScript, Tailwind CSS v4, dan TanStack Query. Route berada di `src/app`. Dashboard tenant dan platform memiliki permission masing-masing. Modul dipisah di `src/features`, komponen bersama di `src/components`, dan client HTTP serta sesi di `src/lib`. Tema terang, gelap, dan sistem memakai token di `src/app/globals.css`.
 
-## Menjalankan
+## Jalankan lokal
+
+1. Siapkan database dan jalankan API mengikuti panduan di [README backend](../apartemen-backend/README.md).
+2. Gunakan Node 22 dan jalankan:
+
 ```bash
-nvm use
-npm install
-npm run dev        # http://localhost:5180
+npm ci
+cp .env.example .env.local
+npm run dev
 ```
-Backend harus jalan di http://localhost:4100 (lihat `../backend/README.md`). Vite mem-proxy `/api` ke sana, jadi tidak perlu setting CORS saat dev.
 
-Di mode dev, halaman login menampilkan tombol akun demo (password `Demo12345!`).
-
-## Perintah
-| Perintah | Fungsi |
-|---|---|
-| `npm run dev` | Dev server |
-| `npm run build` | Typecheck + build produksi ke `dist/` |
-| `npm run typecheck` | Cek TypeScript |
-
-## Struktur
-```
-src/lib/          api client (token di memori + refresh cookie), auth, theme, format
-src/components/   AppShell (sidebar, topbar), menu per role, komponen UI
-src/features/     auth, dashboard, units, platform, misc
-src/routes.tsx    routing + guard scope & permission
-```
+Buka [http://localhost:5180](http://localhost:5180). Next.js meneruskan `/api/v1/*` ke backend melalui `API_ORIGIN`. Untuk build produksi lokal, jalankan `npm run build` lalu `npm start`. Jalankan `npm run typecheck` untuk memeriksa tipe.

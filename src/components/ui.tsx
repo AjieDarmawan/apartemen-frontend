@@ -60,7 +60,7 @@ export function Modal({ open, title, onClose, children, footer, wide }: { open: 
     if (!open && d.open) d.close();
   }, [open]);
   return (
-    <dialog ref={ref} onClose={onClose} onClick={(e) => e.target === ref.current && onClose()} style={wide ? { width: 'min(980px, calc(100vw - 24px))' } : undefined}>
+    <dialog ref={ref} onCancel={(event) => { event.preventDefault(); onClose(); }} onClick={(e) => e.target === ref.current && onClose()} style={wide ? { width: 'min(980px, calc(100vw - 24px))' } : undefined}>
       {open && (
         <>
           <div className="mh"><h2>{title}</h2><button className="ib" onClick={onClose} aria-label="Tutup"><X size={18} /></button></div>
