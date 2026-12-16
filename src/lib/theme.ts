@@ -5,15 +5,22 @@ const KEY = 'pos-theme';
 const read = (): Theme => { try { const t = localStorage.getItem(KEY); return t === 'light' || t === 'dark' ? t : 'auto'; } catch { return 'auto'; } };
 
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(read);
+  const [preference, setPreference] = useState<Theme>();
+  const theme = preference ?? 'auto';
+
   useEffect(() => {
+    setPreference(read());
+  }, []);
+
+  useEffect(() => {
+    if (preference === undefined) return;
     const h = document.documentElement;
-    if (theme === 'auto') h.removeAttribute('data-theme'); else h.dataset.theme = theme;
-    try { localStorage.setItem(KEY, theme); } catch { /* storage diblok */ }
-  }, [theme]);
+    if (preference === 'auto') h.removeAttribute('data-theme'); else h.dataset.theme = preference;
+    try { localStorage.setItem(KEY, preference); } catch { /* storage diblok */ }
+  }, [preference]);
   const cycle = () => {
     document.body.classList.add('tt');
-    setTheme((t) => (t === 'auto' ? 'light' : t === 'light' ? 'dark' : 'auto'));
+    setPreference((t) => (t === 'light' ? 'dark' : t === 'dark' ? 'auto' : 'light'));
     setTimeout(() => document.body.classList.remove('tt'), 350);
   };
   const label = { auto: 'Ikuti sistem', light: 'Mode terang', dark: 'Mode gelap' }[theme];
