@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Plus } from 'lucide-react';
 import { Attachments, uploadAttachment } from '@/components/Attachments';
 import { Card, Chip, Modal, PageHeader, useToast } from '@/components/ui';
 import { DataTable, Form, NumberField, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
@@ -25,7 +26,7 @@ export function ExpensesPage() {
   const properties = useResource<{ id: string; name: string }[]>('/properties', can('unit.view'));
   const filters = useFilters({ status: 'POSTED', from: `${today.slice(0, 7)}-01`, to: today }, 'category');
   const list = useList<Expense>(`/expenses?${filters.params}`);
-  const [formKey, setFormKey] = useState(0);
+  const [creating, setCreating] = useState(false);
   const [open, setOpen] = useState<Expense>();
   const [voiding, setVoiding] = useState<Expense>();
   const save = useWrite(async (form: FormData) => {
@@ -39,15 +40,16 @@ export function ExpensesPage() {
     try { await uploadAttachment({ ownerType: 'EXPENSE', ownerId: data.id }, 'RECEIPT', file); return { data }; } catch (error) { return { data, uploadError: (error as Error).message }; }
   }, ({ data, uploadError }: { data: Expense; uploadError?: string }) => {
     toast(uploadError ? `Pengeluaran ${data.number} dicatat, tetapi nota gagal diunggah (${uploadError})` : `Pengeluaran ${data.number} dicatat`, !!uploadError);
-    setFormKey((key) => key + 1);
+    setCreating(false);
   });
   const cancel = useWrite((form: FormData) => post(`/expenses/${voiding!.id}/void`, { reason: Text(form, 'reason') }), () => { toast('Pengeluaran dibatalkan'); setVoiding(undefined); });
 
   return <>
-    <PageHeader title="Pengeluaran" subtitle="Biaya operasional gedung: listrik PLN, gaji, kebersihan, keamanan, perbaikan, dan lainnya." />
+    <PageHeader title="Pengeluaran" subtitle="Biaya operasional gedung: listrik PLN, gaji, kebersihan, keamanan, perbaikan, dan lainnya."
+      actions={<button className="btn p" onClick={() => setCreating(true)}><Plus size={17} aria-hidden />Catat pengeluaran</button>} />
     <div className="space-y-4">
-      <Card title="Catat pengeluaran">
-        <Form key={formKey} onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error} action="Simpan pengeluaran">
+      <Modal side open={creating} title="Catat pengeluaran" onClose={() => { if (!save.isPending) setCreating(false); }}>
+        <Form onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error} action="Simpan pengeluaran">
           <label>Kategori<select name="category" required defaultValue="">
             <option value="" disabled>Pilih kategori</option>
             {Object.entries(EXPENSE_CATEGORIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -66,7 +68,7 @@ export function ExpensesPage() {
           <label>No. referensi<input name="reference" maxLength={120} placeholder="No. transfer / nota" /></label>
           <label>Nota / kuitansi<input name="receipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" /></label>
         </Form>
-      </Card>
+      </Modal>
       <Card title="Daftar pengeluaran" subtitle={`Total tercatat sesuai filter: ${rp(Number(list.result.data?.meta?.amount ?? 0))}`}>
         <ListFilters filters={filters} search="Nomor, keterangan, atau vendor" status={EXPENSE_STATUS} kind={{ label: 'Kategori', options: EXPENSE_CATEGORIES }} periodLabel="Tanggal" />
         <QueryState pending={list.result.isPending} error={list.result.error}>

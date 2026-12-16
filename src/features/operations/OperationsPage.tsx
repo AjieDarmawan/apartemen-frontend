@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Card, Chip, ErrorState, PageHeader } from '@/components/ui';
+import { Card, Chip, ErrorState, Modal, PageHeader } from '@/components/ui';
+import { Plus } from 'lucide-react';
 import { DataTable, Form, NumberField, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
 import { ListFilters, useFilters } from '@/components/ListFilters';
 import { patch, post } from '@/lib/api';
@@ -30,15 +31,17 @@ export function VisitorsPage() {
   const list = useList<Visitor>(`/visitors?${filters.params}`);
   const [formKey, setFormKey] = useState(0);
   const [saved, setSaved] = useState<Visitor>();
+  const [creating, setCreating] = useState(false);
   const save = useWrite((form: FormData) => post<Visitor>('/visitors', {
     unitId: Text(form, 'unitId'), name: Text(form, 'name'), purpose: Text(form, 'purpose'), vehiclePlate: Text(form, 'vehiclePlate') || undefined,
     phone: Text(form, 'phone') || undefined, idType: Text(form, 'idType') || undefined, idNumber: Text(form, 'idNumber') || undefined,
   }), ({ data }) => { setFormKey((key) => key + 1); setSaved({ ...data, unitNumber: units.data?.find((unit) => unit.id === data.unitId)?.number }); });
   const depart = useWrite((id: string) => post(`/visitors/${id}/check-out`));
 
-  return <><PageHeader title="Buku tamu" subtitle="Catat tamu yang berkunjung ke unit penyewa. Untuk orang yang mau menyewa, buat Booking baru." />
+  return <><PageHeader title="Buku tamu" subtitle="Catat tamu yang berkunjung ke unit penyewa. Untuk orang yang mau menyewa, buat Booking baru."
+    actions={<button className="btn p" onClick={() => { setSaved(undefined); save.reset(); setCreating(true); }}><Plus size={17} aria-hidden />Registrasi tamu</button>} />
     <div className="space-y-4">
-      <Card title="Registrasi tamu"><Form key={formKey} onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error ?? units.error} action="Catat kedatangan">
+      <Modal side open={creating} title="Registrasi tamu" description="Tamu dapat kartu ber-kode; kedatangannya otomatis masuk log pos jaga." onClose={() => { if (!save.isPending) setCreating(false); }}><Form key={formKey} onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error ?? units.error} action="Catat kedatangan">
         <UnitField units={units.data} />
         <label>Nama tamu<input name="name" required minLength={2} maxLength={120} /></label>
         <label>Keperluan<input name="purpose" required minLength={2} maxLength={200} /></label>
@@ -49,7 +52,8 @@ export function VisitorsPage() {
       </Form>{saved && <div className="mt-3 flex flex-wrap items-center gap-3" role="status">
         <p className="text-sm text-primary">Kedatangan {saved.name} tercatat. Kode kartu tamu: <b>{saved.passCode}</b></p>
         <VisitorPassButton visitor={saved} />
-      </div>}</Card>
+        <button className="btn s" onClick={() => setCreating(false)}>Selesai</button>
+      </div>}</Modal>
       <Card title="Daftar kunjungan"><ListFilters filters={filters} search="Nama, keperluan, plat, atau kode kartu" status={{ IN: 'Masih di dalam', OUT: 'Sudah keluar' }} periodLabel="Tanggal datang" />
         <QueryState pending={list.result.isPending} error={list.result.error}>
         {depart.error && <ErrorState error={depart.error} />}

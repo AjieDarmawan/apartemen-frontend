@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Plus } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Attachments } from '@/components/Attachments';
 import { Card, Chip, Modal, PageHeader, useToast } from '@/components/ui';
@@ -61,15 +62,15 @@ function OwnersTab() {
   params.delete('status');
   if (filters.values.status) params.set('active', filters.values.status);
   const list = useList<Owner>(`/unit-owners?${params}`);
-  const [formKey, setFormKey] = useState(0);
+  const [creating, setCreating] = useState(false);
   const [open, setOpen] = useState<string>();
-  const save = useWrite((form: FormData) => post<Owner>('/unit-owners', ownerInput(form)), ({ data }) => { toast(`Pemilik ${data.name} disimpan`); setFormKey((key) => key + 1); });
+  const save = useWrite((form: FormData) => post<Owner>('/unit-owners', ownerInput(form)), ({ data }) => { toast(`Pemilik ${data.name} disimpan`); setCreating(false); });
 
   return <div className="space-y-4">
-    {manage && <Card title="Tambah pemilik">
-      <Form key={formKey} onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error} action="Simpan pemilik"><OwnerFields /></Form>
-    </Card>}
-    <Card title="Daftar pemilik">
+    <Modal side open={creating} title="Tambah pemilik" onClose={() => { if (!save.isPending) setCreating(false); }}>
+      <Form onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error} action="Simpan pemilik"><OwnerFields /></Form>
+    </Modal>
+    <Card title="Daftar pemilik" actions={manage && <button className="btn p" onClick={() => setCreating(true)}><Plus size={17} aria-hidden />Tambah pemilik</button>}>
       <ListFilters filters={filters} search="Nama, telepon, atau email" status={{ 1: 'Aktif', 0: 'Nonaktif' }} statusAll="Semua" period={false} />
       <QueryState pending={list.result.isPending} error={list.result.error}>
         <DataTable rows={list.result.data?.data ?? []} empty="Belum ada pemilik" columns={[

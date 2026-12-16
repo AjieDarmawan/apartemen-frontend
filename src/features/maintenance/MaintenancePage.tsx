@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Plus } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Attachments } from '@/components/Attachments';
 import { Card, Chip, ErrorState, Modal, PageHeader, useToast } from '@/components/ui';
@@ -50,19 +51,19 @@ function TicketsTab() {
   if (source) filters.params.set('source', source);
   const list = useList<Ticket>(`/maintenance-tickets?${filters.params}`);
   const users = (list.result.data?.meta?.users ?? {}) as Record<string, string>;
-  const [formKey, setFormKey] = useState(0);
+  const [creating, setCreating] = useState(false);
   const [area, setArea] = useState(false);
   const [openId, setOpenId] = useState<string>();
   const save = useWrite((form: FormData) => post('/maintenance-tickets', {
     unitId: area ? undefined : Text(form, 'unitId'), location: area ? Text(form, 'location') : undefined,
     category: Text(form, 'category'), description: Text(form, 'description'), priority: Text(form, 'priority'),
-  }), () => { toast('Tiket dibuat'); setFormKey((key) => key + 1); });
+  }), () => { toast('Tiket dibuat'); setCreating(false); });
   const rows = list.result.data?.data ?? [];
   const selected = rows.find((row) => row.id === openId);
 
   return <div className="space-y-4">
-    {can('maintenance.create') && <Card title="Tiket baru">
-      <Form key={formKey} onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error ?? units.error} action="Buat tiket">
+    <Modal side open={creating} title="Tiket baru" description="Tiket masuk ke daftar dan bisa langsung ditugaskan ke teknisi." onClose={() => { if (!save.isPending) setCreating(false); }}>
+      <Form onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error ?? units.error} action="Buat tiket">
         <label>Lokasi<select value={area ? 'AREA' : 'UNIT'} onChange={(event) => setArea(event.target.value === 'AREA')}>
           <option value="UNIT">Unit</option><option value="AREA">Area / aset bersama</option></select></label>
         {area ? <label>Area atau aset<input name="location" required minLength={2} maxLength={120} placeholder="Lift Tower A, lobi, pompa air" /></label>
@@ -71,10 +72,11 @@ function TicketsTab() {
         <label>Prioritas<select name="priority" defaultValue="NORMAL">{Object.entries(PRIORITIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         <label className="md:col-span-2">Masalah<textarea name="description" required minLength={3} maxLength={600} /></label>
       </Form>
-    </Card>}
+    </Modal>
     <Card title="Daftar tiket" actions={<div className="flex flex-wrap gap-2" role="group" aria-label="Sumber tiket">
       {([['', 'Semua'], ['preventive', 'Preventive'], ['corrective', 'Perbaikan']] as const).map(([value, label]) =>
         <button key={value} className={`btn s${source === value ? ' p' : ''}`} aria-pressed={source === value} onClick={() => setSource(value)}>{label}</button>)}
+      {can('maintenance.create') && <><span className="actions-sep" aria-hidden /><button className="btn p" onClick={() => setCreating(true)}><Plus size={17} aria-hidden />Tiket baru</button></>}
     </div>}>
       <ListFilters filters={filters} search="Masalah atau lokasi" periodLabel="Tanggal dibuat"
         status={[['OPEN,ASSIGNED,IN_PROGRESS,WAITING_PARTS,COMPLETED', 'Belum diverifikasi'], ...Object.entries(TICKET_STATUS)]}

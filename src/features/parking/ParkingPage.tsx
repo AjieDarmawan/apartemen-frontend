@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Plus } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Card, Chip, ErrorState, Modal, PageHeader, useToast } from '@/components/ui';
 import { DataTable, Form, NumberField, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
@@ -197,17 +198,17 @@ function VehiclesTab() {
   const units = useResource<Unit[]>('/units', manage);
   const filters = useFilters({ status: 'ACTIVE' });
   const list = useList<Vehicle>(`/parking/vehicles?${filters.params}`);
-  const [formKey, setFormKey] = useState(0);
+  const [creating, setCreating] = useState(false);
   const [subscribing, setSubscribing] = useState<Vehicle>();
   const save = useWrite((form: FormData) => post<Vehicle>('/parking/vehicles', {
     unitId: Text(form, 'unitId'), ownerName: Text(form, 'ownerName') || undefined, phone: Text(form, 'phone') || undefined, plateNo: Text(form, 'plateNo'),
     vehicleType: Text(form, 'vehicleType'), brand: Text(form, 'brand') || undefined, color: Text(form, 'color') || undefined, stickerNo: Text(form, 'stickerNo') || undefined,
-  }), ({ data }) => { toast(`${data.plateNo} terdaftar`); setFormKey((key) => key + 1); });
+  }), ({ data }) => { toast(`${data.plateNo} terdaftar`); setCreating(false); });
   const toggle = useWrite((row: Vehicle) => patch(`/parking/vehicles/${row.id}`, { isActive: !row.isActive }));
 
   return <div className="space-y-4">
-    {manage && <Card title="Daftarkan kendaraan penghuni">
-      <Form key={formKey} onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error ?? units.error} action="Simpan kendaraan">
+    <Modal side open={creating} title="Daftarkan kendaraan penghuni" onClose={() => { if (!save.isPending) setCreating(false); }}>
+      <Form onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error ?? units.error} action="Simpan kendaraan">
         <label>Unit<select name="unitId" required><option value="">Pilih unit</option>{units.data?.map((unit) => <option key={unit.id} value={unit.id}>{unit.number}</option>)}</select></label>
         <label>Nama pemilik<input name="ownerName" maxLength={120} placeholder="Kosongkan bila penghuni unit" /></label>
         <label>Plat nomor<input name="plateNo" required minLength={3} maxLength={15} placeholder="B 1234 XYZ" style={{ textTransform: 'uppercase' }} /></label>
@@ -217,8 +218,8 @@ function VehiclesTab() {
         <label>No. stiker<input name="stickerNo" maxLength={30} placeholder="STK-0001" /></label>
         <label>No. HP<input name="phone" type="tel" maxLength={30} /></label>
       </Form>
-    </Card>}
-    <Card title="Kendaraan penghuni">
+    </Modal>
+    <Card title="Kendaraan penghuni" actions={manage && <button className="btn p" onClick={() => setCreating(true)}><Plus size={17} aria-hidden />Daftarkan kendaraan</button>}>
       <ListFilters filters={filters} search="Plat, nama, atau stiker" status={{ ACTIVE: 'Aktif', INACTIVE: 'Nonaktif' }} kind={{ label: 'Jenis', options: VEHICLE_TYPES }} period={false} />
       {Boolean(toggle.error) && <ErrorState error={toggle.error} />}
       <QueryState pending={list.result.isPending} error={list.result.error}>
@@ -315,10 +316,10 @@ function AreasTab() {
   const picker = usePropertyPicker();
   const areas = useResource<Area[]>(`/parking/areas?all=1&propertyId=${picker.propertyId}`, !!picker.propertyId);
   const rates = useResource<Rate[]>(`/parking/rates?propertyId=${picker.propertyId}`, !!picker.propertyId);
-  const [formKey, setFormKey] = useState(0);
+  const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<string>();
   const saveArea = useWrite((form: FormData) => post<Area>('/parking/areas', { propertyId: picker.propertyId, name: Text(form, 'name'), vehicleType: Text(form, 'vehicleType'), capacity: NumberField(form, 'capacity') }),
-    ({ data }) => { toast(`Area ${data.name} ditambahkan`); setFormKey((key) => key + 1); });
+    ({ data }) => { toast(`Area ${data.name} ditambahkan`); setCreating(false); });
   const toggle = useWrite((row: Area) => patch(`/parking/areas/${row.id}`, { isActive: !row.isActive }));
   const saveRate = useWrite((form: FormData) => api<Rate>('/parking/rates', { method: 'PUT', body: JSON.stringify({
     propertyId: picker.propertyId, vehicleType: editing, graceMinutes: NumberField(form, 'graceMinutes'), firstHour: NumberField(form, 'firstHour'), nextHour: NumberField(form, 'nextHour'),
@@ -343,14 +344,14 @@ function AreasTab() {
         ]} />
       </QueryState>
     </Card>
-    {manage && <Card title="Tambah area parkir">
-      <Form key={formKey} onSubmit={(form) => saveArea.mutate(form)} pending={saveArea.isPending} error={saveArea.error} action="Tambah area" disabled={!picker.propertyId}>
+    <Modal side open={creating} title="Tambah area parkir" onClose={() => { if (!saveArea.isPending) setCreating(false); }}>
+      <Form onSubmit={(form) => saveArea.mutate(form)} pending={saveArea.isPending} error={saveArea.error} action="Tambah area" disabled={!picker.propertyId}>
         <label>Nama area<input name="name" required minLength={2} maxLength={80} placeholder="Basement B1" /></label>
         <label>Untuk<select name="vehicleType" required>{Object.entries(VEHICLE_TYPES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         <label>Kapasitas<input name="capacity" type="number" required min={1} max={100000} /></label>
       </Form>
-    </Card>}
-    <Card title="Area parkir">
+    </Modal>
+    <Card title="Area parkir" actions={manage && <button className="btn p" onClick={() => setCreating(true)}><Plus size={17} aria-hidden />Tambah area</button>}>
       {Boolean(toggle.error) && <ErrorState error={toggle.error} />}
       <QueryState pending={areas.isPending && !!picker.propertyId} error={areas.error}>
         <DataTable rows={areas.data ?? []} empty="Belum ada area parkir" columns={[

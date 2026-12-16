@@ -22,6 +22,8 @@ export interface ReportRow {
   priority?: string; ticketStatus?: string; cost?: number; assignedTo?: string | null; reportedBy?: string | null;
   category?: string; complaintStatus?: string; reporterName?: string; resolvedAt?: string | null; hours?: number; slaMet?: boolean; escalated?: boolean; rating?: number | null; reopened?: number;
   source?: string; scheduledFor?: string | null;
+  roles?: string; isActive?: boolean; checkIns?: number; checkOuts?: number; payments?: number; visitors?: number; parcels?: number; complaintsResolved?: number; complaintsOnTime?: number;
+  resolveHours?: number | null; ratings?: number; ticketsCompleted?: number; ticketHours?: number | null; ticketsOpen?: number; gateLogs?: number; patrols?: number; patrolCoverage?: number | null; incidents?: number; actions?: number;
   severity?: string; emergency?: boolean; incidentStatus?: string; guard?: string | null; roundStatus?: string; scanned?: number; checkpointTotal?: number; coverage?: number; issues?: number;
   facilityName?: string; reserverName?: string; participants?: number; time?: string; reservationStatus?: string; fee?: number;
   flow?: string; vendor?: string | null; propertyName?: string | null; expenseStatus?: string; unitNumber?: string | null; ownerName?: string; period?: string | null;
@@ -277,6 +279,29 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
     ],
   },
   {
+    key: 'staff', label: 'Kinerja petugas', permission: 'report.operational', scope: 'period',
+    about: 'Apa yang dikerjakan tiap petugas pada periode: transaksi front office, komplain yang diselesaikan (dan ketepatan SLA), tiket maintenance yang diselesaikan, serta patroli dan log pos jaga. Rating = rata-rata rating komplain yang ditangani.',
+    columns: [
+      { label: 'Petugas', value: (row) => `${row.name}${row.isActive ? '' : ' (nonaktif)'}` }, { label: 'Role', value: (row) => row.roles },
+      { label: 'Booking', as: 'number', value: (row) => row.bookings }, { label: 'Check-in', as: 'number', value: (row) => row.checkIns }, { label: 'Check-out', as: 'number', value: (row) => row.checkOuts },
+      { label: 'Pembayaran', as: 'number', value: (row) => row.payments }, { label: 'Tamu', as: 'number', value: (row) => row.visitors }, { label: 'Paket', as: 'number', value: (row) => row.parcels },
+      { label: 'Komplain selesai', as: 'number', value: (row) => row.complaintsResolved },
+      { label: 'Sesuai SLA', value: (row) => (row.complaintsResolved ? `${Math.round((row.complaintsOnTime ?? 0) / row.complaintsResolved * 100)}%` : '—') },
+      { label: 'Rating', value: (row) => (row.rating ? `${row.rating} (${row.ratings})` : '—') },
+      { label: 'Tiket selesai', as: 'number', value: (row) => row.ticketsCompleted }, { label: 'Jam/tiket', value: (row) => (row.ticketHours ?? '—') },
+      { label: 'Tiket terbuka', as: 'number', value: (row) => row.ticketsOpen },
+      { label: 'Patroli', as: 'number', value: (row) => row.patrols }, { label: 'Titik dipindai', value: (row) => (row.patrolCoverage !== null && row.patrolCoverage !== undefined ? `${row.patrolCoverage}%` : '—') },
+      { label: 'Log pos jaga', as: 'number', value: (row) => row.gateLogs }, { label: 'Kejadian', as: 'number', value: (row) => row.incidents },
+      { label: 'Total aksi', as: 'number', value: (row) => row.actions },
+    ],
+    totals: [
+      { label: 'Check-in & check-out', as: 'number', value: (rows) => rows.reduce((sum, row) => sum + (row.checkIns ?? 0) + (row.checkOuts ?? 0), 0) },
+      { label: 'Komplain selesai', as: 'number', value: (rows) => rows.reduce((sum, row) => sum + (row.complaintsResolved ?? 0), 0) },
+      { label: 'Tiket selesai', as: 'number', value: (rows) => rows.reduce((sum, row) => sum + (row.ticketsCompleted ?? 0), 0) },
+      { label: 'Ronde patroli', as: 'number', value: (rows) => rows.reduce((sum, row) => sum + (row.patrols ?? 0), 0) },
+    ],
+  },
+  {
     key: 'parking', label: 'Parkir', permission: 'report.financial', scope: 'period',
     about: 'Kendaraan yang keluar pada periode ini (lama parkir, member, biaya) dan pembayaran langganan parkir bulanan.',
     filter: { label: 'Jenis', field: 'kind', options: { TICKET: 'Tiket harian', SUBSCRIPTION: 'Langganan' } },
@@ -381,6 +406,7 @@ export const REPORT_PAGES: Record<string, { title: string; subtitle: string; key
   'keuangan-gedung': { title: 'Arus kas & keuangan gedung', subtitle: 'Uang masuk dan keluar, pengeluaran, tagihan iuran ke pemilik, dan tunggakannya.', keys: ['cashflow', 'expenses', 'building-invoices', 'building-arrears'] },
   fasilitas: { title: 'Laporan fasilitas', subtitle: 'Pemakaian fasilitas, biaya, dan pembatalan reservasi.', keys: ['facilities'] },
   parkir: { title: 'Laporan parkir', subtitle: 'Pendapatan tiket parkir harian dan langganan bulanan.', keys: ['parking'] },
+  kinerja: { title: 'Kinerja petugas', subtitle: 'Produktivitas resepsionis, teknisi, dan satpam per periode.', keys: ['staff'] },
   keamanan: { title: 'Laporan keamanan', subtitle: 'Kejadian keamanan dan kepatuhan ronde patroli.', keys: ['incidents', 'patrols'] },
   komplain: { title: 'Laporan komplain & helpdesk', subtitle: 'Jumlah komplain, ketepatan SLA, eskalasi, dan kepuasan pelapor.', keys: ['complaints'] },
 };

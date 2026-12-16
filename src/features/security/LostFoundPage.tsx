@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Plus } from 'lucide-react';
 import { Card, Chip, Modal, PageHeader, useToast } from '@/components/ui';
 import { DataTable, Form, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
 import { ListFilters, useFilters } from '@/components/ListFilters';
@@ -22,22 +23,26 @@ export function LostFoundPage() {
   const [kindFilter, setKindFilter] = useState('');
   const list = useList<Item>(`/lost-found?${filters.params}${kindFilter ? `&kind=${kindFilter}` : ''}`);
   const [kind, setKind] = useState<'FOUND' | 'LOST'>('FOUND');
-  const [formKey, setFormKey] = useState(0);
+  const [creating, setCreating] = useState(false);
   const [openId, setOpenId] = useState<string>();
   const opened = list.result.data?.data.find((row) => row.id === openId);
   const save = useWrite((form: FormData) => post<Item>('/lost-found', {
     kind, category: Text(form, 'category'), description: Text(form, 'description'), location: Text(form, 'location'), eventAt: toIso(Text(form, 'eventAt')),
     personName: Text(form, 'personName') || undefined, personPhone: Text(form, 'personPhone') || undefined, unitId: Text(form, 'unitId') || undefined, storage: Text(form, 'storage') || undefined,
-  }), ({ data }) => { toast(`${data.code} dicatat`); setFormKey((key) => key + 1); setOpenId(data.id); });
+  }), ({ data }) => { toast(`${data.code} dicatat`); setCreating(false); setOpenId(data.id); });
 
   return <>
-    <PageHeader title="Barang temuan & kehilangan" subtitle="Catat barang yang ditemukan dan laporan kehilangan, lalu serahkan ke pemiliknya." />
+    <PageHeader title="Barang temuan & kehilangan" subtitle="Catat barang yang ditemukan dan laporan kehilangan, lalu serahkan ke pemiliknya."
+      actions={<>
+        <button className="btn" onClick={() => { setKind('LOST'); setCreating(true); }}>Lapor kehilangan</button>
+        <button className="btn p" onClick={() => { setKind('FOUND'); setCreating(true); }}><Plus size={17} aria-hidden />Catat barang temuan</button>
+      </>} />
     <div className="space-y-4">
-      <Card title="Catat">
+      <Modal side open={creating} title={kind === 'FOUND' ? 'Catat barang temuan' : 'Lapor kehilangan'} onClose={() => { if (!save.isPending) setCreating(false); }}>
         <div className="tabs mb-4" role="tablist" aria-label="Jenis catatan">
           {Object.entries(LF_KINDS).map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={kind === value} className={kind === value ? 'on' : ''} onClick={() => setKind(value as 'FOUND' | 'LOST')}>{label}</button>)}
         </div>
-        <Form key={`${kind}-${formKey}`} onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error ?? units.error} action={kind === 'FOUND' ? 'Simpan barang temuan' : 'Simpan laporan kehilangan'}>
+        <Form key={kind} onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error ?? units.error} action={kind === 'FOUND' ? 'Simpan barang temuan' : 'Simpan laporan kehilangan'}>
           <label>Kategori<select name="category" required><option value="">Pilih kategori</option>{Object.entries(LF_CATEGORIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           <label>Ciri-ciri barang<input name="description" required minLength={3} maxLength={500} placeholder="Dompet kulit coklat, ada KTP" /></label>
           <label>{kind === 'FOUND' ? 'Ditemukan di' : 'Hilang di (perkiraan)'}<input name="location" required minLength={2} maxLength={150} /></label>
@@ -47,7 +52,7 @@ export function LostFoundPage() {
           <label>Unit terkait<select name="unitId"><option value="">Tidak ada</option>{units.data?.map((unit) => <option key={unit.id} value={unit.id}>{unit.number}</option>)}</select></label>
           {kind === 'FOUND' && <label>Disimpan di<input name="storage" maxLength={120} placeholder="Lemari pos jaga" /></label>}
         </Form>
-      </Card>
+      </Modal>
       <Card title="Daftar">
         <div className="mb-3 flex flex-wrap gap-2">
           {[['', 'Semua'], ...Object.entries(LF_KINDS)].map(([value, label]) => <button key={value} type="button" className={`btn s${kindFilter === value ? ' p' : ''}`} onClick={() => setKindFilter(value)}>{label}</button>)}

@@ -65,7 +65,7 @@ function BookingsView({ calendar, tabs }: { calendar: boolean; tabs: ReactNode }
     return response.data;
   }, () => setAction(undefined));
   return <>
-    <PageHeader title="Reserved" subtitle="Periode sewa, unit, dan status reservasi."
+    <PageHeader title="Daftar booking" subtitle="Periode sewa, unit, dan status reservasi."
       actions={can('booking.create') && <Link href="/booking/baru" className="btn p"><Plus size={16} />Booking baru</Link>} />
     {tabs}
     {calendar && <Card title="Periode tampilan" actions={<CalendarDays size={20} />}>

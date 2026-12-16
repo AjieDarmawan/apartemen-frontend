@@ -1,3 +1,9 @@
+/** Rupiah ringkas untuk grafik dan kartu: 12,5 jt, 1,2 M. */
+export const rpShort = (n: number) => {
+  const abs = Math.abs(n);
+  const [div, unit] = abs >= 1e9 ? [1e9, ' M'] : abs >= 1e6 ? [1e6, ' jt'] : abs >= 1e3 ? [1e3, ' rb'] : [1, ''];
+  return `${(n / div).toLocaleString('id-ID', { maximumFractionDigits: div === 1 ? 0 : 1 })}${unit}`;
+};
 export const rp = (n: number | null | undefined) => `Rp\u00a0${Math.round(n ?? 0).toLocaleString('id-ID')}`;
 const d = (s: string) => { const [y, m, day] = s.split('-').map(Number); return new Date(y!, m! - 1, day); };
 export const fd = (s: string, withYear = false) =>

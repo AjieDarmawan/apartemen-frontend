@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { AlarmClock, Inbox, Loader, Star, UserCheck } from 'lucide-react';
+import { AlarmClock, Inbox, Loader, Plus, Star, UserCheck } from 'lucide-react';
 import { Attachments } from '@/components/Attachments';
 import { Card, Chip, ErrorState, Kpi, Modal, PageHeader, useToast } from '@/components/ui';
 import { DataTable, Form, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
@@ -52,15 +52,16 @@ export function ComplaintsPage() {
   if (quick === 'mine') filters.params.set('mine', '1');
   const list = useList<Complaint>(`/complaints?${filters.params}`);
   const users = (list.result.data?.meta?.users ?? {}) as Record<string, string>;
-  const [formKey, setFormKey] = useState(0);
+  const [creating, setCreating] = useState(false);
   const [openId, setOpenId] = useState<string>();
   const save = useWrite((form: FormData) => post<Complaint>('/complaints', {
     unitId: Text(form, 'unitId') || undefined, reporterName: Text(form, 'reporterName') || undefined, channel: Text(form, 'channel'),
     category: Text(form, 'category'), priority: Text(form, 'priority'), description: Text(form, 'description'),
-  }), ({ data }) => { toast(`Komplain ${data.code} dicatat`); setFormKey((key) => key + 1); });
+  }), ({ data }) => { toast(`Komplain ${data.code} dicatat`); setCreating(false); });
 
   return <>
-    <PageHeader title="Komplain" subtitle="Catat keluhan penghuni atau tamu, tangani sesuai target waktu, dan tutup dengan penyelesaiannya." />
+    <PageHeader title="Komplain" subtitle="Catat keluhan penghuni atau tamu, tangani sesuai target waktu, dan tutup dengan penyelesaiannya."
+      actions={<button className="btn p" onClick={() => setCreating(true)}><Plus size={17} aria-hidden />Catat komplain</button>} />
     {summary && <div className="mb-4"><div className="kpis report-kpis">
       <Kpi label="Baru" value={summary.open} sub="belum ditangani" color="--red" icon={Inbox} />
       <Kpi label="Ditangani" value={summary.inProgress} sub={`${summary.mine} tugas saya`} color="--blu" icon={Loader} />
@@ -69,8 +70,8 @@ export function ComplaintsPage() {
       <Kpi label="Kepuasan" value={summary.last30.rating ? `${summary.last30.rating.toFixed(1)} / 5` : '—'} sub={`${summary.last30.ratings} rating, 30 hari`} color="--amb" icon={Star} />
     </div></div>}
     <div className="space-y-4">
-      <Card title="Catat komplain">
-        <Form key={formKey} onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error ?? units.error} action="Simpan komplain">
+      <Modal side open={creating} title="Catat komplain" description="Komplain baru masuk ke daftar dengan status Baru." onClose={() => { if (!save.isPending) setCreating(false); }}>
+        <Form onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error ?? units.error} action="Simpan komplain">
           <label>Unit<select name="unitId"><option value="">Area umum / tanpa unit</option>{units.data?.map((unit) => <option key={unit.id} value={unit.id}>{unit.number}</option>)}</select></label>
           <label>Nama pelapor<input name="reporterName" maxLength={120} placeholder="Kosongkan bila pelapor penghuni unit" /></label>
           <label>Kategori<select name="category" required defaultValue="FACILITY">{Object.entries(COMPLAINT_CATEGORIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
@@ -78,7 +79,7 @@ export function ComplaintsPage() {
           <label>Diterima lewat<select name="channel" defaultValue="WALK_IN">{Object.entries(CHANNELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           <label className="md:col-span-2">Keluhan<textarea name="description" required minLength={3} maxLength={1000} placeholder="Apa masalahnya, sejak kapan, di mana" /></label>
         </Form>
-      </Card>
+      </Modal>
       <Card title="Daftar komplain" actions={<div className="flex flex-wrap gap-2" role="group" aria-label="Saring cepat">
         {([['', 'Semua'], ['overdue', 'Lewat SLA'], ['mine', 'Tugas saya']] as const).map(([value, label]) =>
           <button key={value} className={`btn s${quick === value ? ' p' : ''}`} aria-pressed={quick === value} onClick={() => setQuick(value)}>{label}</button>)}

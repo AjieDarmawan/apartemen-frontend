@@ -6,7 +6,7 @@ interface ChartColumn {
   bars: { name: string; count: number; color: string; striped?: boolean }[];
 }
 
-export function VerticalBarChart({ label, columns }: { label: string; columns: ChartColumn[] }) {
+export function VerticalBarChart({ label, columns, format = (value: number) => value.toLocaleString('id-ID'), wideAxis = false }: { label: string; columns: ChartColumn[]; format?: (value: number) => string; wideAxis?: boolean }) {
   const largest = Math.max(0, ...columns.flatMap(({ bars }) => bars.map(({ count }) => count)));
   const magnitude = 10 ** Math.floor(Math.log10(Math.max(1, largest / 4)));
   const step = ([1, 2, 3, 5, 10].find((factor) => largest <= 4 * factor * magnitude) ?? 10) * magnitude;
@@ -14,9 +14,9 @@ export function VerticalBarChart({ label, columns }: { label: string; columns: C
   const ticks = [0, step, step * 2, step * 3, maximum];
 
   return <div className="bar-chart-scroll" role="region" aria-label={label} tabIndex={0}>
-    <div className="bar-chart" style={{ '--columns': columns.length } as CSSProperties}>
+    <div className={`bar-chart${wideAxis ? ' wide-axis' : ''}`} style={{ '--columns': columns.length } as CSSProperties}>
       <div className="bar-axis" aria-hidden>
-        {ticks.map((tick) => <span key={tick} style={{ bottom: `${tick / maximum * 100}%` }}>{tick.toLocaleString('id-ID')}</span>)}
+        {ticks.map((tick) => <span key={tick} style={{ bottom: `${tick / maximum * 100}%` }}>{format(tick)}</span>)}
       </div>
       <div className="bar-grid" aria-hidden>
         {ticks.map((tick) => <i key={tick} style={{ bottom: `${tick / maximum * 100}%` }} />)}
@@ -27,8 +27,8 @@ export function VerticalBarChart({ label, columns }: { label: string; columns: C
             <div className="bar-columns">
               {bars.map(({ name, count, color, striped }) => (
                 <div key={name} className={striped ? 'chart-column striped' : 'chart-column'} style={{ '--bar-color': `var(${color})`, height: `${count / maximum * 100}%` } as CSSProperties}>
-                  <span aria-hidden>{count.toLocaleString('id-ID')}</span>
-                  <span className="sr-only">{name}: {count}</span>
+                  <span aria-hidden>{format(count)}</span>
+                  <span className="sr-only">{name}: {format(count)}</span>
                 </div>
               ))}
             </div>

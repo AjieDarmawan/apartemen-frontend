@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Plus } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Card, Chip, ErrorState, Modal, PageHeader, useToast } from '@/components/ui';
 import { DataTable, Form, NumberField, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
@@ -138,11 +139,11 @@ function CheckpointsTab() {
   const { user } = useAuth();
   const picker = usePropertyPicker();
   const list = useResource<Checkpoint[]>(`/patrol/checkpoints?all=1&propertyId=${picker.propertyId}`, !!picker.propertyId);
-  const [formKey, setFormKey] = useState(0);
+  const [creating, setCreating] = useState(false);
   const { print, printing, portal } = usePrint();
   const save = useWrite((form: FormData) => post<Checkpoint>('/patrol/checkpoints', {
     propertyId: picker.propertyId, name: Text(form, 'name'), location: Text(form, 'location') || undefined, sort: NumberField(form, 'sort') || 0,
-  }), ({ data }) => { toast(`Titik ${data.name} ditambahkan`); setFormKey((key) => key + 1); });
+  }), ({ data }) => { toast(`Titik ${data.name} ditambahkan`); setCreating(false); });
   const toggle = useWrite((row: Checkpoint) => patch(`/patrol/checkpoints/${row.id}`, { isActive: !row.isActive }));
   const active = (list.data ?? []).filter((row) => row.isActive);
   const propertyName = picker.properties.data?.find((row) => row.id === picker.propertyId)?.name ?? '';
@@ -166,15 +167,15 @@ function CheckpointsTab() {
   }
 
   return <div className="space-y-4">
-    <Card title="Tambah titik patroli">
-      <div className="mb-4">{picker.select}</div>
-      <Form key={formKey} onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error} action="Tambah titik" disabled={!picker.propertyId}>
+    <Modal side open={creating} title="Tambah titik patroli" onClose={() => { if (!save.isPending) setCreating(false); }}>
+      <Form onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error} action="Tambah titik" disabled={!picker.propertyId}>
         <label>Nama titik<input name="name" required minLength={2} maxLength={100} placeholder="Pintu darurat lantai 3" /></label>
         <label>Lokasi / petunjuk<input name="location" maxLength={150} /></label>
         <label>Urutan<input name="sort" type="number" min={0} max={999} defaultValue={(list.data?.length ?? 0) + 1} /></label>
       </Form>
-    </Card>
-    <Card title="Titik patroli" actions={active.length > 0 && <button className="btn" disabled={printing} onClick={() => void printSheet(active)}>Cetak semua QR</button>}>
+    </Modal>
+    <Card title="Titik patroli" actions={<div className="row">{active.length > 0 && <button className="btn" disabled={printing} onClick={() => void printSheet(active)}>Cetak semua QR</button>}<button className="btn p" onClick={() => setCreating(true)}><Plus size={17} aria-hidden />Tambah titik</button></div>}>
+      {picker.properties.data && picker.properties.data.length > 1 && <div className="mb-4">{picker.select}</div>}
       <p className="note mb-3">Tempel QR di setiap titik. Satpam memindainya dengan HP (tombol Pindai di menu Pindai patroli, atau kamera HP biasa) saat patroli; kodenya juga bisa diketik.</p>
       {Boolean(toggle.error) && <ErrorState error={toggle.error} />}
       <QueryState pending={list.isPending && !!picker.propertyId} error={list.error}>
@@ -200,11 +201,11 @@ function CctvTab() {
   const { can } = useAuth();
   const picker = usePropertyPicker();
   const list = useResource<Camera[]>(`/cctv?all=1&propertyId=${picker.propertyId}`, !!picker.propertyId);
-  const [formKey, setFormKey] = useState(0);
+  const [creating, setCreating] = useState(false);
   const [checking, setChecking] = useState<Camera>();
   const [status, setStatus] = useState('ONLINE');
   const save = useWrite((form: FormData) => post<Camera>('/cctv', { propertyId: picker.propertyId, name: Text(form, 'name'), location: Text(form, 'location') || undefined }),
-    ({ data }) => { toast(`Kamera ${data.name} ditambahkan`); setFormKey((key) => key + 1); });
+    ({ data }) => { toast(`Kamera ${data.name} ditambahkan`); setCreating(false); });
   const check = useWrite((form: FormData) => post<Camera>(`/cctv/${checking!.id}/check`, { status: Text(form, 'status'), notes: Text(form, 'notes') || undefined }),
     ({ data }) => { toast(data.status === 'ONLINE' ? 'Kamera normal' : 'Kondisi kamera dicatat, tiket maintenance dibuat'); setChecking(undefined); });
   const toggle = useWrite((row: Camera) => patch(`/cctv/${row.id}`, { isActive: !row.isActive }));
@@ -212,15 +213,14 @@ function CctvTab() {
   const problems = rows.filter((row) => row.isActive && row.status !== 'ONLINE').length;
 
   return <div className="space-y-4">
-    {can('security.manage') && <Card title="Tambah kamera">
-      <div className="mb-4">{picker.select}</div>
-      <Form key={formKey} onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error} action="Tambah kamera" disabled={!picker.propertyId}>
+    <Modal side open={creating} title="Tambah kamera" onClose={() => { if (!save.isPending) setCreating(false); }}>
+      <Form onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error} action="Tambah kamera" disabled={!picker.propertyId}>
         <label>Nama / nomor kamera<input name="name" required minLength={2} maxLength={100} placeholder="CAM-01" /></label>
         <label>Lokasi<input name="location" maxLength={150} placeholder="Parkir B1 sisi timur" /></label>
       </Form>
-    </Card>}
-    <Card title="Kamera CCTV" subtitle={problems ? `${problems} kamera bermasalah` : undefined}>
-      {!can('security.manage') && <div className="mb-4">{picker.select}</div>}
+    </Modal>
+    <Card title="Kamera CCTV" subtitle={problems ? `${problems} kamera bermasalah` : undefined} actions={can('security.manage') && <button className="btn p" onClick={() => setCreating(true)}><Plus size={17} aria-hidden />Tambah kamera</button>}>
+      {picker.properties.data && picker.properties.data.length > 1 && <div className="mb-4">{picker.select}</div>}
       <p className="note mb-3">Kamera yang dicatat mati atau rusak otomatis dibuatkan tiket maintenance (sekali, selama tiketnya masih terbuka).</p>
       {Boolean(toggle.error) && <ErrorState error={toggle.error} />}
       <QueryState pending={list.isPending && !!picker.propertyId} error={list.error}>

@@ -53,7 +53,8 @@ export function ErrorState({ error, retry }: { error: unknown; retry?: () => voi
   );
 }
 
-export function Modal({ open, title, onClose, children, footer, wide }: { open: boolean; title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+/** Dialog di tengah layar; `side` = panel samping kanan untuk form input (daftar tetap terlihat di belakangnya). */
+export function Modal({ open, title, onClose, children, footer, wide, side, description }: { open: boolean; title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean; side?: boolean; description?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -62,10 +63,10 @@ export function Modal({ open, title, onClose, children, footer, wide }: { open: 
     if (!open && d.open) d.close();
   }, [open]);
   return (
-    <dialog ref={ref} onCancel={(event) => { event.preventDefault(); onClose(); }} onClick={(e) => e.target === ref.current && onClose()} style={wide ? { width: 'min(980px, calc(100vw - 24px))' } : undefined}>
+    <dialog ref={ref} className={side ? 'drawer' : undefined} onCancel={(event) => { event.preventDefault(); onClose(); }} onClick={(e) => e.target === ref.current && onClose()} style={wide && !side ? { width: 'min(980px, calc(100vw - 24px))' } : undefined}>
       {open && (
         <>
-          <div className="mh"><h2>{title}</h2><button className="ib" onClick={onClose} aria-label="Tutup"><X size={18} /></button></div>
+          <div className="mh"><div><h2>{title}</h2>{description && <p className="mh-sub">{description}</p>}</div><button className="ib" onClick={onClose} aria-label="Tutup"><X size={18} /></button></div>
           <div className="mb">{children}</div>
           {footer && <div className="mf">{footer}</div>}
         </>

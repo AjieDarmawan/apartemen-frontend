@@ -22,7 +22,7 @@ export function UnitFormDialog({ unit, propertyId, onClose }: { unit?: UnitDetai
       {!unit && (properties.data?.length ?? 0) > 1 && <label className="mb-4 block">Properti<select value={property?.id} onChange={(event) => setPicked(event.target.value)}>
         {properties.data!.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
       </select></label>}
-      {!floors.length || !property?.unitTypes.length ? <Empty>Tambahkan dulu minimal satu lantai dan satu tipe unit di menu Properti, unit & harga.</Empty>
+      {!floors.length || !property?.unitTypes.length ? <Empty>Tambahkan dulu minimal satu lantai dan satu tipe unit di menu Properti & harga.</Empty>
         : <Form key={property.id} onSubmit={(form) => write.mutate(form)} pending={write.isPending} error={write.error} action={unit ? 'Simpan perubahan' : 'Tambah unit'}>
           <label>Nomor unit<input name="number" maxLength={30} required placeholder="Mis. A-101" defaultValue={unit?.number} /></label>
           <label>Lantai<select name="floorId" required defaultValue={unit?.floorId}>{floors.map((floor) => <option key={floor.id} value={floor.id}>{floor.label}</option>)}</select></label>

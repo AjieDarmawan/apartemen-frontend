@@ -4,7 +4,6 @@ import { usePathname, useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Bell, ChevronRight, CircleHelp, LogOut as LogoutIcon, Menu, Moon, PanelLeft, Search, Sun, X } from 'lucide-react';
 import { BrandMark, BrandWordmark } from './Brand';
-import { Icon3D } from './Icon3D';
 import { useAuth } from '../lib/auth';
 import { applyTheme, NEXT_THEME, THEME_LABEL } from '../lib/theme';
 import { initials } from '../lib/format';
@@ -126,26 +125,27 @@ function NotificationBell({ active }: { active: boolean }) {
   </Link>;
 }
 
-function NavLink({ path, label, icon, active, onNavigate, sub }: { path: string; label: string; icon: MenuEntry['icon']; active: boolean; onNavigate: () => void; sub?: boolean }) {
+function NavLink({ path, label, glyph: Glyph, active, onNavigate, sub }: { path: string; label: string; glyph?: MenuEntry['glyph']; active: boolean; onNavigate: () => void; sub?: boolean }) {
   return <Link href={path} onClick={onNavigate} title={label} aria-label={label} aria-current={active ? 'page' : undefined} className={`${active ? 'on' : ''}${sub ? ' sub-link' : ''}`}>
-    <Icon3D name={icon} className="ic" /><span>{label}</span>
+    {Glyph && <Glyph size={18} strokeWidth={1.9} className="ic" aria-hidden />}<span>{label}</span>
   </Link>;
 }
 
-/** Menu utama: tautan langsung, atau induk yang dibuka-tutup. Di sidebar ringkas, submenu tampil sebagai ikon masing-masing. */
+/** Menu utama: tautan langsung, atau induk yang dibuka-tutup. Di sidebar ringkas, induk tampil sebagai satu ikon menuju submenu yang aktif atau yang pertama. */
 function NavEntry({ entry, activePath, mini, onNavigate }: { entry: MenuEntry; activePath?: string; mini: boolean; onNavigate: () => void }) {
   const holdsActive = !!entry.children?.some((child) => child.path === activePath);
   const [expanded, setExpanded] = useState(holdsActive);
   useEffect(() => { if (holdsActive) setExpanded(true); }, [holdsActive]);
-  if (!entry.children) return <NavLink path={entry.path!} label={entry.label} icon={entry.icon} active={entry.path === activePath} onNavigate={onNavigate} />;
-  if (mini) return <>{entry.children.map((child) => <NavLink key={child.path} {...child} active={child.path === activePath} onNavigate={onNavigate} />)}</>;
+  if (!entry.children) return <NavLink path={entry.path!} label={entry.label} glyph={entry.glyph} active={entry.path === activePath} onNavigate={onNavigate} />;
+  if (mini) return <NavLink path={holdsActive ? activePath! : entry.children[0]!.path} label={entry.label} glyph={entry.glyph} active={holdsActive} onNavigate={onNavigate} />;
   const id = `nav-${entry.label.replace(/\W+/g, '-').toLowerCase()}`;
+  const Glyph = entry.glyph;
   return <>
     <button type="button" className={`nav-parent${holdsActive ? ' holds' : ''}`} aria-expanded={expanded} aria-controls={id} onClick={() => setExpanded(!expanded)}>
-      <Icon3D name={entry.icon} className="ic" /><span>{entry.label}</span><ChevronRight size={15} className="chev" aria-hidden />
+      <Glyph size={18} strokeWidth={1.9} className="ic" aria-hidden /><span>{entry.label}</span><ChevronRight size={15} className="chev" aria-hidden />
     </button>
     {expanded && <div id={id} className="nav-sub">
-      {entry.children.map((child) => <NavLink key={child.path} {...child} active={child.path === activePath} onNavigate={onNavigate} sub />)}
+      {entry.children.map((child) => <NavLink key={child.path} path={child.path} label={child.label} active={child.path === activePath} onNavigate={onNavigate} sub />)}
     </div>}
   </>;
 }

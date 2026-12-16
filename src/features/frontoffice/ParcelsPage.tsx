@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Plus } from 'lucide-react';
 import { Card, Chip, Modal, PageHeader, useToast } from '@/components/ui';
 import { DataTable, Form, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
 import { ListFilters, useFilters } from '@/components/ListFilters';
@@ -20,21 +21,22 @@ export function ParcelsPage() {
   const filters = useFilters({ status: 'RECEIVED' });
   const list = useList<Parcel>(`/parcels?${filters.params}`);
   const users = (list.result.data?.meta?.users ?? {}) as Record<string, string>;
-  const [formKey, setFormKey] = useState(0);
+  const [creating, setCreating] = useState(false);
   const [task, setTask] = useState<{ parcel: Parcel; action: 'hand-over' | 'return' }>();
   const save = useWrite((form: FormData) => post<Parcel>('/parcels', {
     unitId: Text(form, 'unitId'), recipientName: Text(form, 'recipientName') || undefined, courier: Text(form, 'courier'),
     trackingNo: Text(form, 'trackingNo') || undefined, description: Text(form, 'description'), storage: Text(form, 'storage') || undefined,
-  }), ({ data }) => { toast(`Paket ${data.code} untuk ${data.recipientName} dicatat`); setFormKey((key) => key + 1); });
+  }), ({ data }) => { toast(`Paket ${data.code} untuk ${data.recipientName} dicatat`); setCreating(false); });
   const finish = useWrite((form: FormData) => post(`/parcels/${task!.parcel.id}/${task!.action}`, task!.action === 'hand-over'
     ? { pickedUpByName: Text(form, 'pickedUpByName'), notes: Text(form, 'notes') || undefined }
     : { notes: Text(form, 'notes') }), () => { toast(task?.action === 'hand-over' ? 'Paket diserahkan' : 'Paket dikembalikan'); setTask(undefined); });
 
   return <>
-    <PageHeader title="Paket & barang" subtitle="Catat titipan kurir untuk penghuni, lalu serahkan saat diambil." />
+    <PageHeader title="Paket & barang" subtitle="Catat titipan kurir untuk penghuni, lalu serahkan saat diambil."
+      actions={<button className="btn p" onClick={() => setCreating(true)}><Plus size={17} aria-hidden />Terima paket</button>} />
     <div className="space-y-4">
-      <Card title="Terima paket">
-        <Form key={formKey} onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error ?? units.error} action="Simpan paket">
+      <Modal side open={creating} title="Terima paket" description="Paket tercatat dengan status Disimpan sampai diambil penerima." onClose={() => { if (!save.isPending) setCreating(false); }}>
+        <Form onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error ?? units.error} action="Simpan paket">
           <label>Unit tujuan<select name="unitId" required><option value="">Pilih unit</option>{units.data?.map((unit) => <option key={unit.id} value={unit.id}>{unit.number}</option>)}</select></label>
           <label>Nama penerima<input name="recipientName" maxLength={120} placeholder="Kosongkan bila untuk penghuni unit" /></label>
           <label>Kurir / pengirim<input name="courier" required minLength={2} maxLength={60} placeholder="JNE, SiCepat, Gojek, …" /></label>
@@ -42,7 +44,7 @@ export function ParcelsPage() {
           <label>Isi / jenis barang<input name="description" required minLength={2} maxLength={200} placeholder="Kardus kecil, dokumen, makanan" /></label>
           <label>Disimpan di<input name="storage" maxLength={60} placeholder="Rak A, loker 3" /></label>
         </Form>
-      </Card>
+      </Modal>
       <Card title="Daftar paket">
         <ListFilters filters={filters} search="Nomor, penerima, kurir, atau resi" status={PARCEL_STATUS} periodLabel="Tanggal terima" />
         <QueryState pending={list.result.isPending} error={list.result.error}>

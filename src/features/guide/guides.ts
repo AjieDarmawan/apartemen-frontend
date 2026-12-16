@@ -45,12 +45,13 @@ const appearance: GuideStep[] = [
 export const GUIDES: Record<string, Guide> = {
   '/dasbor': {
     title: 'Dashboard',
-    purpose: 'Melihat kondisi unit dan pekerjaan hari ini. Angka diperbarui otomatis setiap menit.',
+    purpose: 'Melihat kondisi gedung sekilas: hunian, keuangan, layanan penghuni, keamanan, dan pekerjaan teknis. Angka diperbarui otomatis setiap menit; bagian yang tampil mengikuti hak akses Anda.',
     steps: [
-      { text: 'Lihat baris angka di atas: total unit, unit terisi, serta [Check-in hari ini] dan [Check-out hari ini].' },
-      { text: 'Baca grafik jadwal untuk menyiapkan unit dan petugas di hari-hari berikutnya.' },
-      { text: 'Periksa [Perlu ditindaklanjuti]: unit yang menunggu cleaning, maintenance, dan sewa yang habis dalam 7 hari.' },
-      { text: 'Klik [Lihat unit] untuk membuka daftar unitnya.', need: ['unit.view'] },
+      { text: 'Tombol di kartu sapaan membuka pekerjaan yang paling sering: [Booking baru], [Registrasi tamu], [Catat komplain], [Tiket maintenance].' },
+      { text: 'Baris angka utama: okupansi, unit kosong, penghuni, pendapatan dan pengeluaran bulan ini, serta tunggakan IPL. Klik kartunya untuk membuka detail.' },
+      { text: 'Grafik [Arus kas 6 bulan] dan [Sumber pendapatan] merangkum uang masuk dan keluar.', need: ['report.financial'] },
+      { text: 'Kartu [Front office], [Keamanan & parkir], dan [Maintenance] menunjukkan pekerjaan yang masih terbuka: tamu di dalam, paket, komplain lewat SLA, kejadian, tiket.' },
+      { text: '[Kinerja petugas] menampilkan petugas paling aktif 30 hari terakhir; klik [Laporan lengkap] untuk angkanya per orang.', need: ['report.operational'] },
     ],
     tips: [
       { text: 'Alur kerja utama: data penyewa → booking → pembayaran → check-in → check-out → pengembalian deposit.' },
@@ -59,7 +60,7 @@ export const GUIDES: Record<string, Guide> = {
     next: ['/booking', '/check-in', '/check-out', '/unit'],
   },
   '/booking': {
-    title: 'Reserved',
+    title: 'Daftar booking',
     purpose: 'Mengelola reservasi dari draft sampai selesai.',
     steps: [
       { text: 'Pilih tab [Daftar booking] untuk tabel, atau [Kalender] untuk melihat unit yang terisi per tanggal (paling banyak 31 hari).' },
@@ -163,7 +164,7 @@ export const GUIDES: Record<string, Guide> = {
     next: ['/booking/baru', '/booking'],
   },
   '/properti': {
-    title: 'Properti, unit & harga',
+    title: 'Properti & harga',
     purpose: 'Menyiapkan gedung, lantai, tipe unit, tarif, dan unit. Biasanya dikerjakan sekali di awal.',
     steps: [
       { text: 'Klik [Tambah properti], isi nama, kode, dan alamat.' },
@@ -364,7 +365,7 @@ export const GUIDES: Record<string, Guide> = {
   },
 
   '/fasilitas': {
-    title: 'Fasilitas & reservasi',
+    title: 'Fasilitas',
     purpose: 'Memesan kolam renang, gym, meeting room, ballroom, lapangan, dan fasilitas lain untuk penghuni atau tamu.',
     steps: [
       { text: 'Di [Jadwal harian], pilih tanggal lalu klik jam kosong pada fasilitas, atau klik [Pesan].' },
@@ -437,7 +438,7 @@ export const GUIDES: Record<string, Guide> = {
     next: ['/kejadian', '/maintenance', '/laporan/keamanan'],
   },
   '/patroli/scan': {
-    title: 'Pindai patroli (HP)',
+    title: 'Pindai patroli',
     purpose: 'Mode patroli untuk HP satpam: pindai QR di setiap titik, catat kondisinya, dan selesaikan ronde.',
     steps: [
       { text: 'Datangi titik pertama, klik [Pindai QR titik], dan arahkan kamera ke QR yang tertempel. Bisa juga memakai aplikasi kamera HP biasa: tautan di QR langsung membuka halaman ini.' },
@@ -589,13 +590,14 @@ export const GUIDES: Record<string, Guide> = {
   },
   '/laporan': {
     title: 'Laporan',
-    purpose: 'Melihat hasil usaha dan data operasional. Pilih jenis laporan di submenu Laporan & analitik.',
+    purpose: 'Melihat hasil usaha dan data operasional. Pilih jenis laporan di submenu Laporan.',
     steps: [
-      { text: '[Penjualan & pendapatan]: pendapatan, booking terjual, okupansi, dan unit terlaris.', need: ['report.financial'] },
+      { text: '[Pendapatan sewa]: pendapatan, booking terjual, okupansi, dan unit terlaris.', need: ['report.financial'] },
       { text: '[Keuangan]: transaksi pembayaran, tagihan terbuka, deposit, denda & biaya, dan pengembalian deposit.', need: ['report.financial'] },
       { text: '[Booking & sewa]: booking terjual, semua booking, check-in, check-out, dan sewa yang akan berakhir.' },
       { text: '[Unit & okupansi]: status unit hari ini dan kinerja tiap unit.' },
       { text: '[Penyewa & tamu] dan [Maintenance]: daftar penyewa, kunjungan tamu, dan tiket perbaikan.', need: ['report.operational'] },
+      { text: '[Kinerja petugas]: check-in/out, pembayaran, tamu, paket, komplain selesai (dan ketepatan SLA), tiket selesai, patroli, dan log pos jaga per petugas.', need: ['report.operational'] },
       { text: 'Pilih laporan di tab atas, atur periode atau properti, lalu klik [Unduh CSV (Excel)] untuk mengolahnya.' },
     ],
     tips: [
