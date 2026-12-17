@@ -19,7 +19,6 @@ const DEMO = (process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_
   { email: `rina@${DEMO_DOMAIN}`, title: 'Resepsionis', desc: 'Rina · booking, check-in/out, dan pembayaran' },
   // Akun satpam baru ada di seed anwa.test.
   ...(DEMO_DOMAIN === 'anwa.test' ? [{ email: `agus@${DEMO_DOMAIN}`, title: 'Satpam', desc: 'Agus · pos jaga, patroli (pindai QR dari HP), kejadian' }] : []),
-  { email: 'superadmin@tip.test', title: 'Admin TIP', desc: 'Kelola tenant SaaS, paket, dan monitoring' },
 ] : [];
 const DEMO_PASSWORD = 'Demo12345!';
 
@@ -74,7 +73,7 @@ export function LoginPage() {
           <p className="sub" style={{ margin: '8px 0 0' }}>Akun demo (data seed, password {DEMO_PASSWORD})</p>
           {DEMO.map((a) => (
             <button key={a.email} className="acct" disabled={busy} onClick={() => doLogin(a.email, DEMO_PASSWORD)}>
-              <span className="av">{a.title.split(' ').map((w) => w[0]).slice(0, 2).join('')}</span>
+              <span className="av">{(a.title.match(/[A-Za-z]+/g) ?? []).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</span>
               <span><b>{a.title}</b><span>{a.desc}</span></span><ArrowRight size={18} className="ic" />
             </button>
           ))}
