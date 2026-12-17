@@ -8,7 +8,7 @@ export function notificationHref(key: string, message: string): string | null {
   if (kind.startsWith('complaint-')) return find('/komplain');
   if (kind.startsWith('ticket-')) return find('/maintenance');
   switch (kind) {
-    case 'reminder': case 'overstay': case 'expired': case 'refund':
+    case 'reminder': case 'overstay': case 'rent-overdue': case 'no-show': case 'expired': case 'refund':
     case 'booking-approval': case 'booking-approved': case 'booking-rejected': return `/booking/${id}`;
     case 'payment-check': return find('/pembayaran', id);
     case 'transfer': return id === 'BUILDING' ? '/iuran?tab=bukti' : '/pembayaran';
@@ -22,6 +22,9 @@ export function notificationHref(key: string, message: string): string | null {
     case 'cctv': return '/patroli?tab=cctv';
     case 'patrol-missed': return '/patroli?tab=jadwal';
     case 'patrol-due': return '/patroli/scan';
+    case 'shift-new': case 'shift-cancelled': return '/jadwal-shift';
+    case 'parking-due': return find('/parkir?tab=langganan');
+    case 'parcel-old': return find('/paket');
     case 'patrol-far': return '/patroli';
     case 'inspection': return '/aset?tab=inspeksi';
     case 'asset-audit': return '/aset?tab=opname';

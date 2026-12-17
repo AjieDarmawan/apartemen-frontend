@@ -26,7 +26,7 @@ export interface ReportRow {
   roles?: string; isActive?: boolean; checkIns?: number; checkOuts?: number; payments?: number; visitors?: number; parcels?: number; complaintsResolved?: number; complaintsOnTime?: number;
   resolveHours?: number | null; ratings?: number; ticketsCompleted?: number; ticketHours?: number | null; ticketsOpen?: number; gateLogs?: number; patrols?: number; patrolCoverage?: number | null; incidents?: number; actions?: number;
   severity?: string; emergency?: boolean; incidentStatus?: string; guard?: string | null; roundStatus?: string; scanned?: number; checkpointTotal?: number; coverage?: number; issues?: number;
-  checkpointName?: string; scanCondition?: string; incidentCode?: string | null; position?: string | null; accuracyM?: number | null; distanceM?: number | null; isFar?: boolean; slotStatus?: string;
+  checkpointName?: string; scanCondition?: string; incidentCode?: string | null; position?: string | null; accuracyM?: number | null; distanceM?: number | null; isFar?: boolean; slotStatus?: string; patrolType?: string;
   assetCategory?: string; assetStatus?: string; condition?: string; bookValue?: number; depreciation?: number; tickets?: number;
   facilityName?: string; reserverName?: string; participants?: number; time?: string; reservationStatus?: string; fee?: number;
   flow?: string; vendor?: string | null; propertyName?: string | null; expenseStatus?: string; unitNumber?: string | null; ownerName?: string; period?: string | null;
@@ -368,18 +368,19 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
   },
   {
     key: 'patrol-scans', label: 'Hasil patroli per titik', permission: 'report.operational', scope: 'period',
-    about: 'Setiap titik yang dipindai satpam (aman atau ada masalah) dan titik yang terlewat di ronde yang sudah selesai. Jeda = menit sejak titik sebelumnya; lokasi GPS ada bila HP satpam mengizinkan.',
+    about: 'Setiap titik yang dipindai petugas (aman atau ada masalah) dan titik yang terlewat di ronde yang sudah selesai, untuk semua jenis patroli (keamanan, kebersihan, dan lainnya). Jeda = menit sejak titik sebelumnya; lokasi GPS ada bila HP petugas mengizinkan.',
     filter: { label: 'Hasil', field: 'scanCondition', options: SCAN_CONDITION },
     charts: [
       { kind: 'trend', title: 'Hasil patroli', at: (row) => row.createdAt, series: SCANS },
       { kind: 'rank', title: 'Titik yang perlu perhatian', note: 'Diurutkan dari yang paling sering bermasalah atau tidak dipindai', by: (row) => row.checkpointName, series: SCANS, sort: ([, issues = 0, missed = 0]) => issues + missed },
-      { kind: 'rank', title: 'Hasil per satpam', by: (row) => row.guard, series: SCANS },
+      { kind: 'rank', title: 'Hasil per jenis patroli', by: (row) => row.patrolType, series: SCANS },
+      { kind: 'rank', title: 'Hasil per petugas', by: (row) => row.guard, series: SCANS },
       { kind: 'hours', title: 'Jam titik dipindai', note: 'Jam yang kosong berarti gedung tidak terpantau patroli', at: (row) => row.createdAt, only: (row) => row.scanCondition !== 'MISSED' },
     ],
     columns: [
-      { label: 'Waktu', as: 'stamp', value: (row) => row.createdAt }, { label: 'Titik', value: (row) => row.checkpointName }, { label: 'Lokasi', value: (row) => row.location },
+      { label: 'Waktu', as: 'stamp', value: (row) => row.createdAt }, { label: 'Jenis', value: (row) => row.patrolType }, { label: 'Titik', value: (row) => row.checkpointName }, { label: 'Lokasi', value: (row) => row.location },
       { label: 'Hasil', value: (row) => name(SCAN_CONDITION, row.scanCondition), color: (row) => SCAN_COLORS[row.scanCondition ?? ''] }, { label: 'Catatan', value: (row) => row.reason },
-      { label: 'Satpam', value: (row) => row.guard }, { label: 'Ronde', value: (row) => row.code }, { label: 'Jeda (menit)', as: 'number', value: (row) => row.minutes },
+      { label: 'Petugas', value: (row) => row.guard }, { label: 'Ronde', value: (row) => row.code }, { label: 'Jeda (menit)', as: 'number', value: (row) => row.minutes },
       { label: 'Laporan kejadian', value: (row) => (row.incidentCode ? `${row.incidentCode} · ${name(INCIDENT_STATUS, row.incidentStatus)}` : null) },
       { label: 'Jarak (m)', as: 'number', value: (row) => row.distanceM }, { label: 'Posisi', value: (row) => (row.isFar ? 'Jauh dari titik' : row.distanceM != null ? 'Sesuai' : null), color: (row) => (row.isFar ? '--amb' : row.distanceM != null ? '--grn' : undefined) },
       { label: 'Lokasi GPS', as: 'map', value: (row) => row.position },
@@ -403,7 +404,7 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
       { kind: 'hours', title: 'Jam patroli yang terlewat', at: (row) => row.createdAt, only: (row) => row.slotStatus === 'MISSED' },
     ],
     columns: [
-      { label: 'Jadwal', as: 'stamp', value: (row) => row.createdAt }, { label: 'Nama jadwal', value: (row) => row.name }, { label: 'Status', value: (row) => name(SLOT_STATUS, row.slotStatus), color: (row) => SLOT_COLORS[row.slotStatus ?? ''] },
+      { label: 'Jadwal', as: 'stamp', value: (row) => row.createdAt }, { label: 'Nama jadwal', value: (row) => row.name }, { label: 'Jenis', value: (row) => row.patrolType }, { label: 'Status', value: (row) => name(SLOT_STATUS, row.slotStatus), color: (row) => SLOT_COLORS[row.slotStatus ?? ''] },
       { label: 'Petugas', value: (row) => row.guard }, { label: 'Ronde', value: (row) => row.code }, { label: 'Mulai', as: 'stamp', value: (row) => row.arrivedAt }, { label: 'Telat (menit)', as: 'number', value: (row) => row.minutes },
       { label: 'Titik dipindai', as: 'number', value: (row) => row.scanned }, { label: 'Total titik', as: 'number', value: (row) => row.checkpointTotal }, { label: 'Titik dipindai (%)', as: 'number', value: (row) => row.coverage },
     ],
@@ -440,7 +441,7 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
       { kind: 'hours', title: 'Jam mulai ronde', at: (row) => row.createdAt },
     ],
     columns: [
-      { label: 'Mulai', as: 'stamp', value: (row) => row.createdAt }, { label: 'Ronde', value: (row) => row.code }, { label: 'Petugas', value: (row) => row.guard },
+      { label: 'Mulai', as: 'stamp', value: (row) => row.createdAt }, { label: 'Ronde', value: (row) => row.code }, { label: 'Jenis', value: (row) => row.patrolType }, { label: 'Petugas', value: (row) => row.guard },
       { label: 'Titik dipindai', as: 'number', value: (row) => row.scanned }, { label: 'Total titik', as: 'number', value: (row) => row.checkpointTotal },
       { label: 'Titik dipindai (%)', as: 'number', value: (row) => row.coverage }, { label: 'Temuan', as: 'number', value: (row) => row.issues },
       { label: 'Durasi (menit)', as: 'number', value: (row) => row.minutes }, { label: 'Catatan', value: (row) => row.reason },

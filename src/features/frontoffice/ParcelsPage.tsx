@@ -14,6 +14,7 @@ type Parcel = {
   status: string; receivedBy: string; receivedAt: string; pickedUpByName: string | null; handedBy: string | null; handedAt: string | null; notes: string | null;
 };
 const when = (stamp: string) => new Date(stamp).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+const waited = (stamp: string) => Math.floor((Date.now() - Date.parse(stamp)) / 86_400_000);
 
 export function ParcelsPage() {
   const toast = useToast();
@@ -53,6 +54,7 @@ export function ParcelsPage() {
             { label: 'Penerima', render: (row) => <>{row.recipientName}<p className="text-xs text-muted">Unit {row.unitNumber}</p></> },
             { label: 'Barang', render: (row) => <>{row.description}<p className="text-xs text-muted">{row.courier}{row.trackingNo && ` · ${row.trackingNo}`}{row.storage && ` · ${row.storage}`}</p></> },
             { label: 'Status', render: (row) => <><Chip color={PARCEL_COLORS[row.status] ?? '--gry'}>{PARCEL_STATUS[row.status] ?? row.status}</Chip>
+              {row.status === 'RECEIVED' && waited(row.receivedAt) >= 2 && <p className={`text-xs ${waited(row.receivedAt) >= 7 ? 'text-danger font-semibold' : 'text-muted'}`}>Sudah {waited(row.receivedAt)} hari</p>}
               {row.handedAt && <p className="text-xs text-muted">{when(row.handedAt)}{row.pickedUpByName && ` · diambil ${row.pickedUpByName}`}{row.notes && ` · ${row.notes}`}</p>}</> },
             { label: 'Aksi', render: (row) => row.status === 'RECEIVED' && <div className="flex flex-wrap gap-2">
               <button className="btn s p" onClick={() => { finish.reset(); setTask({ parcel: row, action: 'hand-over' }); }}>Serahkan</button>

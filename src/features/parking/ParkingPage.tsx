@@ -9,6 +9,7 @@ import { ListFilters, useFilters } from '@/components/ListFilters';
 import { pageTitle } from '@/features/guide/intros';
 import { get, patch, post, api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { shiftDate, todayIn } from '@/lib/period';
 import { fd, rp } from '@/lib/format';
 import type { Unit } from '@/features/bookings/types';
 import { PAYMENT_METHODS } from '@/features/finance/labels';
@@ -271,6 +272,8 @@ function SubscribeForm({ vehicle, onDone }: { vehicle: Vehicle; onDone: () => vo
 
 function SubscriptionsTab() {
   const toast = useToast();
+  const { user } = useAuth();
+  const soon = shiftDate(todayIn(user?.company?.timezone), 7);
   const filters = useFilters({ status: 'ACTIVE' });
   const list = useList<Subscription>(`/parking/subscriptions?${filters.params}`);
   const [task, setTask] = useState<{ row: Subscription; action: 'pay' | 'end' }>();
@@ -286,7 +289,7 @@ function SubscriptionsTab() {
           { label: 'Langganan', render: (row) => <><b>{row.code}</b><p className="text-xs text-muted">{row.areaName}{row.slotLabel && ` · slot ${row.slotLabel}`}</p></> },
           { label: 'Kendaraan', render: (row) => <><b>{row.vehicle.plateNo}</b><p className="text-xs text-muted">{row.vehicle.ownerName} · unit {row.unitNumber}</p></> },
           { label: 'Tarif', render: (row) => `${rp(row.monthlyFee)}/bln` },
-          { label: 'Lunas s.d.', render: (row) => <>{fd(row.paidUntil, true)}{row.status === 'ACTIVE' && <p><Chip color={row.valid ? '--grn' : '--red'}>{row.valid ? 'Berlaku' : 'Lewat jatuh tempo'}</Chip></p>}</> },
+          { label: 'Lunas s.d.', render: (row) => <>{fd(row.paidUntil, true)}{row.status === 'ACTIVE' && <p><Chip color={!row.valid ? '--red' : row.paidUntil <= soon ? '--amb' : '--grn'}>{!row.valid ? 'Lewat jatuh tempo' : row.paidUntil <= soon ? 'Hampir habis' : 'Berlaku'}</Chip></p>}</> },
           { label: 'Pembayaran terakhir', render: (row) => row.payments[0] ? <>{rp(row.payments[0].amount)} · {row.payments[0].months} bln<p className="text-xs text-muted">{row.payments[0].receiptNumber}</p></> : '—' },
           { label: 'Aksi', render: (row) => row.status === 'ACTIVE' ? <div className="flex flex-wrap gap-2">
             <button className="btn s p" onClick={() => { act.reset(); setTask({ row, action: 'pay' }); }}>Perpanjang</button>

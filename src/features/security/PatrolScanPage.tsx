@@ -12,10 +12,11 @@ import { savePhoto, scanMessage, type Round, type ScanResult } from './PatrolPag
 import type { Slot } from './PatrolSchedules';
 import { currentPosition } from './position';
 
-type Checkpoint = { id: string; name: string; location: string | null; propertyId: string; code: string };
+type Checkpoint = { id: string; name: string; location: string | null; propertyId: string; typeId: string; typeName: string; code: string; items: string[] };
 
 /**
- * Mode patroli untuk HP satpam: pindai QR di titik → pilih Aman / Ada masalah → tercatat (dengan lokasi GPS bila diizinkan).
+ * Mode patroli untuk HP petugas: pindai QR di titik → centang checklist titik itu → tercatat (dengan lokasi GPS bila diizinkan).
+ * Item yang tidak dicentang berarti ada masalah dan wajib diberi catatan.
  * QR berisi tautan /patroli/scan?c=KODE, jadi kamera HP bawaan juga langsung membuka halaman ini.
  */
 export function PatrolScanPage() {
@@ -26,7 +27,7 @@ export function PatrolScanPage() {
   const [scanning, setScanning] = useState(false);
   const [far, setFar] = useState('');
   const [problem, setProblem] = useState('');
-  const [condition, setCondition] = useState<'OK' | 'ISSUE'>('OK');
+  const [checked, setChecked] = useState<string[]>([]);
   const [note, setNote] = useState('');
   const [reportIncident, setReportIncident] = useState(false);
   const [photo, setPhoto] = useState<File>();
@@ -38,15 +39,18 @@ export function PatrolScanPage() {
   const round = current.data;
   const done = round?.scans.find((scan) => scan.checkpointId === checkpoint.data?.id);
   const otherProperty = round && checkpoint.data && round.propertyId !== checkpoint.data.propertyId;
+  const otherType = round && checkpoint.data && round.typeId !== checkpoint.data.typeId;
+  const items = checkpoint.data?.items ?? [];
+  const condition = items.every((item) => checked.includes(item)) ? 'OK' : 'ISSUE';
 
-  const open = (next: string) => { setProblem(''); setPhoto(undefined); setCondition('OK'); setNote(''); setReportIncident(false); router.replace(next ? `/patroli/scan?c=${encodeURIComponent(next)}` : '/patroli/scan', { scroll: false }); };
+  const open = (next: string) => { setProblem(''); setPhoto(undefined); setChecked([]); setNote(''); setReportIncident(false); router.replace(next ? `/patroli/scan?c=${encodeURIComponent(next)}` : '/patroli/scan', { scroll: false }); };
 
   const record = useWrite(async () => {
     const position = await currentPosition();
     let roundId = round?.id;
-    if (!roundId) roundId = (await post<Round>('/patrol/rounds', { propertyId: checkpoint.data!.propertyId })).data.id;
+    if (!roundId) roundId = (await post<Round>('/patrol/rounds', { propertyId: checkpoint.data!.propertyId, typeId: checkpoint.data!.typeId })).data.id;
     const { data } = await post<ScanResult>(`/patrol/rounds/${roundId}/scan`, {
-      code, condition, note: note.trim() || undefined, reportIncident: condition === 'ISSUE' && reportIncident, position,
+      code, condition, checklist: items.map((item) => ({ item, ok: checked.includes(item) })), note: note.trim() || undefined, reportIncident: condition === 'ISSUE' && reportIncident, position,
     });
     return { data, photoError: condition === 'ISSUE' ? await savePhoto(data.scanId, photo) : undefined };
   }, ({ data, photoError }) => {
@@ -58,7 +62,7 @@ export function PatrolScanPage() {
   const finish = useWrite(() => post(`/patrol/rounds/${round!.id}/finish`, { notes: finishNote.trim() || undefined }), () => { toast('Ronde patroli selesai'); setFinishNote(''); });
 
   return <div className="mx-auto max-w-xl space-y-4">
-    <PageHeader title="Mulai patroli" subtitle={round ? `Ronde ${round.code} · ${round.scans.length} dari ${round.checkpointTotal} titik` : 'Pindai QR di titik pertama untuk memulai ronde.'} />
+    <PageHeader title="Mulai patroli" subtitle={round ? `Ronde ${round.code} · ${round.type.name} · ${round.scans.length} dari ${round.checkpointTotal} titik` : 'Pindai QR di titik pertama untuk memulai ronde.'} />
 
     {round && <div className="h-2 overflow-hidden rounded-full bg-canvas" aria-hidden>
       <div className="h-full bg-primary transition-all" style={{ width: `${Math.round((round.scans.length / Math.max(round.checkpointTotal, 1)) * 100)}%` }} />
@@ -77,17 +81,20 @@ export function PatrolScanPage() {
       <div className="mt-4"><CodeInput label="Atau ketik kode titik" placeholder="Kode di bawah QR" onCode={open} withCamera={false} /></div>
     </Card>}
 
-    {code && <Card title={checkpoint.data?.name ?? `Titik ${code}`} subtitle={checkpoint.data?.location ?? undefined}>
+    {code && <Card title={checkpoint.data?.name ?? `Titik ${code}`} subtitle={checkpoint.data && [checkpoint.data.typeName, checkpoint.data.location].filter(Boolean).join(' · ')}>
       <QueryState pending={checkpoint.isPending || current.isPending} error={checkpoint.error ?? current.error}>
         {otherProperty ? <p className="note">Titik ini milik properti lain. Selesaikan dulu ronde yang sedang berjalan.</p>
+          : otherType ? <p className="note">Titik ini untuk patroli {checkpoint.data!.typeName.toLowerCase()}, sedangkan ronde yang berjalan patroli {round!.type.name.toLowerCase()}. Selesaikan dulu ronde itu.</p>
           : done ? <><p className="text-sm"><Chip color="--grn">Sudah dipindai</Chip> pukul {new Date(done.scannedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} di ronde ini.</p>
             {done.condition === 'ISSUE' && <div className="mt-4"><Attachments ownerType="PATROL_SCAN" ownerId={done.id} addOnly /></div>}</>
           : <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              <button type="button" className={`btn justify-center py-5 text-base${condition === 'OK' ? ' p' : ''}`} aria-pressed={condition === 'OK'} onClick={() => setCondition('OK')}>Aman</button>
-              <button type="button" className="btn justify-center py-5 text-base" aria-pressed={condition === 'ISSUE'} onClick={() => setCondition('ISSUE')}
-                style={condition === 'ISSUE' ? { background: 'var(--red)', color: '#fff', borderColor: 'var(--red)' } : undefined}>Ada masalah</button>
-            </div>
+            <fieldset>
+              <legend className="mb-2 flex w-full items-center justify-between font-bold">Yang dicek <span className="text-sm font-normal text-muted">{checked.filter((item) => items.includes(item)).length}/{items.length}</span></legend>
+              <ul className="space-y-2">{items.map((item) => <li key={item}><label className="flex items-center gap-2 text-base">
+                <input type="checkbox" checked={checked.includes(item)} onChange={(event) => setChecked(event.target.checked ? [...checked, item] : checked.filter((row) => row !== item))} />{item}
+              </label></li>)}</ul>
+              <p className="mt-2 text-sm">{condition === 'OK' ? <Chip color="--grn">Aman</Chip> : <><Chip color="--red">Ada masalah</Chip> <span className="text-muted">Item yang tidak dicentang dianggap bermasalah.</span></>}</p>
+            </fieldset>
             <label className="block">Catatan{condition === 'ISSUE' && ' (wajib)'}<textarea value={note} onChange={(event) => setNote(event.target.value)} maxLength={500} rows={2} placeholder={condition === 'ISSUE' ? 'Lampu mati, pintu darurat terbuka, …' : 'Opsional'} /></label>
             {condition === 'ISSUE' && <label className="block">Foto temuan<input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={(event) => setPhoto(event.target.files?.[0])} /></label>}
             {condition === 'ISSUE' && <label className="flex items-center"><input type="checkbox" checked={reportIncident} onChange={(event) => setReportIncident(event.target.checked)} />Buat laporan kejadian dari temuan ini</label>}

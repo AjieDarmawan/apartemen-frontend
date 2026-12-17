@@ -26,7 +26,7 @@ const ALL_PHASES: Phase[] = [
       { actor: 'admin', title: 'Masukkan gedung & unit', icon: 'office-building', detail: 'Properti, lalu tower dan lantai, tipe unit, dan terakhir unitnya.', path: '/properti' },
       { actor: 'admin', title: 'Isi harga sewa', icon: 'money-bag', detail: 'Harga dan deposit tiap jenis sewa. Bisa dibedakan per tower, lantai, atau unit. Jenis sewa baru ditambahkan di [Jenis sewa].', path: '/harga' },
       { actor: 'admin', title: 'Buat akun petugas', icon: 'people-hugging', detail: 'Satu orang satu akun, dengan role sesuai tugasnya. Satpam ditambahkan di [Data satpam].', path: '/pengguna' },
-      { actor: 'property_manager', title: 'Siapkan patroli', icon: 'shield', detail: 'Buat titik patroli, cetak QR-nya, tempel di lokasi, lalu isi [Jadwal patroli].', path: '/patroli?tab=titik' },
+      { actor: 'property_manager', title: 'Siapkan patroli', icon: 'shield', detail: 'Cek [Jenis patroli] (keamanan, kebersihan), buat titik patroli per jenis, cetak QR-nya, tempel di lokasi, lalu isi [Jadwal patroli].', path: '/patroli?tab=titik' },
       { actor: 'finance', title: 'Isi pemilik & tarif', icon: 'receipt', detail: 'Pemilik tiap unit dulu, lalu tarif iuran, listrik, air, dan parkir.', path: '/pemilik' },
     ], cases: [
       ['Tombol [Tambah unit] belum aktif', 'Buat dulu minimal satu lantai dan satu tipe unit.'],
@@ -46,6 +46,7 @@ const ALL_PHASES: Phase[] = [
       ['Diskon belum disetujui dalam sehari', 'Booking menjadi kedaluwarsa, unitnya dilepas, dan pembuatnya diberi tahu.'],
       ['Penyewa minta ganti tanggal sebelum check-in', 'Klik [Ubah jadwal] di booking. Durasi dan harganya tetap.'],
       ['Unit belum siap huni atau syarat belum lengkap', 'SPV atau Admin bisa meneruskan check-in dengan menulis alasannya.'],
+      ['Sudah bayar tapi tidak datang', 'Sehari dan tiga hari setelah tanggal mulai, Resepsionis diingatkan untuk menghubungi penyewanya. Lewat masa sewa, booking perlu dibatalkan supaya uangnya diputuskan.'],
       ['Penyewa sebelumnya belum keluar', 'Selesaikan dulu check-out penyewa lama.'],
     ] },
     { key: 'perpanjang', title: 'Perpanjangan sewa', icon: 'spiral-calendar', goal: 'Menawarkan perpanjangan sebelum unit kosong.', steps: [
@@ -93,6 +94,7 @@ const ALL_PHASES: Phase[] = [
       { actor: 'receptionist', title: 'Serahkan paket', icon: 'identification-card', detail: 'Cocokkan identitas, klik [Serahkan], dan tulis nama yang mengambil.', path: '/paket' },
     ], cases: [
       ['Salah alamat atau penerima tidak dikenal', 'Klik [Kembalikan] dan tulis alasannya.'],
+      ['Paket lama tidak diambil', 'Penghuni diingatkan otomatis. Setelah seminggu, petugas diminta menghubungi atau mengembalikannya.'],
     ] },
     { key: 'fasilitas', title: 'Pesan fasilitas', icon: 'calendar', goal: 'Jadwal kolam, gym, atau ruang rapat tidak bentrok.', steps: [
       { actor: 'resident', title: 'Pesan jadwal', icon: 'calendar', detail: 'Lewat aplikasi HP, atau minta Resepsionis memesankan dari [Jadwal harian].' },
@@ -140,6 +142,7 @@ const ALL_PHASES: Phase[] = [
       { actor: 'parking_attendant', title: 'Catat kendaraan masuk', icon: 'receipt', detail: 'Pilih jenis, ketik plat, lalu cetak tiketnya. Penghuni yang berlangganan tidak perlu tiket.', path: '/parkir' },
       { actor: 'parking_attendant', title: 'Terima bayaran & keluar', icon: 'money-bag', detail: 'Pindai tiketnya, cek biayanya, terima uang dari yang bukan member, lalu catat keluar.', path: '/parkir' },
     ], cases: [
+      ['Langganan hampir habis', 'Sistem memberi tahu Resepsionis dan penghuninya. Lewat tanggal, kendaraannya dikenai tarif biasa.'],
       ['Tiket hilang', 'Cari dengan plat, centang [Tiket hilang], lalu tagih dendanya.'],
     ] },
     { key: 'aset', title: 'Aset gedung', icon: 'desktop-computer', goal: 'Tahu barang apa saja yang dimiliki, di mana, dan kondisinya.', steps: [
@@ -196,7 +199,7 @@ export const ACTORS: Record<Actor, ActorGuide> = {
     { when: 'Berkala', tasks: [['Periksa jejak kerja petugas', '/aktivitas'], ['Terbitkan tagihan iuran bulanan', '/iuran'], ['Catat pengeluaran', '/pengeluaran'], ['Baca laporan pendapatan', '/laporan']] },
   ], limits: ['Tidak bisa mengganti role atau menonaktifkan akunnya sendiri.'] },
   property_manager: { name: 'Supervisor', color: '--blu', role: 'Supervisor (SPV)', app: 'Web dan aplikasi HP', summary: 'Mengawasi operasional: menyetujui, menugaskan, dan memeriksa hasil kerja.', daily: [
-    { when: 'Awal hari', tasks: [['Baca Analisa dan pekerjaan yang belum selesai', '/dasbor'], ['Lihat patroli semalam', '/patroli']] },
+    { when: 'Awal hari', tasks: [['Baca Analisa dan pekerjaan yang belum selesai', '/dasbor'], ['Lihat patroli semalam', '/patroli'], ['Pastikan jadwal jaga terisi', '/jadwal-shift']] },
     { when: 'Selama bekerja', tasks: [['Setujui diskon di booking', '/booking'], ['Tugaskan teknisi dan periksa hasilnya', '/maintenance'], ['Tindak lanjuti kejadian', '/kejadian'], ['Setujui pesanan fasilitas', '/fasilitas'], ['Terbitkan pengumuman', '/pengumuman']] },
     { when: 'Berkala', tasks: [['Periksa kinerja petugas', '/laporan/kinerja'], ['Perbarui jadwal perawatan', '/maintenance?tab=jadwal']] },
   ], limits: ['Tidak memverifikasi pembayaran. Itu tugas Admin.', 'Tidak bisa membuka laporan keuangan, mengelola akun, dan mengubah aturan perusahaan.'] },

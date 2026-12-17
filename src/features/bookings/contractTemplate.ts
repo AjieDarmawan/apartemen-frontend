@@ -16,7 +16,9 @@ export function contractTemplate(booking: BookingDetail, timeZone: string) {
   const today = todayIn(timeZone);
   const weekday = new Date(`${today}T00:00:00Z`).toLocaleDateString('id-ID', { weekday: 'long', timeZone: 'UTC' });
   const property = unit.floor.tower.property;
-  const companyAddress = [company.address, company.city].filter(Boolean).join(', ') || BLANK;
+  // Alamat sering sudah memuat nama kota; jangan diulang.
+  const companyAddress = (company.city && company.address?.toLowerCase().includes(company.city.toLowerCase()) ? company.address
+    : [company.address, company.city].filter(Boolean).join(', ')) || BLANK;
   const rent = booking.subtotal - booking.discount;
   const duration = `${booking.quantity} ${RENT_UNITS[booking.rentType] ?? ''}`.trim();
 
@@ -25,7 +27,7 @@ export function contractTemplate(booking: BookingDetail, timeZone: string) {
       ? `Harga sewa sebesar ${money(rent)}, yaitu harga ${rp(booking.subtotal)} dikurangi potongan ${rp(booking.discount)}.`
       : `Harga sewa sebesar ${money(rent)} untuk seluruh masa sewa.`,
     booking.additionalCharges > 0 && `Biaya tambahan yang disepakati sebesar ${money(booking.additionalCharges)}.`,
-    `Pembayaran dilakukan sesuai invoice yang diterbitkan PIHAK PERTAMA${company.paymentInstructions ? `, melalui: ${company.paymentInstructions.replace(/\s*\n\s*/g, '; ')}` : ''}.`,
+    `Pembayaran dilakukan sesuai invoice yang diterbitkan PIHAK PERTAMA${company.paymentInstructions ? `, melalui: ${company.paymentInstructions.trim().replace(/\s*\n\s*/g, '; ').replace(/[.;]+$/, '')}` : ''}.`,
     'Biaya listrik, air, dan iuran lain yang timbul selama masa sewa ditanggung PIHAK KEDUA sesuai tarif yang berlaku, kecuali disepakati lain secara tertulis.',
   ].filter(Boolean) as string[];
 

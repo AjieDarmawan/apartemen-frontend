@@ -19,7 +19,8 @@ export const FEATURES: FeatureGroup[] = [
     '/iuran?tab=tarif': 'Mengatur tarif IPL, listrik, dan air.',
     '/fasilitas?tab=data': 'Mengatur jam buka, kapasitas, dan tarif fasilitas.',
     '/parkir?tab=area': 'Mengatur area, kapasitas, dan tarif parkir.',
-    '/patroli?tab=titik': 'Mendata titik yang harus didatangi satpam dan mencetak QR-nya.',
+    '/patroli?tab=jenis': 'Mengatur jenis patroli (keamanan, kebersihan, dan lainnya), checklist bawaannya, dan siapa yang menjalankannya.',
+    '/patroli?tab=titik': 'Mendata titik yang harus didatangi petugas patroli, checklist-nya, dan mencetak QR-nya.',
   }),
   menu('Sewa & penghuni', 'key', {
     '/unit': 'Melihat unit yang kosong, terisi, dibersihkan, atau diperbaiki.',
@@ -58,6 +59,7 @@ export const FEATURES: FeatureGroup[] = [
   }),
   menu('Keamanan & parkir', 'shield', {
     '/pos-jaga': 'Mencatat orang dan kendaraan yang keluar masuk, serta tombol darurat.',
+    '/jadwal-shift': 'Mengatur siapa yang jaga, jam berapa, dan di pos mana.',
     '/kejadian': 'Melaporkan kejadian dan mencatat penanganannya sampai selesai.',
     '/patroli': 'Memantau ronde satpam dan temuannya.',
     '/patroli?tab=jadwal': 'Mengatur jam patroli, hari, dan petugasnya.',
@@ -85,6 +87,8 @@ export const FEATURES: FeatureGroup[] = [
   menu('Petugas & pengaturan', 'gear', {
     '/pengguna': 'Membuat akun petugas dan menentukan hak aksesnya.',
     '/satpam': 'Menambah, mengubah, menonaktifkan, dan menghapus data satpam.',
+    '/teknisi': 'Menambah, mengubah, menonaktifkan, dan menghapus data teknisi.',
+    '/kebersihan': 'Menambah, mengubah, menonaktifkan, dan menghapus data petugas kebersihan.',
     '/aktivitas': 'Melihat siapa melakukan apa dan kapan.',
     '/perusahaan': 'Mengatur nama, logo, dan rekening yang tercetak di invoice.',
     '/pengaturan': 'Mengatur tampilan akun dan aturan sewa.',

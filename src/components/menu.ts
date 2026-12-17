@@ -27,6 +27,7 @@ export const TENANT_MENU: MenuGroup[] = [
       { path: '/iuran?tab=tarif', label: 'Tarif iuran, listrik & air', icon: 'receipt', anyOf: ['building.billing'] },
       { path: '/fasilitas?tab=data', label: 'Daftar fasilitas', icon: 'spiral-calendar', anyOf: ['facility.manage'] },
       { path: '/parkir?tab=area', label: 'Area & tarif parkir', icon: 'key', anyOf: ['parking.manage'] },
+      { path: '/patroli?tab=jenis', label: 'Jenis patroli', icon: 'shield', anyOf: ['security.manage'] },
       { path: '/patroli?tab=titik', label: 'Titik patroli', icon: 'shield', anyOf: ['security.manage'] },
     ] },
   ] },
@@ -81,6 +82,7 @@ export const TENANT_MENU: MenuGroup[] = [
     ] },
     { label: 'Keamanan', icon: 'shield', glyph: ShieldCheck, children: [
       { path: '/pos-jaga', label: 'Pos jaga', icon: 'door', anyOf: ['gate.log'] },
+      { path: '/jadwal-shift', label: 'Jadwal shift satpam', icon: 'calendar', anyOf: ['security.manage', 'security.patrol'] },
       { path: '/patroli', label: 'Hasil patroli', icon: 'shield', anyOf: ['security.patrol', 'security.manage'] },
       { path: '/patroli?tab=jadwal', label: 'Jadwal patroli', icon: 'spiral-calendar', anyOf: ['security.patrol', 'security.manage'] },
       { path: '/patroli/scan', label: 'Mulai patroli', icon: 'shield', anyOf: ['security.patrol'] },
@@ -109,6 +111,8 @@ export const TENANT_MENU: MenuGroup[] = [
     { label: 'Petugas & akses', icon: 'shield', glyph: UserCog, children: [
       { path: '/pengguna', label: 'Akun & hak akses', icon: 'shield', anyOf: ['user.manage'] },
       { path: '/satpam', label: 'Data satpam', icon: 'identification-card', anyOf: ['user.manage'] },
+      { path: '/teknisi', label: 'Data teknisi', icon: 'hammer-and-wrench', anyOf: ['user.manage'] },
+      { path: '/kebersihan', label: 'Data petugas kebersihan', icon: 'people-hugging', anyOf: ['user.manage'] },
       { path: '/aktivitas', label: 'Riwayat aktivitas', icon: 'magnifying-glass-tilted-left', anyOf: ['activity.view'] },
     ] },
     { label: 'Pengaturan', icon: 'gear', glyph: Settings, children: [

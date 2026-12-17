@@ -19,7 +19,9 @@ const period = (booking: BookingDetail, tz: string) => `${docDate(booking.startD
 
 /** Kop perusahaan: logo (bila ada), nama, alamat, kontak, NPWP. Dipakai dokumen cetak dan pratinjau di Profil perusahaan. */
 export function CompanyBlock({ company }: { company: Pick<Company, 'name' | 'address' | 'city' | 'phone' | 'email' | 'taxId' | 'logoUrl'> }) {
-  const address = [company.address, company.city].filter(Boolean).join(', ');
+  // Alamat sering sudah memuat nama kota; jangan diulang.
+  const address = company.city && company.address?.toLowerCase().includes(company.city.toLowerCase()) ? company.address
+    : [company.address, company.city].filter(Boolean).join(', ');
   return <div className="company">
     {/* eslint-disable-next-line @next/next/no-img-element -- URL presigned sementara dari storage */}
     {company.logoUrl && <img src={company.logoUrl} alt="" className="logo" />}
@@ -237,7 +239,7 @@ export function ContractDocument({ booking, content, timeZone, signedBy, signedA
     <h1 className="contract-title">Surat Perjanjian Sewa Unit</h1>
     <div className="contract-body">{lines.map((line, index) => <ContractLine key={index} text={line} />)}</div>
     <div className="contract-sign">
-      <p className="place">{[company.city, signedAt ? docDate(signedAt, timeZone) : '.......................... 20....'].filter(Boolean).join(', ')}</p>
+      <p className="place">{[company.city, docDate(signedAt ?? new Date().toISOString(), timeZone)].filter(Boolean).join(', ')}</p>
       <div className="parties">
         <div>
           <p className="role">PIHAK PERTAMA</p>

@@ -12,17 +12,30 @@ type Staff = {
   id: string; name: string; email: string; isActive: boolean; lastLoginAt: string | null; phone: string | null; employeeNo: string | null; supervisorId: string | null;
   roles: { key: string; name: string }[];
 };
-const ROLE = 'security';
+/** Satu jenis petugas lapangan: role akunnya dan kata-kata di layar. */
+type Crew = { role: string; noun: string; subtitle: string };
+const GUARD: Crew = { role: 'security', noun: 'satpam', subtitle: 'Satpam di daftar ini bisa login untuk pos jaga, buku tamu, dan patroli' };
+const TECHNICIAN: Crew = { role: 'maintenance', noun: 'teknisi', subtitle: 'Teknisi di daftar ini bisa login ke aplikasi Teknisi: menerima tugas perbaikan, notifikasi, dan permintaan suku cadang' };
+
+const CLEANER: Crew = { role: 'housekeeping', noun: 'petugas kebersihan', subtitle: 'Petugas di daftar ini bisa login ke aplikasi HP untuk patroli kebersihan: pindai QR titik dan centang checklist-nya' };
 
 /** Master data satpam: akun petugas dengan role Security / Satpam. */
-export function GuardsPage() {
+export const GuardsPage = () => <CrewPage crew={GUARD} />;
+/** Master data teknisi: akun petugas dengan role Maintenance / Teknisi. */
+export const TechniciansPage = () => <CrewPage crew={TECHNICIAN} />;
+/** Master data petugas kebersihan: akun dengan role Petugas kebersihan. */
+export const CleanersPage = () => <CrewPage crew={CLEANER} />;
+
+function CrewPage({ crew }: { crew: Crew }) {
+  const { role: ROLE, noun } = crew;
+  const Noun = noun[0].toUpperCase() + noun.slice(1);
   const toast = useToast();
   const staff = useResource<Staff[]>('/users');
   const filters = useFilters();
   const [editing, setEditing] = useState<Staff | 'new'>();
   const [removing, setRemoving] = useState<Staff>();
-  const toggle = useWrite((row: Staff) => patch(`/users/${row.id}`, { isActive: !row.isActive }), () => { toast('Status satpam diperbarui'); setRemoving(undefined); });
-  const remove = useWrite((row: Staff) => del(`/users/${row.id}`), () => { toast('Satpam dihapus'); setRemoving(undefined); });
+  const toggle = useWrite((row: Staff) => patch(`/users/${row.id}`, { isActive: !row.isActive }), () => { toast(`Status ${noun} diperbarui`); setRemoving(undefined); });
+  const remove = useWrite((row: Staff) => del(`/users/${row.id}`), () => { toast(`${Noun} dihapus`); setRemoving(undefined); });
   const ask = (row: Staff) => { remove.reset(); toggle.reset(); setRemoving(row); };
 
   const guards = (staff.data ?? []).filter((row) => row.roles.some((role) => role.key === ROLE));
@@ -33,12 +46,12 @@ export function GuardsPage() {
   const keep = remove.error instanceof ApiError && (remove.error.details as { reason?: string } | undefined)?.reason === 'HAS_HISTORY';
 
   return <>
-    <PageHeader title="Data satpam" actions={<button className="btn p" onClick={() => setEditing('new')}><Plus size={17} aria-hidden />Tambah satpam</button>} />
-    <Card title={staff.data ? `Satpam (${guards.length})` : 'Satpam'} subtitle="Satpam di daftar ini bisa login untuk pos jaga, buku tamu, dan patroli">
+    <PageHeader title={`Data ${noun}`} actions={<button className="btn p" onClick={() => setEditing('new')}><Plus size={17} aria-hidden />Tambah {noun}</button>} />
+    <Card title={staff.data ? `${Noun} (${guards.length})` : Noun} subtitle={crew.subtitle}>
       <ListFilters filters={filters} period={false} search="Nama, ID karyawan, nomor HP, email" status={{ active: 'Aktif', inactive: 'Nonaktif' }} />
       {Boolean(toggle.error) && !removing && <ErrorState error={toggle.error} />}
       <QueryState pending={staff.isPending} error={staff.error}>
-        <DataTable rows={rows} empty={guards.length ? 'Tidak ada satpam yang cocok' : 'Belum ada data satpam'} columns={[
+        <DataTable rows={rows} empty={guards.length ? `Tidak ada ${noun} yang cocok` : `Belum ada data ${noun}`} columns={[
           { label: 'Nama', render: (row) => <><b>{row.name}</b>{row.employeeNo && <p className="text-xs text-muted">ID {row.employeeNo}</p>}</> },
           { label: 'Nomor HP', render: (row) => row.phone ?? '—' },
           { label: 'Email login', render: (row) => row.email },
@@ -53,21 +66,21 @@ export function GuardsPage() {
         ]} />
       </QueryState>
     </Card>
-    <Modal side open={!!editing} title={editing === 'new' ? 'Tambah satpam' : 'Edit satpam'} onClose={() => setEditing(undefined)}>
-      {editing && <GuardForm guard={editing === 'new' ? undefined : editing} staff={staff.data ?? []} onDone={() => { toast('Data satpam disimpan'); setEditing(undefined); }} />}
+    <Modal side open={!!editing} title={editing === 'new' ? `Tambah ${noun}` : `Edit ${noun}`} onClose={() => setEditing(undefined)}>
+      {editing && <GuardForm role={ROLE} guard={editing === 'new' ? undefined : editing} staff={staff.data ?? []} onDone={() => { toast(`Data ${noun} disimpan`); setEditing(undefined); }} />}
     </Modal>
-    <Modal open={!!removing} title={`Hapus ${removing?.name ?? 'satpam'}?`} onClose={() => setRemoving(undefined)} footer={removing && <>
+    <Modal open={!!removing} title={`Hapus ${removing?.name ?? noun}?`} onClose={() => setRemoving(undefined)} footer={removing && <>
       <button className="btn" onClick={() => setRemoving(undefined)}>Batal</button>
       {!keep ? <button className="btn d" disabled={remove.isPending} aria-busy={remove.isPending} onClick={() => remove.mutate(removing)}>{remove.isPending ? 'Menghapus…' : 'Hapus permanen'}</button>
         : removing.isActive && <button className="btn p" disabled={toggle.isPending} onClick={() => toggle.mutate(removing)}>Nonaktifkan saja</button>}
     </>}>
       {Boolean(remove.error) ? <ErrorState error={toggle.error ?? remove.error} />
-        : <p>Akun satpam ini dihapus permanen dan tidak bisa dikembalikan. Kalau akunnya sudah pernah dipakai (ada catatan kerja, jadwal, atau notifikasi), satpam hanya bisa dinonaktifkan.</p>}
+        : <p>Akun {noun} ini dihapus permanen dan tidak bisa dikembalikan. Kalau akunnya sudah pernah dipakai (ada catatan kerja, jadwal, atau notifikasi), {noun} hanya bisa dinonaktifkan.</p>}
     </Modal>
   </>;
 }
 
-function GuardForm({ guard, staff, onDone }: { guard?: Staff; staff: Staff[]; onDone: () => void }) {
+function GuardForm({ role: ROLE, guard, staff, onDone }: { role: string; guard?: Staff; staff: Staff[]; onDone: () => void }) {
   const supervisors = staff.filter((row) => row.id !== guard?.id && (row.id === guard?.supervisorId || (row.isActive && !row.roles.some((role) => role.key === ROLE))));
   // Akun yang telanjur dibuat tidak dibuat dua kali kalau penyimpanan atasannya gagal.
   const [createdId, setCreatedId] = useState<string>();

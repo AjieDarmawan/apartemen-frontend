@@ -246,6 +246,23 @@ export const GUIDES: Record<string, Guide> = {
     ],
     next: ['/pengaturan'],
   },
+  '/jadwal-shift': {
+    title: 'Jadwal shift satpam',
+    purpose: 'Mengatur jam jaga satpam. Jadwalnya langsung muncul di aplikasi HP masing-masing.',
+    steps: [
+      { text: 'Klik [Atur shift], centang satpamnya, pilih tanggal, hari, dan jamnya, lalu [Simpan jadwal]. Sekali simpan bisa untuk 2 bulan.', need: ['security.manage'] },
+      { text: 'Untuk satu hari saja, klik kotak kosong di baris satpam dan tanggalnya.', need: ['security.manage'] },
+      { text: 'Klik shift yang sudah ada untuk membatalkannya. Mau ganti jam? Batalkan dulu, lalu isi lagi.', need: ['security.manage'] },
+      { text: 'Pakai tombol panah untuk melihat minggu lain.' },
+    ],
+    tips: [
+      { text: 'Jam selesai yang lebih kecil dari jam mulai dianggap besok paginya, misalnya 19:00 sampai 07:00.' },
+      { text: 'Tanggal bertulisan Belum ada (merah) berarti belum ada yang jaga di hari itu.', need: ['security.manage'] },
+      { text: 'Satpam diberi tahu setiap ada jadwal baru atau shift yang dibatalkan.' },
+      { text: 'Jam patroli diatur terpisah di menu Jadwal patroli.' },
+    ],
+    next: ['/satpam', '/patroli'],
+  },
   '/satpam': {
     title: 'Data satpam',
     purpose: 'Menambah, mengubah, menonaktifkan, dan menghapus data satpam.',
@@ -261,6 +278,36 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Satpam lupa password? Reset lewat menu Akun & hak akses.' },
     ],
     next: ['/pengguna', '/patroli'],
+  },
+  '/teknisi': {
+    title: 'Data teknisi',
+    purpose: 'Menambah, mengubah, menonaktifkan, dan menghapus data teknisi.',
+    steps: [
+      { text: 'Klik [Tambah teknisi], isi nama, email untuk login, dan password awal. Nomor HP, ID karyawan, dan atasan boleh menyusul.' },
+      { text: 'Berikan email dan password awal itu langsung ke teknisinya. Setelah login di aplikasi Teknisi, HP-nya menerima notifikasi tugas.' },
+      { text: 'Klik [Edit] untuk mengubah datanya.' },
+      { text: 'Teknisi berhenti bekerja? Klik [Nonaktifkan]. Ia tidak bisa login lagi, dan riwayat perbaikannya tetap ada di laporan.' },
+      { text: 'Salah input? Klik [Hapus]. Hanya akun yang belum punya catatan kerja, jadwal, atau notifikasi yang bisa dihapus.' },
+    ],
+    tips: [
+      { text: 'Teknisi yang dinonaktifkan tapi masih ditunjuk di [Jadwal perawatan rutin] perlu diganti petugasnya di sana.' },
+      { text: 'Teknisi lupa password? Reset lewat menu Akun & hak akses.' },
+    ],
+    next: ['/pengguna', '/maintenance'],
+  },
+  '/kebersihan': {
+    title: 'Data petugas kebersihan',
+    purpose: 'Menambah, mengubah, menonaktifkan, dan menghapus data petugas kebersihan.',
+    steps: [
+      { text: 'Klik [Tambah petugas kebersihan], isi nama, email untuk login, dan password awal. Nomor HP, ID karyawan, dan atasan boleh menyusul.' },
+      { text: 'Berikan email dan password awal itu langsung ke petugasnya. Di aplikasi HP ia langsung masuk ke menu Patroli kebersihan.' },
+      { text: 'Klik [Edit] untuk mengubah datanya, atau [Nonaktifkan] bila petugas berhenti bekerja.' },
+    ],
+    tips: [
+      { text: 'Titik dan checklist kebersihan diatur di menu Titik patroli dengan jenis Kebersihan.' },
+      { text: 'Petugas yang dinonaktifkan tapi masih ditunjuk di [Jadwal patroli] perlu diganti petugasnya di sana.' },
+    ],
+    next: ['/patroli?tab=titik', '/patroli'],
   },
   '/check-in': {
     title: 'Check-in',
@@ -377,7 +424,10 @@ export const GUIDES: Record<string, Guide> = {
       { label: 'Sudah diambil', color: '--grn', meaning: 'Sudah diserahkan ke penerima.' },
       { label: 'Dikembalikan', color: '--gry', meaning: 'Dikembalikan ke kurir atau pengirim.' },
     ],
-    tips: [{ text: 'Cocokkan identitas pengambil bila diwakilkan, dan catat di kolom Catatan.' }],
+    tips: [
+      { text: 'Cocokkan identitas pengambil bila diwakilkan, dan catat di kolom Catatan.' },
+      { text: 'Penghuni diingatkan lewat aplikasi di hari ke-2 dan ke-5. Di hari ke-7 dan ke-14 petugas diminta menghubungi penerimanya atau mengembalikan paketnya.' },
+    ],
     next: ['/serah-terima'],
   },
   '/serah-terima': {
@@ -530,11 +580,12 @@ export const GUIDES: Record<string, Guide> = {
     title: 'Patroli & CCTV',
     purpose: 'Memastikan ronde patroli benar-benar melewati semua titik, dan memeriksa kondisi kamera CCTV.',
     steps: [
-      { text: 'Admin/SPV menambah titik patroli di tab [Titik patroli], lalu klik [Cetak semua QR] dan tempel QR di setiap titik.', need: ['security.manage'] },
-      { text: 'Di [Titik patroli], klik [Atur lokasi] untuk menyimpan koordinat dan radius titik. Satpam yang memindai dari luar radius akan ditandai dan atasannya diberi tahu.', need: ['security.manage'] },
-      { text: 'Di tab [Jadwal patroli], klik [Tambah jadwal]: isi jam patroli, hari, toleransi, dan petugasnya. Jam yang lewat batas tanpa ronde tercatat terlewat.', need: ['security.manage'] },
-      { text: 'Petugas memilih properti dan klik [Mulai patroli].', need: ['security.patrol'] },
-      { text: 'Di setiap titik, pindai QR (atau ketik kodenya), pilih kondisi [Aman] atau [Ada masalah], lalu klik [Catat titik].', need: ['security.patrol'] },
+      { text: 'Di tab [Jenis patroli], atur jenis seperti Keamanan dan Kebersihan: checklist bawaannya dan role yang menjalankannya. Tambah jenis baru bila perlu, mis. Taman atau Kolam renang.', need: ['security.manage'] },
+      { text: 'Admin/SPV menambah titik patroli di tab [Titik patroli]: pilih jenisnya, dan checklist bawaan jenis itu langsung terisi. Ubah checklist-nya bila titik ini perlu dicek berbeda. Lalu klik [Cetak semua QR] dan tempel QR di setiap titik.', need: ['security.manage'] },
+      { text: 'Di [Titik patroli], klik [Atur lokasi] untuk menyimpan koordinat dan radius titik. Petugas yang memindai dari luar radius akan ditandai dan atasannya diberi tahu.', need: ['security.manage'] },
+      { text: 'Di tab [Jadwal patroli], klik [Tambah jadwal]: pilih jenis patroli, isi jam patroli, hari, toleransi, dan petugasnya. Jam yang lewat batas tanpa ronde tercatat terlewat.', need: ['security.manage'] },
+      { text: 'Petugas memilih properti dan jenis patroli, lalu klik [Mulai patroli]. Petugas hanya melihat jenis patroli untuk role-nya.', need: ['security.patrol'] },
+      { text: 'Di setiap titik, pindai QR (atau ketik kodenya), centang checklist titik itu, lalu klik [Catat titik]. Item yang tidak dicentang berarti ada masalah dan wajib diberi catatan.', need: ['security.patrol'] },
       { text: 'Setelah semua titik, klik [Selesaikan ronde]. Titik yang terlewat wajib dijelaskan di catatan.', need: ['security.patrol'] },
       { text: 'Buka [Detail] ronde untuk melihat foto temuan. Temuan yang belum dilaporkan bisa dijadikan kejadian dengan [Buat laporan kejadian].', need: ['security.manage'] },
       { text: 'Di tab [Cek CCTV], klik [Cek] pada kamera dan catat kondisinya.' },
@@ -549,10 +600,10 @@ export const GUIDES: Record<string, Guide> = {
   },
   '/patroli/scan': {
     title: 'Mulai patroli',
-    purpose: 'Mode patroli untuk HP satpam: pindai QR di setiap titik, catat kondisinya, dan selesaikan ronde.',
+    purpose: 'Mode patroli untuk HP petugas (satpam, kebersihan, dan lainnya): pindai QR di setiap titik, centang checklist-nya, dan selesaikan ronde.',
     steps: [
       { text: 'Datangi titik pertama, klik [Pindai QR titik], dan arahkan kamera ke QR yang tertempel. Bisa juga memakai aplikasi kamera HP biasa: tautan di QR langsung membuka halaman ini.' },
-      { text: 'Pilih [Aman] atau [Ada masalah]. Ada masalah wajib diberi catatan, bisa ditambah [Foto temuan], dan bisa langsung dibuatkan laporan kejadian.' },
+      { text: 'Centang setiap item yang sudah dicek dan beres. Item yang tidak dicentang berarti ada masalah: wajib diberi catatan, bisa ditambah [Foto temuan], dan bisa langsung dibuatkan laporan kejadian.' },
       { text: 'Klik [Mulai ronde & catat titik] di titik pertama; titik berikutnya cukup [Catat titik].' },
       { text: 'Setelah semua titik, klik [Selesaikan ronde]. Titik yang terlewat wajib diberi alasan.' },
     ],
@@ -573,7 +624,7 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Kendaraan keluar: pindai QR tiket atau ketik kode/plat, cek lama parkir dan biayanya, pilih metode bayar, lalu klik [Terima … & catat keluar]. Struk tercetak otomatis.', need: ['parking.operate'] },
       { text: 'Tiket hilang: cari dengan plat, centang [Tiket hilang]; denda ditambahkan ke biaya.', need: ['parking.operate'] },
       { text: 'Daftarkan kendaraan penghuni beserta nomor stikernya di tab [Kendaraan penghuni], lalu klik [Langganan] untuk mengaktifkan langganan bulanan.', need: ['parking.member'] },
-      { text: 'Perpanjang atau akhiri langganan di tab [Langganan bulanan]. Saring [Jatuh tempo ≤ 7 hari] untuk menagih yang hampir habis.', need: ['parking.member'] },
+      { text: 'Perpanjang atau akhiri langganan di tab [Langganan bulanan]. Petugas dan penghuninya dikabari 7 hari sebelum habis, sehari sebelumnya, dan saat sudah lewat.', need: ['parking.member'] },
       { text: 'Atur area, kapasitas, dan tarif di tab [Area & tarif].', need: ['parking.manage'] },
     ],
     tips: [
@@ -750,6 +801,7 @@ export const GUIDES: Record<string, Guide> = {
     tips: [
       { text: 'Admin dan Receptionist diingatkan 30, 7, 3, dan 1 hari sebelum sewa berakhir, serta pada hari terakhirnya. Kalau lewat dan belum check-out, diingatkan lagi tiap hari.' },
       { text: 'Pembuat booking diberi tahu bila diskonnya disetujui atau batas waktu booking-nya lewat.' },
+      { text: 'Tagihan sewa yang lewat jatuh tempo dikabarkan ke petugas kasir di hari ke-1, 3, 7, 14, dan 30. Penyewa yang belum datang setelah tanggal mulai juga dikabarkan.' },
       { text: 'Persetujuan diskon, pengembalian deposit, pembayaran yang perlu diperiksa, dan tiket tanpa teknisi dikirim ke petugas yang berwenang.' },
     ],
     next: ['/booking', '/check-out'],
