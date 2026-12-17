@@ -73,7 +73,7 @@ export function insightsOf({ financial: f, operational: o }: Analytics): Insight
     const slots = c.patrol.slotsDone + c.patrol.slotsMissed;
     if (slots > 0) {
       const done = pct(c.patrol.slotsDone, slots);
-      add(done >= 95 ? 'good' : done >= 80 ? 'warn' : 'bad', `${done}% jadwal patroli dijalankan`, `${c.patrol.slotsMissed} dari ${slots} jadwal tidak dijalankan.${c.patrol.weakest ? ` Titik yang paling sering bermasalah atau tidak dipindai: ${c.patrol.weakest.key}.` : ''}`, '/laporan/patroli?laporan=patrol-slots');
+      add(done >= 95 ? 'good' : done >= 80 ? 'warn' : 'bad', `${done}% jadwal patroli dijalankan`, `${c.patrol.slotsMissed} dari ${slots} jadwal tidak dijalankan.${c.patrol.weakest ? ` Lokasi yang paling sering bermasalah atau tidak dipindai: ${c.patrol.weakest.key}.` : ''}`, '/laporan/patroli?laporan=patrol-slots');
     }
   }
   const order = { bad: 0, warn: 1, good: 2 };
@@ -123,7 +123,7 @@ export function reportCards({ period: { days }, financial: f, operational: o }: 
       { href: '/laporan/fasilitas', title: 'Fasilitas', icon: CalendarCheck, label: 'Reservasi yang jadi dipakai', value: num(c.facilities.used), trend: { now: c.facilities.used, before: p.facilities.used, good: 'up' },
         facts: [['Lama dipakai', `${num(c.facilities.hours)} jam`], ['Pendapatan', money(c.facilities.revenue)]] },
       { href: '/laporan/patroli', title: 'Patroli', icon: Footprints, label: 'Lokasi patroli yang aman', value: patrolled ? `${pct(c.patrol.safe, patrolled)}%` : '—', trend: patrolled ? { now: pct(c.patrol.safe, patrolled), before: pct(p.patrol.safe, p.patrol.safe + p.patrol.issues + p.patrol.missed), good: 'up', points: true } : undefined,
-        facts: [['Jadwal dijalankan', slots ? `${c.patrol.slotsDone} dari ${slots}` : '—'], ['Ada masalah', `${c.patrol.issues} kali`], ['Titik tidak dipindai', `${c.patrol.missed} kali`]] },
+        facts: [['Jadwal dijalankan', slots ? `${c.patrol.slotsDone} dari ${slots}` : '—'], ['Ada masalah', `${c.patrol.issues} kali`], ['Lokasi tidak dipindai', `${c.patrol.missed} kali`]] },
       { href: '/laporan/keamanan', title: 'Kejadian keamanan', icon: ShieldAlert, label: 'Kejadian yang dilaporkan', value: num(c.incidents.count), trend: { now: c.incidents.count, before: p.incidents.count, good: 'down' },
         facts: [['Belum selesai', num(c.incidents.open)], ['Darurat', num(c.incidents.emergency)]] },
     );

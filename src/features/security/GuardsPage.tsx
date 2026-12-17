@@ -17,7 +17,7 @@ type Crew = { role: string; noun: string; subtitle: string };
 const GUARD: Crew = { role: 'security', noun: 'satpam', subtitle: 'Satpam di daftar ini bisa login untuk pos jaga, buku tamu, dan patroli' };
 const TECHNICIAN: Crew = { role: 'maintenance', noun: 'teknisi', subtitle: 'Teknisi di daftar ini bisa login ke aplikasi Teknisi: menerima tugas perbaikan, notifikasi, dan permintaan suku cadang' };
 
-const CLEANER: Crew = { role: 'housekeeping', noun: 'petugas kebersihan', subtitle: 'Petugas di daftar ini bisa login ke aplikasi HP untuk patroli kebersihan: pindai QR titik dan centang checklist-nya' };
+const CLEANER: Crew = { role: 'housekeeping', noun: 'petugas kebersihan', subtitle: 'Petugas di daftar ini bisa login ke aplikasi HP untuk patroli kebersihan: pindai QR lokasi dan centang checklist-nya' };
 
 /** Master data satpam: akun petugas dengan role Security / Satpam. */
 export const GuardsPage = () => <CrewPage crew={GUARD} />;

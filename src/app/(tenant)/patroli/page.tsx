@@ -8,6 +8,6 @@ const REPORTS = { laporan: { permissions: ['report.operational'], page: 'patroli
 
 export default function Page() {
   return <SessionGate scope="TENANT" permissions={['security.patrol', 'security.manage', 'report.operational']}><Suspense>
-    <WithReport path="/patroli" base={BASE} reports={REPORTS} inPage><PatrolPage /></WithReport>
+    <WithReport path="/patroli" base={BASE} reports={REPORTS}><PatrolPage /></WithReport>
   </Suspense></SessionGate>;
 }

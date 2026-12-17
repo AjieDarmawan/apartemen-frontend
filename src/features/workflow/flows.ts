@@ -117,15 +117,15 @@ const ALL_PHASES: Phase[] = [
       ['Teknisi menolak tiket', 'Teknisi wajib menulis alasan, lalu SPV menugaskan orang lain.'],
       ['Unit sedang diperbaiki', 'Ubah status unitnya ke Sedang diperbaiki di menu Status unit. Setelah tiketnya diverifikasi, unit otomatis pindah ke Sedang dibersihkan.'],
     ] },
-    { key: 'patroli', title: 'Patroli', icon: 'shield', goal: 'Satpam benar-benar mendatangi setiap titik.', steps: [
+    { key: 'patroli', title: 'Patroli', icon: 'shield', goal: 'Satpam benar-benar mendatangi setiap lokasi.', steps: [
       { actor: 'property_manager', title: 'Buat jadwal', icon: 'spiral-calendar', detail: 'Isi jam, hari, batas toleransi, dan petugasnya.', path: '/patroli?tab=jadwal' },
-      { actor: 'security', title: 'Pindai setiap titik', icon: 'identification-card', detail: 'Datangi titiknya, pindai QR, lalu pilih [Aman] atau [Ada masalah]. Temuan bisa difoto.', path: '/patroli/scan' },
-      { actor: 'security', title: 'Selesaikan ronde', icon: 'shield', detail: 'Klik [Selesaikan ronde]. Titik yang terlewat wajib diberi alasan.', path: '/patroli/scan' },
+      { actor: 'security', title: 'Pindai setiap lokasi', icon: 'identification-card', detail: 'Datangi lokasinya, pindai QR, lalu pilih [Aman] atau [Ada masalah]. Temuan bisa difoto.', path: '/patroli/scan' },
+      { actor: 'security', title: 'Selesaikan ronde', icon: 'shield', detail: 'Klik [Selesaikan ronde]. Lokasi yang terlewat wajib diberi alasan.', path: '/patroli/scan' },
       { actor: 'property_manager', title: 'Tindak lanjuti temuan', icon: 'bell', detail: 'Buka [Detail] ronde. Temuan yang perlu diurus dijadikan laporan kejadian.', path: '/patroli' },
-      { actor: 'property_manager', title: 'Cek laporan', icon: 'bar-chart', detail: 'Lihat titik yang sering bermasalah dan jadwal yang terlewat.', path: '/patroli?tab=laporan' },
+      { actor: 'property_manager', title: 'Cek laporan', icon: 'bar-chart', detail: 'Lihat lokasi yang sering bermasalah dan jadwal yang terlewat.', path: '/patroli?tab=laporan' },
     ], cases: [
       ['Patroli tidak dimulai sampai batas toleransi', 'Jadwalnya tercatat terlewat dan SPV diberi tahu.'],
-      ['Satpam memindai jauh dari titiknya', 'Tetap tercatat, tetapi ditandai dan SPV diberi tahu.'],
+      ['Satpam memindai jauh dari lokasinya', 'Tetap tercatat, tetapi ditandai dan SPV diberi tahu.'],
       ['Kamera CCTV mati', 'Catat lewat [Cek] di menu Cek CCTV. Tiket perbaikannya dibuat otomatis.'],
     ] },
     { key: 'kejadian', title: 'Kejadian & darurat', icon: 'bell', goal: 'Semua kejadian tercatat dan ada penyelesaiannya.', steps: [

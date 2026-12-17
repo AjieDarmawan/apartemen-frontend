@@ -67,7 +67,7 @@ export const FEATURES: FeatureGroup[] = [
     '/patroli': 'Memantau ronde satpam dan temuannya.',
     '/patroli?tab=laporan': 'Lokasi yang aman, bermasalah, atau terlewat, dan kepatuhan jadwal.',
     '/patroli?tab=jadwal': 'Mengatur jam patroli, hari, dan petugasnya.',
-    '/patroli/scan': 'Dipakai satpam di HP untuk memindai QR di setiap titik.',
+    '/patroli/scan': 'Dipakai satpam di HP untuk memindai QR di setiap lokasi.',
     '/patroli?tab=cctv': 'Mendata kamera CCTV dan mencatat kondisinya.',
     '/barang-temuan': 'Mencatat barang temuan dan laporan kehilangan.',
     '/parkir': 'Mencatat kendaraan, menghitung biaya parkir, dan mengelola langganan.',

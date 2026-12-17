@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Attachments } from '@/components/Attachments';
@@ -8,7 +8,6 @@ import { Card, Chip, ErrorState, Modal, PageHeader, useToast } from '@/component
 import { DataTable, Form, NumberField, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
 import { ListFilters, useFilters } from '@/components/ListFilters';
 import { pageTitle } from '@/features/guide/intros';
-import { DetailReports } from '@/features/reports/DetailReports';
 import { api, post } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fd, rp } from '@/lib/format';
@@ -31,9 +30,9 @@ const transitions: Record<string, [string, string][]> = {
 const DONE = ['COMPLETED', 'VERIFIED', 'CLOSED'];
 export const place = (row: { unitNumber?: string | null; location?: string | null }) => row.unitNumber ? `Unit ${row.unitNumber}` : row.location ?? '—';
 
-const TABS = [['', 'Daftar perbaikan', ''], ['jadwal', 'Jadwal perawatan rutin', ''], ['laporan', 'Laporan', 'report.operational']] as const;
+const TABS = [['', 'Daftar perbaikan', ''], ['jadwal', 'Jadwal perawatan rutin', '']] as const;
 
-/** Menu Maintenance: tab Tiket, Jadwal preventive (?tab=jadwal), dan laporan perbaikan (?tab=laporan). */
+/** Menu Maintenance: tab Tiket dan Jadwal preventive (?tab=jadwal). Laporannya (?tab=laporan) lewat WithReport di route. */
 export function MaintenancePage() {
   const router = useRouter();
   const { can } = useAuth();
@@ -46,7 +45,7 @@ export function MaintenancePage() {
       {tabs.map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value} className={tab === value ? 'on' : ''}
         onClick={() => router.replace(value ? `/maintenance?tab=${value}` : '/maintenance', { scroll: false })}>{label}</button>)}
     </div>
-    {tab === 'jadwal' ? <SchedulesTab /> : tab === 'laporan' ? <Suspense><DetailReports keys={['maintenance']} /></Suspense> : <TicketsTab />}
+    {tab === 'jadwal' ? <SchedulesTab /> : <TicketsTab />}
   </>;
 }
 

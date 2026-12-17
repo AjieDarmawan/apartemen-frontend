@@ -8,7 +8,7 @@ import jsQR from 'jsqr';
 export const qrDataUrl = (value: string, size = 160) => QRCode.toDataURL(value, { margin: 1, width: size * 2, errorCorrectionLevel: 'M' });
 
 /**
- * Isi QR titik patroli: tautan ke halaman pindai. Dipindai dengan kamera HP biasa pun langsung membuka aplikasi.
+ * Isi QR lokasi patroli: tautan ke halaman pindai. Dipindai dengan kamera HP biasa pun langsung membuka aplikasi.
  * NEXT_PUBLIC_APP_URL = alamat aplikasi yang bisa dibuka dari HP (mis. https://rent.mkasir.id); bawaan: alamat halaman ini.
  */
 export const patrolUrl = (code: string) => `${(process.env.NEXT_PUBLIC_APP_URL || window.location.origin).replace(/\/$/, '')}/patroli/scan?c=${encodeURIComponent(code)}`;
@@ -24,7 +24,7 @@ export function extractCode(raw: string) {
   }
 }
 
-/** QR dari teks pendek (kode kartu tamu / titik patroli), dirender sebagai gambar agar ikut tercetak. */
+/** QR dari teks pendek (kode kartu tamu / lokasi patroli), dirender sebagai gambar agar ikut tercetak. */
 export function QrCode({ value, size = 160 }: { value: string; size?: number }) {
   const [src, setSrc] = useState('');
   useEffect(() => {

@@ -95,20 +95,20 @@ function Breakdown({ rows, labels, empty }: { rows: { category: string; count: n
   </li>)}</ul>;
 }
 
-/** Hasil pindai titik patroli 7 hari: aman, bermasalah, terlewat, dan temuan terakhir. */
+/** Hasil pindai lokasi patroli 7 hari: aman, bermasalah, terlewat, dan temuan terakhir. */
 function PatrolWeek({ patrol, href }: { patrol: NonNullable<NonNullable<Overview['security']>['patrolWeek']>; href: string }) {
   const rows = [{ label: 'Aman', color: '--grn', count: patrol.safe }, { label: 'Ada masalah', color: '--red', count: patrol.issues }, { label: 'Tidak dipindai', color: '--gry', count: patrol.missed }];
   return <>
     <h3 className="sub-h">Hasil patroli, 7 hari terakhir <Link href={href}>Lihat laporan</Link></h3>
     {(patrol.slotsDone + patrol.slotsMissed > 0 || patrol.far > 0) && <div className="metrics">
       {patrol.slotsDone + patrol.slotsMissed > 0 && <Metric label="Jadwal dijalankan" value={`${patrol.slotsDone} dari ${patrol.slotsDone + patrol.slotsMissed}`} color={patrol.slotsMissed ? '--red' : '--grn'} href="/patroli?tab=jadwal" />}
-      <Metric label="Dipindai jauh dari titik" value={patrol.far} color={patrol.far ? '--amb' : '--grn'} />
+      <Metric label="Dipindai jauh dari lokasi" value={patrol.far} color={patrol.far ? '--amb' : '--grn'} />
     </div>}
     {patrol.safe + patrol.issues + patrol.missed > 0 ? <>
       <div className="stack-bar" aria-hidden>{rows.filter((row) => row.count).map((row) => <i key={row.label} style={{ flex: row.count, background: `var(${row.color})` }} />)}</div>
       <ul className="chart-legend">{rows.map((row) => <li key={row.label}><span className="dot" style={{ background: `var(${row.color})` }} />{row.label} <b>{row.count}</b></li>)}</ul>
       {patrol.findings.length > 0 && <ul className="patrol-findings">{patrol.findings.map((row) => <li key={row.id}><b>{row.checkpointName}</b>: {row.reason}<small>{[when(row.createdAt), row.guard, row.incidentCode ?? 'belum ada laporan kejadian'].filter(Boolean).join(' · ')}</small></li>)}</ul>}
-    </> : <p className="note">Belum ada titik yang dipindai dalam 7 hari terakhir.</p>}
+    </> : <p className="note">Belum ada lokasi yang dipindai dalam 7 hari terakhir.</p>}
   </>;
 }
 
@@ -316,7 +316,7 @@ export function DashboardPage() {
         <Leaders title="Teknisi" rows={staff.technicians} empty="Belum ada pekerjaan yang diselesaikan."
           describe={(row) => [`${row.detail.completed} pekerjaan selesai`, `${row.detail.open} belum selesai`, row.detail.hours !== null ? `rata-rata ${row.detail.hours} jam per pekerjaan` : ''].filter(Boolean).join(' · ')} />
         <Leaders title="Keamanan" rows={staff.security} empty="Belum ada patroli atau catatan pos jaga."
-          describe={(row) => [`${row.detail.patrols} patroli`, row.detail.coverage !== null ? `${row.detail.coverage}% titik dipindai` : '', `${row.detail.gateLogs} catatan pos jaga`, row.detail.incidents ? `${row.detail.incidents} kejadian` : ''].filter(Boolean).join(' · ')} />
+          describe={(row) => [`${row.detail.patrols} patroli`, row.detail.coverage !== null ? `${row.detail.coverage}% lokasi dipindai` : '', `${row.detail.gateLogs} catatan pos jaga`, row.detail.incidents ? `${row.detail.incidents} kejadian` : ''].filter(Boolean).join(' · ')} />
       </div>
     </Card>}
 

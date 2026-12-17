@@ -43,7 +43,7 @@ export function PatrolSchedulesTab({ onOpenRound }: { onOpenRound: (id: string) 
         {agenda.data?.length ? <ul className="divide-y divide-line text-sm">{agenda.data.map((slot) => <li key={slot.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
           <b className="w-40 shrink-0">{when(slot.dueAt)}</b>
           <Chip color={SLOT_COLORS[slot.status]}>{SLOT_STATUS[slot.status]}</Chip>
-          <span className="min-w-0 grow basis-full sm:basis-0">{slot.name}{slot.guard && <span className="text-muted"> · {slot.guard}, {slot.scanned} dari {slot.checkpointTotal} titik</span>}
+          <span className="min-w-0 grow basis-full sm:basis-0">{slot.name}{slot.guard && <span className="text-muted"> · {slot.guard}, {slot.scanned} dari {slot.checkpointTotal} lokasi</span>}
             {slot.status === 'PENDING' && <span className="text-muted"> · paling lambat {clock(slot.deadlineAt)}</span>}</span>
           {slot.roundId && <button className="btn s" onClick={() => onOpenRound(slot.roundId!)}>Lihat ronde</button>}
         </li>)}</ul> : <Empty>Belum ada jadwal patroli untuk 24 jam ini.</Empty>}
