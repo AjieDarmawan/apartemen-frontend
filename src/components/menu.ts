@@ -26,6 +26,7 @@ export const TENANT_MENU: MenuGroup[] = [
       { path: '/iuran?tab=tarif', label: 'Tarif iuran & utilitas', icon: 'receipt', anyOf: ['building.billing'] },
       { path: '/fasilitas?tab=data', label: 'Data fasilitas', icon: 'spiral-calendar', anyOf: ['facility.manage'] },
       { path: '/parkir?tab=area', label: 'Area & tarif parkir', icon: 'key', anyOf: ['parking.manage'] },
+      { path: '/satpam', label: 'Data satpam', icon: 'identification-card', anyOf: ['user.manage'] },
       { path: '/patroli?tab=titik', label: 'Titik patroli', icon: 'shield', anyOf: ['security.manage'] },
       { path: '/patroli?tab=jadwal', label: 'Jadwal patroli', icon: 'spiral-calendar', anyOf: ['security.manage'] },
       { path: '/patroli?tab=cctv', label: 'Kamera CCTV', icon: 'desktop-computer', anyOf: ['security.manage'] },
@@ -83,10 +84,10 @@ export const TENANT_MENU: MenuGroup[] = [
   { label: 'Laporan & pengaturan', items: [
     { label: 'Laporan', icon: 'bar-chart', glyph: ChartColumn, children: [
       { path: '/laporan', label: 'Pendapatan sewa', icon: 'chart-increasing', anyOf: ['report.financial'] },
-      { path: '/laporan/keuangan', label: 'Keuangan', icon: 'money-bag', anyOf: ['report.financial'] },
+      { path: '/laporan/keuangan', label: 'Tagihan & deposit', icon: 'money-bag', anyOf: ['report.financial'] },
       { path: '/laporan/keuangan-gedung', label: 'Arus kas & iuran', icon: 'classical-building', anyOf: ['report.financial'] },
       { path: '/laporan/booking', label: 'Booking & sewa', icon: 'calendar', anyOf: ['report.operational', 'report.financial'] },
-      { path: '/laporan/unit', label: 'Okupansi unit', icon: 'door', anyOf: ['report.operational', 'report.financial'] },
+      { path: '/laporan/unit', label: 'Hunian unit', icon: 'door', anyOf: ['report.operational', 'report.financial'] },
       { path: '/laporan/penyewa', label: 'Penyewa & tamu', icon: 'people-hugging', anyOf: ['report.operational'] },
       { path: '/laporan/kinerja', label: 'Kinerja petugas', icon: 'people-hugging', anyOf: ['report.operational'] },
       { path: '/laporan/maintenance', label: 'Maintenance', icon: 'hammer-and-wrench', anyOf: ['report.operational'] },

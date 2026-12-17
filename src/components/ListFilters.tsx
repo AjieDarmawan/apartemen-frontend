@@ -2,15 +2,13 @@
 
 import { useState } from 'react';
 import { RotateCcw } from 'lucide-react';
-import { useAuth } from '@/lib/auth';
-import { pastPresets, schedulePresets, todayIn } from '@/lib/period';
 
 export interface FilterValues { q: string; status: string; kind: string; from: string; to: string }
 const EMPTY: FilterValues = { q: '', status: '', kind: '', from: '', to: '' };
 
 /**
  * Nilai filter daftar dan query string-nya. `kind` dikirim dengan nama parameter kindKey (mis. type, method).
- * `search` mengisi pencarian awal (dari tautan); Reset tetap mengosongkannya.
+ * `search` mengisi pencarian awal (dari tautan); Hapus filter tetap mengosongkannya.
  */
 export function useFilters(initial: Partial<FilterValues> = {}, kindKey = 'type', search = '') {
   const [defaults] = useState<FilterValues>({ ...EMPTY, ...initial });
@@ -34,24 +32,17 @@ export function useFilters(initial: Partial<FilterValues> = {}, kindKey = 'type'
 type Options = Record<string, string> | [string, string][];
 const entries = (options: Options) => Array.isArray(options) ? options : Object.entries(options);
 
-export function ListFilters({ filters, search, status, statusAll = 'Semua status', kind, period = 'past', periodLabel = 'Periode' }: {
+export function ListFilters({ filters, search, status, statusAll = 'Semua status', kind, period = true, periodLabel = 'Periode' }: {
   filters: ReturnType<typeof useFilters>;
   search?: string;
   status?: Options;
   /** null: tidak ada pilihan "semua". */
   statusAll?: string | null;
   kind?: { label: string; options: Options };
-  period?: 'past' | 'schedule' | false;
+  period?: boolean;
   periodLabel?: string;
 }) {
-  const { user } = useAuth();
   const { values, set, clear, changed, invalid } = filters;
-  const [custom, setCustom] = useState(false);
-  const today = todayIn(user?.company?.timezone);
-  const presets = period === 'schedule' ? schedulePresets(today) : pastPresets(today);
-  const preset = presets.find((row) => row.from === values.from && row.to === values.to);
-  const dated = !!values.from || !!values.to;
-  const choice = custom || (dated && !preset) ? 'custom' : preset?.label ?? '';
 
   return <div className="list-filters" role="search">
     {search && <label className="grow">Cari<input type="search" placeholder={search} value={values.q} maxLength={100} onChange={(event) => set({ q: event.target.value })} /></label>}
@@ -62,21 +53,11 @@ export function ListFilters({ filters, search, status, statusAll = 'Semua status
     {kind && <label>{kind.label}<select value={values.kind} onChange={(event) => set({ kind: event.target.value })}>
       <option value="">Semua</option>{entries(kind.options).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
     </select></label>}
-    {period && <label>{periodLabel}<select value={choice} onChange={(event) => {
-      const next = presets.find((row) => row.label === event.target.value);
-      setCustom(event.target.value === 'custom');
-      if (next) set({ from: next.from, to: next.to });
-      else if (!event.target.value) set({ from: '', to: '' });
-    }}>
-      <option value="">Semua tanggal</option>
-      {presets.map((row) => <option key={row.label}>{row.label}</option>)}
-      <option value="custom">Pilih tanggal…</option>
-    </select></label>}
-    {period && choice === 'custom' && <>
-      <label>Dari<input type="date" value={values.from} onChange={(event) => set({ from: event.target.value })} /></label>
-      <label>Sampai<input type="date" value={values.to} onChange={(event) => set({ to: event.target.value })} /></label>
+    {period && <>
+      <label>{periodLabel} dari<input type="date" value={values.from} onChange={(event) => set({ from: event.target.value })} /></label>
+      <label>{periodLabel} sampai<input type="date" value={values.to} onChange={(event) => set({ to: event.target.value })} /></label>
     </>}
-    {changed && <button type="button" className="btn" onClick={() => { setCustom(false); clear(); }}><RotateCcw size={15} />Reset</button>}
+    {changed && <button type="button" className="btn" onClick={clear}><RotateCcw size={15} />Hapus filter</button>}
     {invalid && <p role="alert">Tanggal mulai tidak boleh setelah tanggal selesai.</p>}
   </div>;
 }

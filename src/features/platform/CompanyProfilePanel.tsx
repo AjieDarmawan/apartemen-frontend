@@ -61,7 +61,7 @@ export function CompanyAdminsPanel({ company }: { company: CompanyRow }) {
         {reset.error && <ErrorState error={reset.error} />}
         <div className="flex gap-2">
           <button className="btn" onClick={() => setTarget(undefined)}>Batal</button>
-          <button className="btn d" disabled={reset.isPending} onClick={() => reset.mutate(undefined)}>{reset.isPending ? 'Memproses…' : 'Reset password'}</button>
+          <button className="btn d" aria-busy={reset.isPending} disabled={reset.isPending} onClick={() => reset.mutate(undefined)}>{reset.isPending ? 'Memproses…' : 'Reset password'}</button>
         </div>
       </div>}
     </section>

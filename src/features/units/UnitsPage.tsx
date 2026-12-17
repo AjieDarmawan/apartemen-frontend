@@ -45,7 +45,7 @@ export function UnitsPage() {
   const filtered = matchingLocation.filter((u) => !filters.status || u.status === filters.status);
 
   return <>
-    <PageHeader title="Unit" subtitle={q.data ? `${q.data.meta.total} unit · ${q.data.meta.counts.AVAILABLE ?? 0} tersedia` : undefined}
+    <PageHeader title="Unit" subtitle={q.data ? `${q.data.meta.total} unit · ${q.data.meta.counts.AVAILABLE ?? 0} kosong, siap disewa` : undefined}
       actions={<><div className="seg" role="group" aria-label="Tampilan unit">
         <button className={!list ? 'on' : ''} aria-pressed={!list} onClick={() => set('view', '')}><LayoutGrid size={16} aria-hidden /> Papan</button>
         <button className={list ? 'on' : ''} aria-pressed={list} onClick={() => set('view', 'list')}><List size={16} aria-hidden /> Daftar</button>

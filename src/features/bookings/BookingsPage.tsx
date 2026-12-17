@@ -75,7 +75,7 @@ function BookingsView({ calendar, tabs }: { calendar: boolean; tabs: ReactNode }
       </div>
     </Card>}
     <div className="mt-4"><Card>
-      <ListFilters filters={filters} search="Kode, penyewa, atau unit" status={BOOKING_STATUS} period={calendar ? false : 'schedule'} periodLabel="Tanggal mulai sewa" />
+      <ListFilters filters={filters} search="Kode, penyewa, atau unit" status={BOOKING_STATUS} period={!calendar} periodLabel="Tanggal mulai sewa" />
       <QueryState pending={result.isPending} error={result.error}>
         {calendar && range.from && range.to && <BookingCalendar rows={result.data?.data ?? []} from={range.from} to={range.to} />}
         <DataTable rows={result.data?.data ?? []} columns={[

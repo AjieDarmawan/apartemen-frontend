@@ -10,7 +10,7 @@ import { UnitFormDialog } from './UnitFormDialog';
 import { UnitBlocks } from './UnitBlocks';
 import type { UnitDetail } from './types';
 
-const OP_LABEL = { READY: 'Siap huni', CLEANING: 'Cleaning', MAINTENANCE: 'Maintenance', INACTIVE: 'Nonaktif' } as const;
+const OP_LABEL = { READY: 'Siap huni', CLEANING: 'Sedang dibersihkan', MAINTENANCE: 'Sedang diperbaiki', INACTIVE: 'Nonaktif' } as const;
 const NEXT: Record<string, (keyof typeof OP_LABEL)[]> = { READY: ['CLEANING', 'MAINTENANCE', 'INACTIVE'], CLEANING: ['READY', 'MAINTENANCE'], MAINTENANCE: ['READY', 'CLEANING'], INACTIVE: ['READY'] };
 const BK_COLOR: Record<string, string> = { CHECKED_IN: '--vio', CONFIRMED: '--blu', AWAITING_PAYMENT: '--amb', PENDING: '--amb', COMPLETED: '--grn', CANCELLED: '--gry', EXPIRED: '--gry', CHECKED_OUT: '--cya' };
 

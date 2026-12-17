@@ -14,7 +14,7 @@ export function VerticalBarChart({ label, columns, format = (value: number) => v
   const ticks = [0, step, step * 2, step * 3, maximum];
 
   return <div className="bar-chart-scroll" role="region" aria-label={label} tabIndex={0}>
-    <div className={`bar-chart${wideAxis ? ' wide-axis' : ''}`} style={{ '--columns': columns.length } as CSSProperties}>
+    <div className={`bar-chart${wideAxis ? ' wide-axis' : ''}${columns.length * Math.max(1, columns[0]?.bars.length ?? 1) > 8 ? ' dense' : ''}`} style={{ '--columns': columns.length } as CSSProperties}>
       <div className="bar-axis" aria-hidden>
         {ticks.map((tick) => <span key={tick} style={{ bottom: `${tick / maximum * 100}%` }}>{format(tick)}</span>)}
       </div>
@@ -23,7 +23,7 @@ export function VerticalBarChart({ label, columns, format = (value: number) => v
       </div>
       <ul className="bar-groups">
         {columns.map(({ label, bars, highlight }) => (
-          <li key={label} className={highlight ? 'current' : undefined}>
+          <li key={label} className={highlight ? 'current' : undefined} title={`${label}: ${bars.map((bar) => `${bar.name} ${format(bar.count)}`).join(', ')}`}>
             <div className="bar-columns">
               {bars.map(({ name, count, color, striped }) => (
                 <div key={name} className={striped ? 'chart-column striped' : 'chart-column'} style={{ '--bar-color': `var(${color})`, height: `${count / maximum * 100}%` } as CSSProperties}>

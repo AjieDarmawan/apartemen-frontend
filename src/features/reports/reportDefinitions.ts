@@ -65,7 +65,7 @@ export interface ReportDefinition {
 }
 
 export const DEPOSIT_STATE: Record<string, string> = {
-  HELD: 'Ditahan selama sewa', NOT_REQUESTED: 'Belum dikembalikan', WAITING_APPROVAL: 'Menunggu persetujuan', READY_TO_PAY: 'Disetujui, belum dibayar', SETTLED: 'Selesai',
+  HELD: 'Disimpan selama sewa', NOT_REQUESTED: 'Belum dikembalikan', WAITING_APPROVAL: 'Menunggu persetujuan', READY_TO_PAY: 'Disetujui, belum dibayar', SETTLED: 'Selesai',
 };
 const PENALTY_KIND: Record<string, string> = { PENALTY_INVOICE: 'Invoice denda', ADDITIONAL_INVOICE: 'Biaya tambahan', DEPOSIT_DEDUCTION: 'Potongan deposit' };
 const OPERATIONAL: Record<string, string> = { READY: 'Siap huni', CLEANING: UNIT_STATUS.CLEANING!.label, MAINTENANCE: UNIT_STATUS.MAINTENANCE!.label, INACTIVE: 'Nonaktif' };
@@ -81,11 +81,11 @@ const when = (label: string, color: string, test: (row: ReportRow) => boolean): 
 const unitNumber = (row: ReportRow) => (row.booking?.unit ?? row.unit)?.number ?? row.unitNumber;
 const unitTypeName = (row: ReportRow) => (row.booking?.unit ?? row.unit)?.unitType?.name;
 const aging = (row: ReportRow) => { const late = row.lateDays ?? 0; return late <= 0 ? 'Belum jatuh tempo' : late <= 30 ? 'Telat 1–30 hari' : late <= 60 ? 'Telat 31–60 hari' : late <= 90 ? 'Telat 61–90 hari' : 'Telat lebih dari 90 hari'; };
-export const SCAN_CONDITION: Record<string, string> = { OK: 'Aman', ISSUE: 'Ada masalah', MISSED: 'Terlewat' };
+export const SCAN_CONDITION: Record<string, string> = { OK: 'Aman', ISSUE: 'Ada masalah', MISSED: 'Tidak dipindai' };
 export const SCAN_COLORS: Record<string, string> = { OK: '--grn', ISSUE: '--red', MISSED: '--gry' };
-const SCANS = [when('Aman', '--grn', (row) => row.scanCondition === 'OK'), when('Masalah', '--red', (row) => row.scanCondition === 'ISSUE'), when('Terlewat', '--gry', (row) => row.scanCondition === 'MISSED')];
+const SCANS = [when('Aman', '--grn', (row) => row.scanCondition === 'OK'), when('Masalah', '--red', (row) => row.scanCondition === 'ISSUE'), when('Tidak dipindai', '--gry', (row) => row.scanCondition === 'MISSED')];
 const SLOTS = [when('Terlaksana', '--grn', (row) => row.slotStatus === 'DONE'), when('Terlewat', '--red', (row) => row.slotStatus === 'MISSED')];
-const SLA = [when('Sesuai SLA', '--grn', (row) => !!row.slaMet), when('Lewat SLA', '--red', (row) => !row.slaMet)];
+const SLA = [when('Tepat waktu', '--grn', (row) => !!row.slaMet), when('Terlambat', '--red', (row) => !row.slaMet)];
 const FLOWS: ReportSeries[] = [{ label: 'Masuk', color: '--pri', value: (row) => (row.flow === 'IN' ? row.amount ?? 0 : 0) }, { label: 'Keluar', color: '--amb', value: (row) => (row.flow === 'OUT' ? row.amount ?? 0 : 0) }];
 
 // Sebagian laporan menyimpan booking sebagai relasi, sebagian lagi barisnya sendiri adalah booking.
@@ -99,9 +99,14 @@ const unit: ReportColumn = { label: 'Unit', value: (row) => {
 const status: ReportColumn = { label: 'Status', value: (row) => name(BOOKING_STATUS, row.status) };
 const stay: ReportColumn[] = [{ label: 'Masuk', as: 'day', value: (row) => row.startDate }, { label: 'Keluar', as: 'day', value: (row) => row.endDate }];
 
-const operational = (key: string, label: string, about: string): ReportDefinition => ({
+const operational = (key: string, label: string, about: string, at: 'startDate' | 'endDate' = 'startDate'): ReportDefinition => ({
   key, label, about, permission: 'report.operational', scope: 'period',
   filter: { label: 'Status', field: 'status', options: BOOKING_STATUS },
+  charts: [
+    { kind: 'trend', title: `${label} dari waktu ke waktu`, at: (row) => row[at]?.slice(0, 10) },
+    { kind: 'rank', title: 'Menurut jenis sewa', by: (row) => name(RENT_TYPES, row.rentType) },
+    { kind: 'rank', title: 'Menurut status', by: (row) => name(BOOKING_STATUS, row.status) },
+  ],
   columns: [bookingCode, guest, unit, ...stay, { label: 'Jenis sewa', value: (row) => name(RENT_TYPES, row.rentType) }, status, money('Total', 'total')],
   totals: [total('Nilai booking', 'total')],
 });
@@ -128,25 +133,25 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
     ],
   },
   {
-    key: 'sold', label: 'Booking terjual', permission: 'report.financial', scope: 'period',
+    key: 'sold', label: 'Booking baru', permission: 'report.financial', scope: 'period',
     about: 'Booking yang dibuat pada periode ini dan sudah terkonfirmasi, dengan rincian harga dan sisa tagihannya.',
     filter: { label: 'Jenis sewa', field: 'rentType', options: RENT_TYPES },
     charts: [
-      { kind: 'trend', title: 'Nilai booking terjual', at: (row) => row.createdAt, as: 'money', series: [measure('Nilai jual', 'rent')] },
-      { kind: 'rank', title: 'Tipe unit paling laku', by: (row) => unitTypeName(row) },
-      { kind: 'rank', title: 'Menurut jenis sewa', by: (row) => name(RENT_TYPES, row.rentType), as: 'money', series: [measure('Nilai jual', 'rent')] },
-      { kind: 'rank', title: 'Penjualan per petugas', by: (row) => row.createdBy, as: 'money', series: [measure('Nilai jual', 'rent')] },
+      { kind: 'trend', title: 'Nilai booking baru', at: (row) => row.createdAt, as: 'money', series: [measure('Nilai booking', 'rent')] },
+      { kind: 'rank', title: 'Tipe unit paling banyak dibooking', by: (row) => unitTypeName(row) },
+      { kind: 'rank', title: 'Menurut jenis sewa', by: (row) => name(RENT_TYPES, row.rentType), as: 'money', series: [measure('Nilai booking', 'rent')] },
+      { kind: 'rank', title: 'Nilai booking per petugas', by: (row) => row.createdBy, as: 'money', series: [measure('Nilai booking', 'rent')] },
     ],
     columns: [
       { label: 'Dibuat', as: 'stamp', value: (row) => row.createdAt }, bookingCode, guest, unit, { label: 'Jenis sewa', value: (row) => name(RENT_TYPES, row.rentType) }, ...stay,
-      { label: 'Malam', as: 'number', value: (row) => row.nights }, money('Harga sewa', 'subtotal'), money('Diskon', 'discount'), money('Biaya tambahan', 'additionalCharges'), money('Nilai jual', 'rent'),
+      { label: 'Malam', as: 'number', value: (row) => row.nights }, money('Harga sewa', 'subtotal'), money('Diskon', 'discount'), money('Biaya tambahan', 'additionalCharges'), money('Nilai booking', 'rent'),
       money('Deposit', 'depositAmount'), money('Terbayar', 'paid'), money('Sisa tagihan', 'outstanding'), status, { label: 'Petugas', value: (row) => row.createdBy },
     ],
-    totals: [total('Nilai jual (tanpa deposit)', 'rent'), total('Malam terjual', 'nights', 'number'), total('Diskon', 'discount'), total('Sisa tagihan', 'outstanding')],
+    totals: [total('Nilai booking (tanpa deposit)', 'rent'), total('Total malam disewa', 'nights', 'number'), total('Diskon', 'discount'), total('Sisa tagihan', 'outstanding')],
   },
   {
-    key: 'units', label: 'Kinerja per unit', permission: 'report.financial', scope: 'period',
-    about: 'Semua unit, termasuk yang tidak laku. Pendapatan = uang masuk terverifikasi pada periode ini tanpa deposit.',
+    key: 'units', label: 'Pendapatan & hunian per unit', permission: 'report.financial', scope: 'period',
+    about: 'Semua unit, termasuk yang tidak disewa. Pendapatan = uang masuk terverifikasi pada periode ini tanpa deposit.',
     charts: [
       { kind: 'rank', title: 'Unit dengan pendapatan tertinggi', by: (row) => row.number, as: 'money', series: [measure('Pendapatan', 'revenue')] },
       { kind: 'rank', title: 'Unit paling lama kosong', by: (row) => row.number, suffix: ' malam', series: [measure('Malam kosong', 'emptyNights')] },
@@ -156,17 +161,17 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
       { label: 'Unit', value: (row) => row.number }, { label: 'Tipe', value: (row) => row.unitType }, { label: 'Lokasi', value: (row) => row.location },
       { label: 'Kondisi', value: (row) => name(OPERATIONAL, row.operationalStatus) }, { label: 'Booking', as: 'number', value: (row) => row.bookings },
       { label: 'Malam terisi', as: 'number', value: (row) => row.nights }, { label: 'Malam kosong', as: 'number', value: (row) => row.emptyNights },
-      { label: 'Okupansi (%)', as: 'number', value: (row) => row.occupancy }, money('Pendapatan', 'revenue'),
+      { label: 'Tingkat hunian (%)', as: 'number', value: (row) => row.occupancy }, money('Pendapatan', 'revenue'),
     ],
     totals: [total('Pendapatan', 'revenue'), total('Malam terisi', 'nights', 'number'), { label: 'Unit tanpa penghuni', as: 'number', value: (rows) => rows.filter((row) => !row.nights).length }],
   },
   {
-    key: 'receivables', label: 'Tagihan terbuka', permission: 'report.financial', scope: 'now',
-    about: 'Semua tagihan yang masih terbuka saat ini, dari jatuh tempo paling lama.',
+    key: 'receivables', label: 'Tagihan belum dibayar', permission: 'report.financial', scope: 'now',
+    about: 'Semua tagihan yang belum lunas saat ini, dari jatuh tempo paling lama.',
     filter: { label: 'Jenis', field: 'type', options: INVOICE_TYPES },
     charts: [
-      { kind: 'rank', title: 'Umur piutang', by: (row) => aging(row), as: 'money', series: [measure('Sisa', 'outstanding')] },
-      { kind: 'rank', title: 'Penunggak terbesar', by: (row) => (row.booking ?? row).guest?.fullName, as: 'money', series: [measure('Sisa', 'outstanding')], only: (row) => (row.lateDays ?? 0) > 0 },
+      { kind: 'rank', title: 'Lama keterlambatan bayar', by: (row) => aging(row), as: 'money', series: [measure('Belum dibayar', 'outstanding')] },
+      { kind: 'rank', title: 'Penyewa dengan tagihan telat terbesar', by: (row) => (row.booking ?? row).guest?.fullName, as: 'money', series: [measure('Belum dibayar', 'outstanding')], only: (row) => (row.lateDays ?? 0) > 0 },
     ],
     columns: [
       { label: 'Jatuh tempo', as: 'day', value: (row) => row.dueDate }, { label: 'Telat (hari)', as: 'number', value: (row) => row.lateDays }, { label: 'Invoice', value: (row) => row.number },
@@ -176,15 +181,19 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
   },
   {
     key: 'deposits', label: 'Deposit', permission: 'report.financial', scope: 'now',
-    about: 'Posisi deposit tiap booking saat ini: diterima, dipotong, dikembalikan, dan yang masih dipegang.',
+    about: 'Posisi deposit tiap booking saat ini: diterima, dipotong, dikembalikan, dan yang masih disimpan.',
     filter: { label: 'Posisi', field: 'state', options: DEPOSIT_STATE },
+    charts: [
+      { kind: 'rank', title: 'Deposit yang masih disimpan menurut status', by: (row) => name(DEPOSIT_STATE, row.state), as: 'money', series: [measure('Disimpan', 'held')] },
+      { kind: 'rank', title: 'Deposit disimpan, dipotong, dan dikembalikan', by: () => 'Semua booking', as: 'money', series: [measure('Disimpan', 'held'), measure('Dipotong', 'deducted', '--red'), measure('Dikembalikan', 'refunded', '--gry')] },
+    ],
     columns: [
-      bookingCode, guest, unit, { label: 'Posisi', value: (row) => name(DEPOSIT_STATE, row.state) }, money('Diterima', 'received'), money('Dipotong', 'deducted'), money('Dikembalikan', 'refunded'), money('Masih dipegang', 'held'),
+      bookingCode, guest, unit, { label: 'Posisi', value: (row) => name(DEPOSIT_STATE, row.state) }, money('Diterima', 'received'), money('Dipotong', 'deducted'), money('Dikembalikan', 'refunded'), money('Masih disimpan', 'held'),
       ...stay, phone, { label: 'Tgl. kembali', as: 'stamp', value: (row) => row.refundedAt },
       { label: 'Via', value: (row) => name(PAYMENT_METHODS, row.refundMethod) }, { label: 'Referensi', value: (row) => row.refundReference },
     ],
     totals: [
-      total('Masih dipegang', 'held'), { label: 'Harus dikembalikan', as: 'money', value: (rows) => sum('held')(rows.filter((row) => row.state !== 'HELD')) },
+      total('Masih disimpan', 'held'), { label: 'Harus dikembalikan', as: 'money', value: (rows) => sum('held')(rows.filter((row) => row.state !== 'HELD')) },
       total('Sudah dikembalikan', 'refunded'), total('Dipotong', 'deducted'),
     ],
   },
@@ -192,6 +201,10 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
     key: 'penalties', label: 'Denda & biaya', permission: 'report.financial', scope: 'period',
     about: 'Tagihan denda dan biaya tambahan yang terbit pada periode ini, ditambah potongan deposit saat check-out.',
     filter: { label: 'Jenis', field: 'kind', options: PENALTY_KIND },
+    charts: [
+      { kind: 'trend', title: 'Denda dan biaya', at: (row) => row.date, as: 'money', series: [measure('Jumlah', 'amount', '--amb')] },
+      { kind: 'rank', title: 'Menurut jenis denda atau biaya', by: (row) => name(PENALTY_KIND, row.kind), as: 'money', series: [measure('Terbayar', 'paid', '--grn'), measure('Belum dibayar', 'outstanding', '--red')] },
+    ],
     columns: [
       { label: 'Tanggal', as: 'stamp', value: (row) => row.date }, { label: 'Jenis', value: (row) => name(PENALTY_KIND, row.kind) }, { label: 'Invoice', value: (row) => row.number },
       bookingCode, guest, unit, { label: 'Keterangan', value: (row) => row.reason }, money('Jumlah', 'amount'), money('Terbayar', 'paid'), money('Sisa', 'outstanding'),
@@ -203,6 +216,10 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
     key: 'refunds', label: 'Pengembalian deposit', permission: 'report.financial', scope: 'period',
     about: 'Pengembalian deposit yang diajukan pada periode ini beserta status dan bukti pembayarannya.',
     filter: { label: 'Status', field: 'refundStatus', options: DEPOSIT_STATUS },
+    charts: [
+      { kind: 'trend', title: 'Pengembalian deposit yang diajukan', at: (row) => row.createdAt, as: 'money', series: [measure('Jumlah', 'amount')] },
+      { kind: 'rank', title: 'Menurut status', by: (row) => name(DEPOSIT_STATUS, row.refundStatus), as: 'money', series: [measure('Jumlah', 'amount')] },
+    ],
     columns: [
       { label: 'Diajukan', as: 'stamp', value: (row) => row.createdAt }, bookingCode, guest, phone, unit, money('Jumlah', 'amount'),
       { label: 'Status', value: (row) => name(DEPOSIT_STATUS, row.refundStatus) }, { label: 'Dibayar', as: 'stamp', value: (row) => row.paidAt },
@@ -218,18 +235,22 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
     key: 'expiring', label: 'Sewa akan berakhir', permission: 'report.operational', scope: 'period', upcoming: true,
     about: 'Sewa terkonfirmasi atau sedang berjalan yang berakhir pada periode ini. Hubungi penyewanya untuk perpanjangan atau persiapan check-out.',
     filter: { label: 'Status', field: 'status', options: { CONFIRMED: BOOKING_STATUS.CONFIRMED!, CHECKED_IN: BOOKING_STATUS.CHECKED_IN! } },
+    charts: [
+      { kind: 'trend', title: 'Sewa berakhir per tanggal', at: (row) => row.endDate },
+      { kind: 'rank', title: 'Menurut jenis sewa', by: (row) => name(RENT_TYPES, row.rentType) },
+    ],
     columns: [
       { label: 'Berakhir', as: 'day', value: (row) => row.endDate }, { label: 'Sisa hari', as: 'number', value: (row) => row.daysLeft }, bookingCode, guest, phone, unit,
-      { label: 'Mulai', as: 'day', value: (row) => row.startDate }, { label: 'Jenis sewa', value: (row) => name(RENT_TYPES, row.rentType) }, status, money('Tagihan terbuka', 'outstanding'),
+      { label: 'Mulai', as: 'day', value: (row) => row.startDate }, { label: 'Jenis sewa', value: (row) => name(RENT_TYPES, row.rentType) }, status, money('Tagihan belum dibayar', 'outstanding'),
     ],
-    totals: [total('Tagihan terbuka', 'outstanding')],
+    totals: [total('Tagihan belum dibayar', 'outstanding')],
   },
   {
-    key: 'occupancy', label: 'Okupansi & ketersediaan', permission: 'report.operational', scope: 'now',
+    key: 'occupancy', label: 'Status unit hari ini', permission: 'report.operational', scope: 'now',
     about: 'Status setiap unit hari ini: siapa yang menempati, sampai kapan, dan booking berikutnya.',
     filter: { label: 'Status', field: 'unitStatus', options: Object.fromEntries(Object.entries(UNIT_STATUS).map(([key, value]) => [key, value.label])) },
     charts: [
-      { kind: 'rank', title: 'Keterisian per tipe unit', by: (row) => row.unitType, series: [when('Terisi', '--pri', (row) => row.unitStatus === 'OCCUPIED'), when('Kosong', '--blu', (row) => row.unitStatus === 'AVAILABLE'), when('Lainnya', '--gry', (row) => !['OCCUPIED', 'AVAILABLE'].includes(row.unitStatus ?? ''))] },
+      { kind: 'rank', title: 'Unit dihuni dan kosong per tipe', by: (row) => row.unitType, series: [when('Dihuni', '--pri', (row) => row.unitStatus === 'OCCUPIED'), when('Kosong', '--blu', (row) => row.unitStatus === 'AVAILABLE'), when('Lainnya', '--gry', (row) => !['OCCUPIED', 'AVAILABLE'].includes(row.unitStatus ?? ''))] },
       { kind: 'rank', title: 'Status unit hari ini', by: (row) => UNIT_STATUS[row.unitStatus ?? '']?.label },
     ],
     columns: [
@@ -238,9 +259,9 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
       { label: 'Sampai', as: 'day', value: (row) => row.until }, { label: 'Booking berikutnya', value: (row) => row.nextCode }, { label: 'Mulai', as: 'day', value: (row) => row.nextStart },
     ],
     totals: [
-      { label: 'Terisi', as: 'number', value: (rows) => rows.filter((row) => row.unitStatus === 'OCCUPIED').length },
-      { label: 'Kosong siap sewa', as: 'number', value: (rows) => rows.filter((row) => row.unitStatus === 'AVAILABLE').length },
-      { label: 'Okupansi (%)', as: 'number', value: (rows) => {
+      { label: 'Unit dihuni', as: 'number', value: (rows) => rows.filter((row) => row.unitStatus === 'OCCUPIED').length },
+      { label: 'Kosong, siap disewa', as: 'number', value: (rows) => rows.filter((row) => row.unitStatus === 'AVAILABLE').length },
+      { label: 'Tingkat hunian (%)', as: 'number', value: (rows) => {
         const active = rows.filter((row) => row.operationalStatus !== 'INACTIVE').length;
         return active ? Math.round(rows.filter((row) => row.unitStatus === 'OCCUPIED').length / active * 1000) / 10 : 0;
       } },
@@ -250,6 +271,10 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
     key: 'guests', label: 'Daftar penyewa', permission: 'report.operational', scope: 'now',
     about: 'Semua penyewa dengan jumlah sewa dan masa tinggalnya. Nomor identitas tidak ditampilkan.',
     filter: { label: 'Status', field: 'guestStatus', options: GUEST_STATUS },
+    charts: [
+      { kind: 'rank', title: 'Penyewa paling lama menginap', by: (row) => row.fullName, suffix: ' malam', series: [measure('Malam', 'nights')] },
+      { kind: 'rank', title: 'Penyewa paling sering sewa', by: (row) => row.fullName, suffix: ' kali', series: [measure('Sewa', 'bookings')] },
+    ],
     columns: [
       { label: 'Nama', value: (row) => row.fullName }, { label: 'Telepon', value: (row) => row.phone }, { label: 'Email', value: (row) => row.email },
       { label: 'Status', value: (row) => name(GUEST_STATUS, row.guestStatus) }, { label: 'Jumlah sewa', as: 'number', value: (row) => row.bookings },
@@ -279,7 +304,7 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
     about: 'Tiket perbaikan yang dibuat pada periode ini, dengan biaya dan petugasnya.',
     filter: { label: 'Status', field: 'ticketStatus', options: TICKET_STATUS },
     charts: [
-      { kind: 'trend', title: 'Tiket dibuat', at: (row) => row.createdAt, series: [when('Perbaikan', '--amb', (row) => row.source !== 'PREVENTIVE'), when('Preventive', '--pri', (row) => row.source === 'PREVENTIVE')] },
+      { kind: 'trend', title: 'Pekerjaan maintenance baru', at: (row) => row.createdAt, series: [when('Perbaikan', '--amb', (row) => row.source !== 'PREVENTIVE'), when('Perawatan rutin', '--pri', (row) => row.source === 'PREVENTIVE')] },
       { kind: 'rank', title: 'Kerusakan per kategori', by: (row) => name(MAINTENANCE_CATEGORIES, row.category ?? 'GENERAL') },
       { kind: 'rank', title: 'Biaya per kategori', by: (row) => name(MAINTENANCE_CATEGORIES, row.category ?? 'GENERAL'), as: 'money', series: [measure('Biaya', 'cost')] },
       { kind: 'rank', title: 'Unit / area paling sering rusak', by: (row) => unitNumber(row) ?? row.location, only: (row) => row.source !== 'PREVENTIVE' },
@@ -287,21 +312,21 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
     columns: [
       { label: 'Dibuat', as: 'stamp', value: (row) => row.createdAt }, unit, { label: 'Area / aset', value: (row) => row.location },
       { label: 'Kategori', value: (row) => name(MAINTENANCE_CATEGORIES, row.category ?? 'GENERAL') },
-      { label: 'Sumber', value: (row) => (row.source === 'PREVENTIVE' ? 'Preventive' : 'Perbaikan') }, { label: 'Jatuh tempo', as: 'day', value: (row) => row.scheduledFor },
+      { label: 'Sumber', value: (row) => (row.source === 'PREVENTIVE' ? 'Perawatan rutin' : 'Perbaikan') }, { label: 'Jatuh tempo', as: 'day', value: (row) => row.scheduledFor },
       { label: 'Masalah', value: (row) => row.description },
       { label: 'Prioritas', value: (row) => name(PRIORITIES, row.priority) }, { label: 'Status', value: (row) => name(TICKET_STATUS, row.ticketStatus) },
       { label: 'Pelapor', value: (row) => row.reportedBy }, { label: 'Teknisi', value: (row) => row.assignedTo }, money('Biaya', 'cost'),
     ],
-    totals: [total('Biaya perbaikan', 'cost'), { label: 'Preventive', as: 'number', value: (rows) => rows.filter((row) => row.source === 'PREVENTIVE').length }, { label: 'Belum ditutup', as: 'number', value: (rows) => rows.filter((row) => row.ticketStatus !== 'CLOSED').length }],
+    totals: [total('Biaya perbaikan', 'cost'), { label: 'Perawatan rutin', as: 'number', value: (rows) => rows.filter((row) => row.source === 'PREVENTIVE').length }, { label: 'Belum ditutup', as: 'number', value: (rows) => rows.filter((row) => row.ticketStatus !== 'CLOSED').length }],
   },
   {
     key: 'complaints', label: 'Komplain', permission: 'report.operational', scope: 'period',
-    about: 'Komplain yang dicatat pada periode ini: ketepatan SLA, eskalasi, lama penanganan, dan kepuasan pelapor.',
+    about: 'Komplain yang dicatat pada periode ini: ketepatan waktu penanganan, komplain yang diteruskan ke atasan, lama penanganan, dan kepuasan pelapor.',
     filter: { label: 'Status', field: 'complaintStatus', options: COMPLAINT_STATUS },
     charts: [
-      { kind: 'trend', title: 'Komplain masuk', at: (row) => row.createdAt },
+      { kind: 'trend', title: 'Jumlah komplain baru', at: (row) => row.createdAt },
       { kind: 'rank', title: 'Komplain per kategori', by: (row) => name(COMPLAINT_CATEGORIES, row.category) },
-      { kind: 'rank', title: 'Ketepatan SLA per petugas', by: (row) => row.assignedTo ?? 'Belum ditugaskan', series: SLA },
+      { kind: 'rank', title: 'Ketepatan waktu penanganan per petugas', by: (row) => row.assignedTo ?? 'Belum ditugaskan', series: SLA },
       { kind: 'rank', title: 'Unit paling sering komplain', by: (row) => unitNumber(row) },
     ],
     columns: [
@@ -309,14 +334,14 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
       { label: 'Kategori', value: (row) => name(COMPLAINT_CATEGORIES, row.category) }, { label: 'Prioritas', value: (row) => name(PRIORITIES, row.priority) },
       { label: 'Pelapor', value: (row) => row.reporterName }, unit, { label: 'Keluhan', value: (row) => row.description },
       { label: 'Status', value: (row) => name(COMPLAINT_STATUS, row.complaintStatus) }, { label: 'Petugas', value: (row) => row.assignedTo },
-      { label: 'Lama (jam)', as: 'number', value: (row) => row.hours }, { label: 'Sesuai SLA', value: (row) => (row.slaMet ? 'Ya' : 'Tidak') },
-      { label: 'Eskalasi', value: (row) => (row.escalated ? 'Ya' : '') }, { label: 'Rating', as: 'number', value: (row) => row.rating },
+      { label: 'Lama (jam)', as: 'number', value: (row) => row.hours }, { label: 'Tepat waktu', value: (row) => (row.slaMet ? 'Ya' : 'Tidak') },
+      { label: 'Diteruskan ke atasan', value: (row) => (row.escalated ? 'Ya' : '') }, { label: 'Rating', as: 'number', value: (row) => row.rating },
       { label: 'Dibuka ulang', as: 'number', value: (row) => row.reopened },
     ],
     totals: [
       { label: 'Belum selesai', as: 'number', value: (rows) => rows.filter((row) => row.complaintStatus !== 'RESOLVED').length },
-      { label: 'Selesai sesuai SLA', as: 'number', value: (rows) => rows.filter((row) => row.complaintStatus === 'RESOLVED' && row.slaMet).length },
-      { label: 'Eskalasi', as: 'number', value: (rows) => rows.filter((row) => row.escalated).length },
+      { label: 'Selesai tepat waktu', as: 'number', value: (rows) => rows.filter((row) => row.complaintStatus === 'RESOLVED' && row.slaMet).length },
+      { label: 'Diteruskan ke atasan', as: 'number', value: (rows) => rows.filter((row) => row.escalated).length },
     ],
   },
   {
@@ -326,7 +351,7 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
     charts: [
       { kind: 'trend', title: 'Kejadian dari waktu ke waktu', at: (row) => row.createdAt },
       { kind: 'rank', title: 'Jenis kejadian', by: (row) => name(INCIDENT_TYPES, row.type) },
-      { kind: 'hours', title: 'Jam rawan', at: (row) => row.createdAt },
+      { kind: 'hours', title: 'Jam kejadian paling sering', at: (row) => row.createdAt },
       { kind: 'rank', title: 'Lokasi paling sering', by: (row) => row.location },
     ],
     columns: [
@@ -342,12 +367,12 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
     ],
   },
   {
-    key: 'patrol-scans', label: 'Hasil pindai titik', permission: 'report.operational', scope: 'period',
+    key: 'patrol-scans', label: 'Hasil patroli per titik', permission: 'report.operational', scope: 'period',
     about: 'Setiap titik yang dipindai satpam (aman atau ada masalah) dan titik yang terlewat di ronde yang sudah selesai. Jeda = menit sejak titik sebelumnya; lokasi GPS ada bila HP satpam mengizinkan.',
     filter: { label: 'Hasil', field: 'scanCondition', options: SCAN_CONDITION },
     charts: [
       { kind: 'trend', title: 'Hasil patroli', at: (row) => row.createdAt, series: SCANS },
-      { kind: 'rank', title: 'Titik yang perlu perhatian', note: 'Diurutkan dari masalah dan terlewat terbanyak', by: (row) => row.checkpointName, series: SCANS, sort: ([, issues = 0, missed = 0]) => issues + missed },
+      { kind: 'rank', title: 'Titik yang perlu perhatian', note: 'Diurutkan dari yang paling sering bermasalah atau tidak dipindai', by: (row) => row.checkpointName, series: SCANS, sort: ([, issues = 0, missed = 0]) => issues + missed },
       { kind: 'rank', title: 'Hasil per satpam', by: (row) => row.guard, series: SCANS },
       { kind: 'hours', title: 'Jam titik dipindai', note: 'Jam yang kosong berarti gedung tidak terpantau patroli', at: (row) => row.createdAt, only: (row) => row.scanCondition !== 'MISSED' },
     ],
@@ -362,30 +387,30 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
     totals: [
       { label: 'Aman', as: 'number', value: (rows) => rows.filter((row) => row.scanCondition === 'OK').length },
       { label: 'Ada masalah', as: 'number', value: (rows) => rows.filter((row) => row.scanCondition === 'ISSUE').length },
-      { label: 'Terlewat', as: 'number', value: (rows) => rows.filter((row) => row.scanCondition === 'MISSED').length },
+      { label: 'Tidak dipindai', as: 'number', value: (rows) => rows.filter((row) => row.scanCondition === 'MISSED').length },
       { label: 'Masalah tanpa laporan kejadian', as: 'number', value: (rows) => rows.filter((row) => row.scanCondition === 'ISSUE' && !row.incidentCode).length },
       { label: 'Dipindai jauh dari titik', as: 'number', value: (rows) => rows.filter((row) => row.isFar).length },
       { label: 'Dipindai tanpa GPS', as: 'number', value: (rows) => rows.filter((row) => row.scanCondition !== 'MISSED' && !row.position).length },
     ],
   },
   {
-    key: 'patrol-slots', label: 'Kepatuhan jadwal', permission: 'report.operational', scope: 'period',
+    key: 'patrol-slots', label: 'Jadwal patroli', permission: 'report.operational', scope: 'period',
     about: 'Setiap jam patroli yang dijadwalkan: dijalankan atau terlewat, siapa yang menjalankan, telat berapa menit, dan seberapa lengkap titiknya.',
     filter: { label: 'Status', field: 'slotStatus', options: { DONE: SLOT_STATUS.DONE!, MISSED: SLOT_STATUS.MISSED!, PENDING: SLOT_STATUS.PENDING! } },
     charts: [
       { kind: 'trend', title: 'Jadwal terlaksana dan terlewat', at: (row) => row.createdAt, series: SLOTS },
-      { kind: 'rank', title: 'Kepatuhan per jadwal', by: (row) => row.name, series: SLOTS },
+      { kind: 'rank', title: 'Dijalankan atau terlewat per jadwal', by: (row) => row.name, series: SLOTS },
       { kind: 'hours', title: 'Jam patroli yang terlewat', at: (row) => row.createdAt, only: (row) => row.slotStatus === 'MISSED' },
     ],
     columns: [
       { label: 'Jadwal', as: 'stamp', value: (row) => row.createdAt }, { label: 'Nama jadwal', value: (row) => row.name }, { label: 'Status', value: (row) => name(SLOT_STATUS, row.slotStatus), color: (row) => SLOT_COLORS[row.slotStatus ?? ''] },
       { label: 'Petugas', value: (row) => row.guard }, { label: 'Ronde', value: (row) => row.code }, { label: 'Mulai', as: 'stamp', value: (row) => row.arrivedAt }, { label: 'Telat (menit)', as: 'number', value: (row) => row.minutes },
-      { label: 'Titik dipindai', as: 'number', value: (row) => row.scanned }, { label: 'Total titik', as: 'number', value: (row) => row.checkpointTotal }, { label: 'Cakupan (%)', as: 'number', value: (row) => row.coverage },
+      { label: 'Titik dipindai', as: 'number', value: (row) => row.scanned }, { label: 'Total titik', as: 'number', value: (row) => row.checkpointTotal }, { label: 'Titik dipindai (%)', as: 'number', value: (row) => row.coverage },
     ],
     totals: [
       { label: 'Terlaksana', as: 'number', value: (rows) => rows.filter((row) => row.slotStatus === 'DONE').length },
       { label: 'Terlewat', as: 'number', value: (rows) => rows.filter((row) => row.slotStatus === 'MISSED').length },
-      { label: 'Kepatuhan (%)', as: 'number', value: (rows) => { const closed = rows.filter((row) => row.slotStatus !== 'PENDING'); return closed.length ? Math.round(closed.filter((row) => row.slotStatus === 'DONE').length / closed.length * 100) : 0; } },
+      { label: 'Jadwal dijalankan (%)', as: 'number', value: (rows) => { const closed = rows.filter((row) => row.slotStatus !== 'PENDING'); return closed.length ? Math.round(closed.filter((row) => row.slotStatus === 'DONE').length / closed.length * 100) : 0; } },
     ],
   },
   {
@@ -393,7 +418,7 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
     about: 'Semua aset saat ini. Nilai buku dihitung dengan penyusutan garis lurus dari tanggal beli; aset tanpa masa manfaat tidak disusutkan, dan aset yang dihapuskan bernilai nol.',
     filter: { label: 'Kategori', field: 'assetCategory', options: ASSET_CATEGORIES },
     charts: [
-      { kind: 'rank', title: 'Nilai buku per kategori', by: (row) => name(ASSET_CATEGORIES, row.assetCategory), as: 'money', series: [measure('Nilai buku', 'bookValue')], only: (row) => row.assetStatus === 'ACTIVE' },
+      { kind: 'rank', title: 'Nilai aset setelah penyusutan per kategori', by: (row) => name(ASSET_CATEGORIES, row.assetCategory), as: 'money', series: [measure('Nilai buku', 'bookValue')], only: (row) => row.assetStatus === 'ACTIVE' },
       { kind: 'rank', title: 'Kondisi aset', by: (row) => name(CONDITIONS, row.condition), only: (row) => row.assetStatus === 'ACTIVE' },
       { kind: 'rank', title: 'Biaya perbaikan tertinggi', by: (row) => row.name, as: 'money', series: [measure('Biaya', 'cost')], only: (row) => (row.cost ?? 0) > 0 },
       { kind: 'rank', title: 'Aset paling sering diperbaiki', by: (row) => row.name, series: [measure('Tiket', 'tickets')], only: (row) => (row.tickets ?? 0) > 0 },
@@ -404,20 +429,20 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
       { label: 'Dibeli', as: 'day', value: (row) => row.date }, money('Harga beli', 'amount'), money('Penyusutan', 'depreciation'), money('Nilai buku', 'bookValue'), { label: 'Garansi sampai', as: 'day', value: (row) => row.until },
       { label: 'Tiket', as: 'number', value: (row) => row.tickets }, money('Biaya perbaikan', 'cost'), { label: 'Terakhir dicek', as: 'stamp', value: (row) => row.resolvedAt },
     ],
-    totals: [total('Nilai perolehan', 'amount'), total('Nilai buku', 'bookValue'), total('Biaya perbaikan', 'cost')],
+    totals: [total('Nilai perolehan', 'amount'), total('Nilai setelah penyusutan', 'bookValue'), total('Biaya perbaikan', 'cost')],
   },
   {
-    key: 'patrols', label: 'Rekap ronde', permission: 'report.operational', scope: 'period',
+    key: 'patrols', label: 'Daftar patroli', permission: 'report.operational', scope: 'period',
     about: 'Ronde patroli pada periode ini: berapa titik yang dipindai dari seluruh titik aktif, dan temuan masalah.',
     charts: [
-      { kind: 'trend', title: 'Ronde patroli', at: (row) => row.createdAt },
-      { kind: 'rank', title: 'Ronde per petugas', by: (row) => row.guard, series: [when('Lengkap', '--grn', (row) => (row.coverage ?? 0) >= 100), when('Tidak lengkap', '--red', (row) => (row.coverage ?? 0) < 100)] },
+      { kind: 'trend', title: 'Jumlah patroli', at: (row) => row.createdAt },
+      { kind: 'rank', title: 'Patroli per petugas', by: (row) => row.guard, series: [when('Lengkap', '--grn', (row) => (row.coverage ?? 0) >= 100), when('Tidak lengkap', '--red', (row) => (row.coverage ?? 0) < 100)] },
       { kind: 'hours', title: 'Jam mulai ronde', at: (row) => row.createdAt },
     ],
     columns: [
       { label: 'Mulai', as: 'stamp', value: (row) => row.createdAt }, { label: 'Ronde', value: (row) => row.code }, { label: 'Petugas', value: (row) => row.guard },
       { label: 'Titik dipindai', as: 'number', value: (row) => row.scanned }, { label: 'Total titik', as: 'number', value: (row) => row.checkpointTotal },
-      { label: 'Cakupan (%)', as: 'number', value: (row) => row.coverage }, { label: 'Temuan', as: 'number', value: (row) => row.issues },
+      { label: 'Titik dipindai (%)', as: 'number', value: (row) => row.coverage }, { label: 'Temuan', as: 'number', value: (row) => row.issues },
       { label: 'Durasi (menit)', as: 'number', value: (row) => row.minutes }, { label: 'Catatan', value: (row) => row.reason },
     ],
     totals: [
@@ -427,13 +452,20 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
   },
   {
     key: 'staff', label: 'Kinerja petugas', permission: 'report.operational', scope: 'period',
-    about: 'Apa yang dikerjakan tiap petugas pada periode: transaksi front office, komplain yang diselesaikan (dan ketepatan SLA), tiket maintenance yang diselesaikan, serta patroli dan log pos jaga. Rating = rata-rata rating komplain yang ditangani.',
+    about: 'Apa yang dikerjakan tiap petugas pada periode: transaksi front office, komplain yang diselesaikan (dan ketepatan waktu penanganan), tiket maintenance yang diselesaikan, serta patroli dan log pos jaga. Rating = rata-rata rating komplain yang ditangani.',
+    charts: [
+      { kind: 'rank', title: 'Jumlah pekerjaan yang dicatat per petugas', note: 'Dihitung dari log aktivitas', by: (row) => row.name, series: [measure('Pekerjaan', 'actions')] },
+      { kind: 'rank', title: 'Front office', by: (row) => row.name, series: [measure('Check-in', 'checkIns'), measure('Check-out', 'checkOuts', '--gry'), measure('Pembayaran', 'payments', '--blu')] },
+      { kind: 'rank', title: 'Komplain diselesaikan', by: (row) => row.name, series: [measure('Tepat waktu', 'complaintsOnTime', '--grn'), { label: 'Terlambat', color: '--red', value: (row) => (row.complaintsResolved ?? 0) - (row.complaintsOnTime ?? 0) }] },
+      { kind: 'rank', title: 'Tiket maintenance', by: (row) => row.name, series: [measure('Selesai', 'ticketsCompleted', '--grn'), measure('Belum selesai', 'ticketsOpen', '--amb')] },
+      { kind: 'rank', title: 'Patroli dan pos jaga', by: (row) => row.name, series: [measure('Patroli', 'patrols', '--vio'), measure('Catatan pos jaga', 'gateLogs', '--blu')] },
+    ],
     columns: [
       { label: 'Petugas', value: (row) => `${row.name}${row.isActive ? '' : ' (nonaktif)'}` }, { label: 'Role', value: (row) => row.roles },
       { label: 'Booking', as: 'number', value: (row) => row.bookings }, { label: 'Check-in', as: 'number', value: (row) => row.checkIns }, { label: 'Check-out', as: 'number', value: (row) => row.checkOuts },
       { label: 'Pembayaran', as: 'number', value: (row) => row.payments }, { label: 'Tamu', as: 'number', value: (row) => row.visitors }, { label: 'Paket', as: 'number', value: (row) => row.parcels },
       { label: 'Komplain selesai', as: 'number', value: (row) => row.complaintsResolved },
-      { label: 'Sesuai SLA', value: (row) => (row.complaintsResolved ? `${Math.round((row.complaintsOnTime ?? 0) / row.complaintsResolved * 100)}%` : '—') },
+      { label: 'Tepat waktu', value: (row) => (row.complaintsResolved ? `${Math.round((row.complaintsOnTime ?? 0) / row.complaintsResolved * 100)}%` : '—') },
       { label: 'Rating', value: (row) => (row.rating ? `${row.rating} (${row.ratings})` : '—') },
       { label: 'Tiket selesai', as: 'number', value: (row) => row.ticketsCompleted }, { label: 'Jam/tiket', value: (row) => (row.ticketHours ?? '—') },
       { label: 'Tiket terbuka', as: 'number', value: (row) => row.ticketsOpen },
@@ -478,7 +510,7 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
     charts: [
       { kind: 'trend', title: 'Arus kas', at: (row) => row.date, as: 'money', series: FLOWS },
       { kind: 'rank', title: 'Sumber uang masuk', by: (row) => row.category, as: 'money', series: [measure('Masuk', 'amount')], only: (row) => row.flow === 'IN' },
-      { kind: 'rank', title: 'Uang keluar untuk apa', by: (row) => row.category, as: 'money', series: [measure('Keluar', 'amount', '--amb')], only: (row) => row.flow === 'OUT' },
+      { kind: 'rank', title: 'Penggunaan uang keluar', by: (row) => row.category, as: 'money', series: [measure('Keluar', 'amount', '--amb')], only: (row) => row.flow === 'OUT' },
     ],
     columns: [
       { label: 'Tanggal', as: 'day', value: (row) => row.date }, { label: 'Kategori', value: (row) => `${name(CASH_FLOW, row.flow)} · ${row.category}` }, { label: 'Keterangan', value: (row) => row.description },
@@ -488,7 +520,7 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
     totals: [
       { label: 'Uang masuk', as: 'money', value: (rows) => rows.reduce((total, row) => total + (row.flow === 'IN' ? row.amount ?? 0 : 0), 0) },
       { label: 'Uang keluar', as: 'money', value: (rows) => rows.reduce((total, row) => total + (row.flow === 'OUT' ? row.amount ?? 0 : 0), 0) },
-      { label: 'Arus kas bersih', as: 'money', value: (rows) => rows.reduce((total, row) => total + (row.flow === 'IN' ? 1 : -1) * (row.amount ?? 0), 0) },
+      { label: 'Uang masuk dikurangi keluar', as: 'money', value: (rows) => rows.reduce((total, row) => total + (row.flow === 'IN' ? 1 : -1) * (row.amount ?? 0), 0) },
     ],
   },
   {
@@ -514,7 +546,7 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
     about: 'Tagihan iuran & utilitas ke pemilik unit yang terbit pada periode ini, dengan pembayaran dan sisanya.',
     filter: { label: 'Status', field: 'invoiceStatus', options: BILL_STATUS },
     charts: [
-      { kind: 'rank', title: 'Tertagih per periode', by: (row) => (row.period ? monthLabel(row.period) : 'Manual'), as: 'money', series: [measure('Dibayar', 'paidAmount', '--grn'), measure('Sisa', 'outstanding', '--red')], only: (row) => row.invoiceStatus !== 'CANCELLED' },
+      { kind: 'rank', title: 'Iuran dibayar dan belum dibayar per bulan', by: (row) => (row.period ? monthLabel(row.period) : 'Manual'), as: 'money', series: [measure('Dibayar', 'paidAmount', '--grn'), measure('Belum dibayar', 'outstanding', '--red')], only: (row) => row.invoiceStatus !== 'CANCELLED' },
     ],
     columns: [
       { label: 'Terbit', as: 'day', value: (row) => row.date }, { label: 'Nomor', value: (row) => row.number }, { label: 'Unit', value: (row) => row.unitNumber },
@@ -529,11 +561,11 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
     ],
   },
   {
-    key: 'building-arrears', label: 'Tunggakan iuran', permission: 'report.financial', scope: 'now',
+    key: 'building-arrears', label: 'Iuran belum dibayar', permission: 'report.financial', scope: 'now',
     about: 'Tagihan iuran yang belum lunas saat ini, diurutkan dari jatuh tempo terlama.',
     charts: [
-      { kind: 'rank', title: 'Umur tunggakan', by: (row) => aging(row), as: 'money', series: [measure('Sisa', 'outstanding')] },
-      { kind: 'rank', title: 'Pemilik dengan tunggakan terbesar', by: (row) => row.ownerName, as: 'money', series: [measure('Sisa', 'outstanding')] },
+      { kind: 'rank', title: 'Lama keterlambatan bayar iuran', by: (row) => aging(row), as: 'money', series: [measure('Belum dibayar', 'outstanding')] },
+      { kind: 'rank', title: 'Pemilik dengan iuran belum dibayar terbesar', by: (row) => row.ownerName, as: 'money', series: [measure('Belum dibayar', 'outstanding')] },
     ],
     columns: [
       { label: 'Nomor', value: (row) => row.number }, { label: 'Unit', value: (row) => row.unitNumber }, { label: 'Pemilik', value: (row) => row.ownerName },
@@ -541,14 +573,14 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
       { label: 'Jatuh tempo', as: 'day', value: (row) => row.dueDate }, { label: 'Telat (hari)', as: 'number', value: (row) => row.lateDays || null },
       money('Tagihan', 'total'), money('Sisa', 'outstanding'),
     ],
-    totals: [total('Total tunggakan', 'outstanding'), { label: 'Lewat jatuh tempo', as: 'money', value: (rows) => rows.reduce((sum, row) => sum + ((row.lateDays ?? 0) > 0 ? row.outstanding ?? 0 : 0), 0) }],
+    totals: [total('Total belum dibayar', 'outstanding'), { label: 'Lewat jatuh tempo', as: 'money', value: (rows) => rows.reduce((sum, row) => sum + ((row.lateDays ?? 0) > 0 ? row.outstanding ?? 0 : 0), 0) }],
   },
   {
     key: 'facilities', label: 'Reservasi fasilitas', permission: 'report.operational', scope: 'period',
     about: 'Reservasi fasilitas yang waktunya jatuh pada periode ini: pemakaian, biaya, pembayaran, dan pembatalan.',
     filter: { label: 'Status', field: 'reservationStatus', options: RESERVATION_STATUS },
     charts: [
-      { kind: 'trend', title: 'Reservasi terpakai', at: (row) => row.date, only: (row) => row.reservationStatus === 'CONFIRMED' || row.reservationStatus === 'COMPLETED' },
+      { kind: 'trend', title: 'Reservasi yang jadi dipakai', at: (row) => row.date, only: (row) => row.reservationStatus === 'CONFIRMED' || row.reservationStatus === 'COMPLETED' },
       { kind: 'rank', title: 'Fasilitas paling sering dipakai', by: (row) => row.facilityName, suffix: ' jam', series: [measure('Jam pakai', 'hours')], only: (row) => row.reservationStatus === 'CONFIRMED' || row.reservationStatus === 'COMPLETED' },
       { kind: 'rank', title: 'Pendapatan per fasilitas', by: (row) => row.facilityName, as: 'money', series: [{ label: 'Pendapatan', color: '--pri', value: (row) => (row.paid ?? 0) - (row.refunded ?? 0) }] },
     ],
@@ -560,21 +592,24 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
       money('Biaya', 'fee'), money('Dibayar', 'paid'), money('Dikembalikan', 'refunded'),
     ],
     totals: [
-      { label: 'Terpakai', as: 'number', value: (rows) => rows.filter((row) => row.reservationStatus === 'CONFIRMED' || row.reservationStatus === 'COMPLETED').length },
+      { label: 'Reservasi dipakai', as: 'number', value: (rows) => rows.filter((row) => row.reservationStatus === 'CONFIRMED' || row.reservationStatus === 'COMPLETED').length },
       { label: 'Jam terpakai', as: 'number', value: (rows) => rows.reduce((sum, row) => sum + (row.reservationStatus === 'CONFIRMED' || row.reservationStatus === 'COMPLETED' ? row.hours ?? 0 : 0), 0) },
       { label: 'Pendapatan bersih', as: 'money', value: (rows) => rows.reduce((sum, row) => sum + (row.paid ?? 0) - (row.refunded ?? 0), 0) },
     ],
   },
   operational('bookings', 'Semua booking', 'Semua booking yang mulai pada periode ini, apa pun statusnya. Maksimal 500 baris terbaru.'),
   operational('check-ins', 'Check-in', 'Penyewa yang sudah masuk, menurut tanggal mulai sewa. Maksimal 500 baris terbaru.'),
-  operational('check-outs', 'Check-out', 'Penyewa yang sudah keluar, menurut tanggal selesai sewa. Maksimal 500 baris terbaru.'),
+  operational('check-outs', 'Check-out', 'Penyewa yang sudah keluar, menurut tanggal selesai sewa. Maksimal 500 baris terbaru.', 'endDate'),
 ];
+
+/** Grafik ke-`index` milik satu laporan, untuk dipakai ulang di luar halaman laporan. */
+export const reportChart = (key: string, index: number) => DETAIL_REPORTS.find((report) => report.key === key)!.charts![index]!;
 
 /** Submenu Laporan: setiap halaman berisi beberapa laporan dalam tab. */
 export const REPORT_PAGES: Record<string, { title: string; subtitle: string; keys: string[] }> = {
-  keuangan: { title: 'Laporan keuangan', subtitle: 'Uang masuk, tagihan terbuka, deposit, denda, dan pengembaliannya.', keys: ['transactions', 'receivables', 'deposits', 'penalties', 'refunds'] },
-  booking: { title: 'Laporan booking & sewa', subtitle: 'Booking terjual, semua booking, check-in, check-out, dan sewa yang akan berakhir.', keys: ['sold', 'bookings', 'check-ins', 'check-outs', 'expiring'] },
-  unit: { title: 'Laporan unit & okupansi', subtitle: 'Status unit hari ini dan kinerja tiap unit pada periode.', keys: ['occupancy', 'units'] },
+  keuangan: { title: 'Laporan keuangan', subtitle: 'Uang masuk, tagihan belum dibayar, deposit, denda, dan pengembaliannya.', keys: ['transactions', 'receivables', 'deposits', 'penalties', 'refunds'] },
+  booking: { title: 'Laporan booking & sewa', subtitle: 'Booking baru, semua booking, check-in, check-out, dan sewa yang akan berakhir.', keys: ['sold', 'bookings', 'check-ins', 'check-outs', 'expiring'] },
+  unit: { title: 'Laporan hunian unit', subtitle: 'Status unit hari ini dan kinerja tiap unit pada periode.', keys: ['occupancy', 'units'] },
   penyewa: { title: 'Laporan penyewa & tamu', subtitle: 'Daftar penyewa dan kunjungan tamu.', keys: ['guests', 'visitors'] },
   maintenance: { title: 'Laporan maintenance', subtitle: 'Tiket perbaikan, status, dan biayanya.', keys: ['maintenance'] },
   'keuangan-gedung': { title: 'Arus kas & keuangan gedung', subtitle: 'Uang masuk dan keluar, pengeluaran, tagihan iuran ke pemilik, dan tunggakannya.', keys: ['cashflow', 'expenses', 'building-invoices', 'building-arrears'] },
@@ -584,5 +619,5 @@ export const REPORT_PAGES: Record<string, { title: string; subtitle: string; key
   patroli: { title: 'Laporan patroli', subtitle: 'Titik mana yang aman, bermasalah, atau terlewat, dan seberapa lengkap rondenya.', keys: ['patrol-scans', 'patrol-slots', 'patrols'] },
   aset: { title: 'Laporan aset', subtitle: 'Nilai, penyusutan, kondisi, garansi, dan biaya perbaikan setiap aset gedung.', keys: ['assets'] },
   keamanan: { title: 'Laporan keamanan', subtitle: 'Kejadian keamanan: jenis, tingkat, lokasi, dan penyelesaiannya.', keys: ['incidents'] },
-  komplain: { title: 'Laporan komplain & helpdesk', subtitle: 'Jumlah komplain, ketepatan SLA, eskalasi, dan kepuasan pelapor.', keys: ['complaints'] },
+  komplain: { title: 'Laporan komplain & helpdesk', subtitle: 'Jumlah komplain, ketepatan waktu penanganan, komplain yang diteruskan ke atasan, dan kepuasan pelapor.', keys: ['complaints'] },
 };

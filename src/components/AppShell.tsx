@@ -10,7 +10,7 @@ import { initials } from '../lib/format';
 import { allItems, PLATFORM_MENU, TENANT_MENU, visibleMenu, type MenuEntry } from './menu';
 import { useToast } from './ui';
 import type { Appearance } from '../lib/api';
-import { useQuery } from '@tanstack/react-query';
+import { useIsFetching, useIsMutating, useQuery } from '@tanstack/react-query';
 import { get } from '../lib/api';
 import { GuidePanel, useGuide } from '../features/guide/GuidePanel';
 import { ProfileAvatar, ProfilePhoto } from '../features/settings/ProfilePhoto';
@@ -62,6 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className={`app${mini ? ' mini' : ''}`}>
+      <BusyBar />
       {open && <div className="nav-overlay" onClick={() => setOpen(false)} aria-hidden />}
       <aside id="app-navigation" className={`side${open ? ' open' : ''}`}>
         <div className="brand"><BrandMark /><span><BrandWordmark /></span>
@@ -111,6 +112,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       <ProfilePhoto open={profileOpen} onClose={() => setProfileOpen(false)} />
     </div>
   );
+}
+
+/** Garis tipis di tepi atas selama data dimuat atau disimpan. Muncul setelah 0,3 detik, jadi yang cepat tidak berkedip. */
+function BusyBar() {
+  const busy = useIsFetching() + useIsMutating() > 0;
+  return busy ? <div className="busy-bar" aria-hidden /> : null;
 }
 
 /** Lonceng notifikasi di header; angka = pesan belum dibaca, diperbarui tiap menit. */

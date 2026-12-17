@@ -96,7 +96,7 @@ export function GatePage() {
       </QueryState>
     </Card>
     <Card title="Log keluar-masuk" className="mt-4">
-      <ListFilters filters={filters} search="Nama, plat, atau catatan" status={DIRECTIONS} statusAll="Masuk & keluar" kind={{ label: 'Siapa', options: SUBJECTS }} periodLabel="Waktu" />
+      <ListFilters filters={filters} search="Nama, plat, atau catatan" status={DIRECTIONS} statusAll="Masuk & keluar" kind={{ label: 'Siapa', options: SUBJECTS }} periodLabel="Tanggal" />
       <QueryState pending={list.result.isPending} error={list.result.error}>
         <DataTable rows={list.result.data?.data ?? []} empty="Belum ada catatan" columns={[
           { label: 'Waktu', render: (row) => <>{when(row.recordedAt)}<p className="text-xs text-muted">{row.recordedByName}</p></> },

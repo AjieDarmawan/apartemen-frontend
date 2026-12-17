@@ -71,6 +71,6 @@ export function Form({ onSubmit, error, pending, action, disabled = false, child
   return <form onSubmit={submit} className="space-y-4">
     <fieldset disabled={pending} className="grid gap-4 md:grid-cols-2">{children}</fieldset>
     {Boolean(error) && <ErrorState error={error} />}
-    <button className="btn p" disabled={pending || disabled} type="submit">{pending ? 'Memproses…' : action}</button>
+    <button className="btn p" aria-busy={pending} disabled={pending || disabled} type="submit">{pending ? 'Memproses…' : action}</button>
   </form>;
 }

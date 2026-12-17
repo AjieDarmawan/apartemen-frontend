@@ -61,7 +61,7 @@ export function IncidentsPage() {
       </div>} />
     {!!meta?.emergencies && <p className="note mb-4" role="alert"><b>{meta.emergencies} kejadian darurat/kritis</b> belum selesai.</p>}
     <Card title="Daftar kejadian" subtitle={meta?.open !== undefined ? `${meta.open} belum selesai` : undefined}>
-      <ListFilters filters={filters} search="Nomor, lokasi, atau uraian" status={{ 'OPEN,INVESTIGATING': 'Belum selesai', ...INCIDENT_STATUS }} kind={{ label: 'Jenis', options: INCIDENT_TYPES }} periodLabel="Waktu kejadian" />
+      <ListFilters filters={filters} search="Nomor, lokasi, atau uraian" status={{ 'OPEN,INVESTIGATING': 'Belum selesai', ...INCIDENT_STATUS }} kind={{ label: 'Jenis', options: INCIDENT_TYPES }} periodLabel="Tanggal kejadian" />
       <QueryState pending={list.result.isPending} error={list.result.error}>
         <DataTable rows={list.result.data?.data ?? []} empty="Tidak ada kejadian" columns={[
           { label: 'Kejadian', render: (row) => <><b>{row.code}</b>{row.isEmergency && <> <Chip color="--red">Darurat</Chip></>}<p className="text-xs text-muted">{when(row.occurredAt)}</p></> },

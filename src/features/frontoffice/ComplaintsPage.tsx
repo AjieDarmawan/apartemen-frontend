@@ -40,8 +40,8 @@ function untilText(target: string) {
 
 function SlaChip({ row }: { row: Complaint }) {
   if (row.status === 'REJECTED' || row.status === 'CANCELLED') return <span className="text-xs text-muted">—</span>;
-  if (isDone(row.status)) return row.resolveLate ? <Chip color="--amb">Selesai terlambat</Chip> : <Chip color="--grn">Sesuai SLA</Chip>;
-  if (row.resolveLate || (!row.respondedAt && row.respondLate)) return <Chip color="--red">Lewat SLA</Chip>;
+  if (isDone(row.status)) return row.resolveLate ? <Chip color="--amb">Selesai terlambat</Chip> : <Chip color="--grn">Selesai tepat waktu</Chip>;
+  if (row.resolveLate || (!row.respondedAt && row.respondLate)) return <Chip color="--red">Lewat batas waktu</Chip>;
   return <span className="text-xs text-muted">{row.respondedAt ? `Selesai ${untilText(row.resolveDueAt)}` : `Respons ${untilText(row.respondDueAt)}`}</span>;
 }
 
@@ -68,9 +68,9 @@ export function ComplaintsPage() {
     {summary && <div className="mb-4"><div className="kpis report-kpis">
       <Kpi label="Baru" value={summary.open} sub="belum ditangani" color="--red" icon={Inbox} />
       <Kpi label="Ditangani" value={summary.inProgress} sub={`${summary.mine} tugas saya`} color="--blu" icon={Loader} />
-      <Kpi label="Lewat SLA" value={summary.overdue} sub="belum selesai" color={summary.overdue ? '--red' : '--grn'} icon={AlarmClock} />
-      <Kpi label="Selesai 30 hari" value={summary.last30.resolved} sub={`${summary.last30.onTime} sesuai SLA`} color="--grn" icon={UserCheck} />
-      <Kpi label="Kepuasan" value={summary.last30.rating ? `${summary.last30.rating.toFixed(1)} / 5` : '—'} sub={`${summary.last30.ratings} rating, 30 hari`} color="--amb" icon={Star} />
+      <Kpi label="Lewat batas waktu" value={summary.overdue} sub="belum selesai" color={summary.overdue ? '--red' : '--grn'} icon={AlarmClock} />
+      <Kpi label="Selesai, 30 hari terakhir" value={summary.last30.resolved} sub={`${summary.last30.onTime} tepat waktu`} color="--grn" icon={UserCheck} />
+      <Kpi label="Kepuasan" value={summary.last30.rating ? `${summary.last30.rating.toFixed(1)} / 5` : '—'} sub={`${summary.last30.ratings} penilaian, 30 hari terakhir`} color="--amb" icon={Star} />
     </div></div>}
     <div className="space-y-4">
       <Modal side open={creating} title="Catat komplain" description="Komplain baru masuk ke daftar dengan status Baru." onClose={() => { if (!save.isPending) setCreating(false); }}>
@@ -84,7 +84,7 @@ export function ComplaintsPage() {
         </Form>
       </Modal>
       <Card title="Daftar komplain" actions={<div className="flex flex-wrap gap-2" role="group" aria-label="Saring cepat">
-        {([['', 'Semua'], ['overdue', 'Lewat SLA'], ['mine', 'Tugas saya']] as const).map(([value, label]) =>
+        {([['', 'Semua'], ['overdue', 'Lewat batas waktu'], ['mine', 'Tugas saya']] as const).map(([value, label]) =>
           <button key={value} className={`btn s${quick === value ? ' p' : ''}`} aria-pressed={quick === value} onClick={() => setQuick(value)}>{label}</button>)}
       </div>}>
         <ListFilters filters={filters} search="Nomor, pelapor, atau keluhan" periodLabel="Tanggal lapor"
@@ -98,7 +98,7 @@ export function ComplaintsPage() {
             { label: 'Prioritas', render: (row) => <Chip color={PRIORITY_COLORS[row.priority] ?? '--gry'}>{PRIORITIES[row.priority] ?? row.priority}</Chip> },
             { label: 'Status', render: (row) => <><Chip color={COMPLAINT_COLORS[row.status] ?? '--gry'}>{COMPLAINT_STATUS[row.status] ?? row.status}</Chip>
               {row.assignedTo && users[row.assignedTo] && <p className="text-xs text-muted">{users[row.assignedTo]}</p>}</> },
-            { label: 'SLA', render: (row) => <><SlaChip row={row} />{row.rating && <p className="text-xs text-muted">Rating {row.rating}/5</p>}</> },
+            { label: 'Batas waktu', render: (row) => <><SlaChip row={row} />{row.rating && <p className="text-xs text-muted">Rating {row.rating}/5</p>}</> },
             { label: 'Aksi', render: (row) => <button className={`btn s${isDone(row.status) ? '' : ' p'}`} onClick={() => setOpenId(row.id)}>{isDone(row.status) ? 'Lihat' : 'Tindak lanjut'}</button> },
           ]} />{list.pages}
         </QueryState>

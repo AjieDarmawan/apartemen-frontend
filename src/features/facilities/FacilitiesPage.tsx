@@ -169,7 +169,7 @@ function ReservationsTab() {
   const list = useList<Reservation>(`/facility-reservations?${filters.params}`);
   const [open, setOpen] = useState<Reservation>();
   return <Card title="Daftar reservasi">
-    <ListFilters filters={filters} search="Nomor, nama, atau telepon" period="schedule" periodLabel="Tanggal pakai"
+    <ListFilters filters={filters} search="Nomor, nama, atau telepon" periodLabel="Tanggal pakai"
       status={[['PENDING,CONFIRMED', 'Aktif'], ...Object.entries(RESERVATION_STATUS)]}
       kind={{ label: 'Fasilitas', options: (facilities.data ?? []).map((row) => [row.id, row.name] as [string, string]) }} />
     <QueryState pending={list.result.isPending} error={list.result.error}>

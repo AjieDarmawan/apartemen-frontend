@@ -157,7 +157,7 @@ function GateTab() {
       </Card>
     </div>
     <Card title="Kendaraan parkir" subtitle={`Di dalam: ${inside.CAR ?? 0} mobil · ${inside.MOTORCYCLE ?? 0} motor`}>
-      <ListFilters filters={filters} search="Kode tiket atau plat" status={{ INSIDE: 'Di dalam', EXITED: 'Sudah keluar' }} statusAll="Semua" periodLabel="Waktu masuk" />
+      <ListFilters filters={filters} search="Kode tiket atau plat" status={{ INSIDE: 'Di dalam', EXITED: 'Sudah keluar' }} statusAll="Semua" periodLabel="Tanggal masuk" />
       <QueryState pending={list.result.isPending} error={list.result.error}>
         <DataTable rows={list.result.data?.data ?? []} empty="Tidak ada kendaraan" columns={[
           { label: 'Tiket', render: (row) => <><b>{row.code}</b>{row.member && <> <Chip color="--blu">Member</Chip></>}<p className="text-xs text-muted">{row.areaName ?? '—'}</p></> },

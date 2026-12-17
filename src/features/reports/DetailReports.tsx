@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'next/navigation';
 import { Download } from 'lucide-react';
 import { Card, Chip, Empty } from '@/components/ui';
 import { QueryState } from '@/components/Workspace';
@@ -10,23 +11,32 @@ import { get } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { downloadCsv } from '@/lib/csv';
 import { fd, rp } from '@/lib/format';
-import { pastPresets, shiftDate, todayIn } from '@/lib/period';
+import { defaultPeriod, shiftDate, todayIn, type Period } from '@/lib/period';
 import { DETAIL_REPORTS, type ReportColumn, type ReportRow } from './reportDefinitions';
 import { ReportCharts } from './ReportCharts';
 import { PeriodFilter } from './PeriodFilter';
 
 const STEP = 100;
 
-/** Laporan dalam tab; `keys` = laporan yang tampil di halaman submenu ini. */
-export function DetailReports({ keys }: { keys: string[] }) {
+/** Baris satu laporan. Dipakai juga oleh dashboard, dengan kunci cache ['resource', path] yang sama. */
+export async function fetchReport(key: string, path: string) {
+  const result = (await get<ReportRow[] | { rows: ReportRow[] }>(path)).data;
+  return { key, rows: Array.isArray(result) ? result : result.rows };
+}
+
+/** Laporan dalam tab (bisa dibuka langsung lewat ?laporan=<key>); `keys` = laporan yang tampil di halaman submenu ini. */
+export function DetailReports({ keys, start, initialRange, initialProperty = '' }: { keys: string[]; start?: string; initialRange?: Period; initialProperty?: string }) {
   const { user, can } = useAuth();
   const timeZone = user?.company?.timezone ?? 'Asia/Jakarta';
   const [today] = useState(() => todayIn(timeZone));
   const reports = keys.map((key) => DETAIL_REPORTS.find((report) => report.key === key)!).filter((report) => report && can(report.permission));
-  const [key, setKey] = useState(reports[0]?.key);
-  const past = () => { const { from, to } = pastPresets(today)[2]!; return { from, to }; };
-  const [range, setRange] = useState(() => (reports[0]?.upcoming ? { from: today, to: shiftDate(today, 29) } : past()));
-  const [propertyId, setPropertyId] = useState('');
+  const linked = useSearchParams().get('laporan');
+  const requested = start ?? linked;
+  const past = initialRange ?? defaultPeriod(today);
+  const first = reports.find((report) => report.key === requested) ?? reports[0];
+  const [key, setKey] = useState(first?.key);
+  const [range, setRange] = useState(() => (first?.upcoming ? { from: today, to: shiftDate(today, 29) } : past));
+  const [propertyId, setPropertyId] = useState(initialProperty);
   const [search, setSearch] = useState('');
   const [choice, setChoice] = useState('');
   const [limit, setLimit] = useState(STEP);
@@ -36,10 +46,7 @@ export function DetailReports({ keys }: { keys: string[] }) {
   const path = `/reports/${key}?${new URLSearchParams({ ...(dated ? range : {}), ...(propertyId ? { propertyId } : {}) })}`;
   const { data, error, isPending, isPlaceholderData } = useQuery({
     queryKey: ['resource', path], enabled: valid && !!report,
-    queryFn: async () => {
-      const result = (await get<ReportRow[] | { rows: ReportRow[] }>(path)).data;
-      return { key, rows: Array.isArray(result) ? result : result.rows };
-    },
+    queryFn: () => fetchReport(key!, path),
     placeholderData: keepPreviousData,
   });
   if (!report) return <Card><Empty>Anda tidak memiliki akses laporan.</Empty></Card>;
@@ -82,14 +89,14 @@ export function DetailReports({ keys }: { keys: string[] }) {
   const pick = (next: string) => {
     const target = reports.find((row) => row.key === next);
     // Laporan ke depan dan laporan lampau punya periode bawaan yang berbeda.
-    if (target && !!target.upcoming !== !!report.upcoming) setRange(target.upcoming ? { from: today, to: shiftDate(today, 29) } : past());
+    if (target && !!target.upcoming !== !!report.upcoming) setRange(target.upcoming ? { from: today, to: shiftDate(today, 29) } : past);
     setKey(next); setSearch(''); setChoice(''); setLimit(STEP);
   };
 
   return <>
     {reports.length > 1 && <div className="tabs report-tabs" role="group" aria-label="Jenis laporan">{reports.map((row) =>
       <button key={row.key} type="button" className={row.key === key ? 'on' : ''} aria-pressed={row.key === key} onClick={() => pick(row.key)}>{row.label}</button>)}</div>}
-    <PeriodFilter today={today} upcoming={report.upcoming} range={dated ? range : undefined} onRange={setRange} propertyId={propertyId} onProperty={setPropertyId}>
+    <PeriodFilter range={dated ? range : undefined} onRange={setRange} propertyId={propertyId} onProperty={setPropertyId}>
       {report.filter && <label>{report.filter.label}<select value={choice} onChange={(event) => setChoice(event.target.value)}>
         <option value="">Semua</option>{Object.entries(report.filter.options).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select></label>}

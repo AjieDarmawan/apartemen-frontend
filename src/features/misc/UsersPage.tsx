@@ -66,7 +66,7 @@ export function UsersPage() {
             <h3 className="font-bold">Lupa password</h3>
             <p className="text-sm text-muted">Buat password sementara lalu berikan langsung ke pengguna. Sesi yang sedang login akan keluar; minta pengguna mengganti password di menu Pengaturan.</p>
             {reset.error && <ErrorState error={reset.error} />}
-            <button className="btn" disabled={reset.isPending} onClick={() => reset.mutate(target)}>{reset.isPending ? 'Memproses…' : 'Reset password'}</button>
+            <button className="btn" aria-busy={reset.isPending} disabled={reset.isPending} onClick={() => reset.mutate(target)}>{reset.isPending ? 'Memproses…' : 'Reset password'}</button>
           </section>
           <section className="space-y-2 border-t border-line pt-4">
             <h3 className="font-bold">Status akun</h3>

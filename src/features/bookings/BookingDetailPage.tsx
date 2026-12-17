@@ -296,7 +296,7 @@ function StayBlock({ stay, actor, timeZone }: { stay: StayRecord; actor?: string
     <p className="font-bold">{out ? 'Check-out' : 'Check-in'} · {docDate(stay.createdAt, timeZone, true)}{actor && <span className="font-normal text-muted"> · {actor}</span>}</p>
     <p className="text-muted">
       {out ? [details.keysReturned ? 'Kunci kembali' : 'Kunci belum kembali', details.cardReturned ? 'Kartu kembali' : 'Kartu belum kembali',
-        details.lateHours ? `Terlambat ${details.lateHours} jam` : null, details.cleaning ? `Cleaning ${rp(details.cleaning)}` : null].filter(Boolean).join(' · ')
+        details.lateHours ? `Terlambat ${details.lateHours} jam` : null, details.cleaning ? `Biaya kebersihan ${rp(details.cleaning)}` : null].filter(Boolean).join(' · ')
         : [`${details.keysCount ?? 0} kunci`, details.accessCard && `Kartu ${details.accessCard}`, details.identityVerified && 'Identitas terverifikasi'].filter(Boolean).join(' · ')}
     </p>
     {details.items && details.items.length > 0 && <ul className="mt-1 list-disc pl-5">

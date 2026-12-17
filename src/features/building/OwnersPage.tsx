@@ -77,7 +77,7 @@ function OwnersTab() {
         <DataTable rows={list.result.data?.data ?? []} empty="Belum ada pemilik" columns={[
           { label: 'Pemilik', render: (row) => <><b>{row.name}</b>{!row.isActive && <> <Chip color="--gry">Nonaktif</Chip></>}<p className="text-xs text-muted">{[row.phone, row.email].filter(Boolean).join(' · ')}</p></> },
           { label: 'Unit dimiliki', render: (row) => row.units.length ? row.units.join(', ') : <span className="text-muted">—</span> },
-          { label: 'Tunggakan iuran', render: (row) => row.outstanding ? <b className="text-danger">{rp(row.outstanding)}</b> : <span className="text-muted">Tidak ada</span> },
+          { label: 'Iuran belum dibayar', render: (row) => row.outstanding ? <b className="text-danger">{rp(row.outstanding)}</b> : <span className="text-muted">Tidak ada</span> },
           { label: 'Aksi', render: (row) => <button className="btn s" onClick={() => setOpen(row.id)}>Detail</button> },
         ]} />{list.pages}
       </QueryState>
@@ -107,7 +107,7 @@ function OwnerDialog({ id, onClose }: { id: string; onClose: () => void }) {
             <dt className="text-muted">NPWP</dt><dd className="m-0">{data.taxNumber ?? '—'}</dd>
             <dt className="text-muted">Rekening</dt><dd className="m-0">{data.bankAccount ?? '—'}</dd>
             <dt className="text-muted">Catatan</dt><dd className="m-0">{data.notes ?? '—'}</dd>
-            <dt className="text-muted">Tunggakan iuran</dt><dd className="m-0 font-bold">{rp(data.outstanding)}</dd>
+            <dt className="text-muted">Iuran belum dibayar</dt><dd className="m-0 font-bold">{rp(data.outstanding)}</dd>
           </dl>}
         {manage && !editing && <div className="flex flex-wrap gap-2">
           <button className="btn s" onClick={() => { save.reset(); setEditing(true); }}>Ubah data</button>

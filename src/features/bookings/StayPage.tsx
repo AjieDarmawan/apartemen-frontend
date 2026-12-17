@@ -54,7 +54,7 @@ export function StayPage({ direction }: { direction: 'in' | 'out' }) {
 
   return <>
     <PageHeader title={arriving ? 'Check-in' : 'Check-out'} subtitle={arriving ? 'Booking terkonfirmasi yang siap diproses.' : 'Selesaikan inspeksi, kunci, dan deposit penyewa.'} />
-    <Card><ListFilters filters={filters} search="Kode, penyewa, atau unit" statusAll={null} period="schedule" periodLabel={arriving ? 'Jadwal check-in' : 'Jadwal check-out'}
+    <Card><ListFilters filters={filters} search="Kode, penyewa, atau unit" statusAll={null} periodLabel={arriving ? 'Jadwal check-in' : 'Jadwal check-out'}
       status={arriving
         ? [['CONFIRMED', 'Belum check-in'], ['CHECKED_IN', 'Sedang menginap'], ['CHECKED_OUT,COMPLETED', 'Sudah check-out'], ['CONFIRMED,CHECKED_IN,CHECKED_OUT,COMPLETED', 'Semua status']]
         : [['CHECKED_IN', 'Belum check-out'], ['CHECKED_OUT,COMPLETED', 'Sudah check-out'], ['CHECKED_IN,CHECKED_OUT,COMPLETED', 'Semua status']]} />
@@ -97,14 +97,14 @@ export function StayPage({ direction }: { direction: 'in' | 'out' }) {
         })}>
           <label>Terlambat (jam)<input name="lateHours" type="number" min={0} max={240} defaultValue={0} /></label>
           <label>Biaya cleaning (Rp)<input name="cleaning" type="number" min={0} defaultValue={0} /></label>
-          <label>Status unit<select name="nextStatus"><option value="CLEANING">Cleaning</option><option value="MAINTENANCE">Maintenance</option></select></label>
+          <label>Status unit<select name="nextStatus"><option value="CLEANING">Sedang dibersihkan</option><option value="MAINTENANCE">Sedang diperbaiki</option></select></label>
           <label className="flex items-center"><input name="keysReturned" type="checkbox" />Kunci dikembalikan</label>
           <label className="flex items-center"><input name="cardReturned" type="checkbox" />Kartu dikembalikan</label>
           <InspectionItems items={items} onChange={changeItems} />
         </Form>
         {preview && <div className="space-y-3 rounded-panel border border-line p-4">
           <dl className="grid grid-cols-[1fr_auto] gap-2">
-            {([['Saldo deposit', 'balance'], ['Denda', 'penalty'], ['Potongan', 'deduction'], ['Dikembalikan ke penyewa', 'refund'], ['Invoice denda', 'additionalInvoice'], ['Tagihan terbuka', 'outstanding']] as const).map(([label, key]) => <div className="contents" key={key}><dt>{label}</dt><dd>{rp(preview.data[key])}</dd></div>)}
+            {([['Saldo deposit', 'balance'], ['Denda', 'penalty'], ['Potongan', 'deduction'], ['Dikembalikan ke penyewa', 'refund'], ['Invoice denda', 'additionalInvoice'], ['Tagihan belum dibayar', 'outstanding']] as const).map(([label, key]) => <div className="contents" key={key}><dt>{label}</dt><dd>{rp(preview.data[key])}</dd></div>)}
           </dl>
           {write.error && <ErrorState error={write.error} />}
           <button className="btn p" disabled={write.isPending || preview.data.outstanding > 0} onClick={() => write.mutate(preview.input)}>Selesaikan check-out</button>

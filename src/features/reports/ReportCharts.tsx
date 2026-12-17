@@ -25,13 +25,13 @@ function buckets(from: string, to: string) {
   return [...new Set(days.map((date) => date.slice(0, 7)))].map((month) => ({ from: `${month}-01`, to: `${month}-31`, label: `${MONTHS[Number(month.slice(5)) - 1]} ${month.slice(2, 4)}` }));
 }
 
-function Legend({ series }: { series: ReportSeries[] }) {
+export function Legend({ series }: { series: ReportSeries[] }) {
   if (series.length < 2) return null;
   return <ul className="chart-legend">{series.map((row) => <li key={row.label}><span className="dot" style={{ background: `var(${row.color})` }} />{row.label}</li>)}</ul>;
 }
 
 /** Peringkat kelompok dengan batang bertumpuk; angka tiap bagian ditulis, jadi tidak bergantung pada warna. */
-function Ranking({ chart, rows, series }: { chart: ReportChart & { kind: 'rank' }; rows: ReportRow[]; series: ReportSeries[] }) {
+function Ranking({ chart, rows, series, top = TOP }: { chart: ReportChart & { kind: 'rank' }; rows: ReportRow[]; series: ReportSeries[]; top?: number }) {
   const groups = new Map<string, number[]>();
   for (const row of rows) {
     const key = chart.by(row);
@@ -46,17 +46,17 @@ function Ranking({ chart, rows, series }: { chart: ReportChart & { kind: 'rank' 
     .sort((a, b) => (chart.sort ? chart.sort(b.values) - chart.sort(a.values) : 0) || b.total - a.total);
   if (!list.length) return <Empty>Belum ada data.</Empty>;
   const largest = Math.max(...list.map((row) => row.total));
-  const rest = list.length - TOP;
+  const rest = list.length - top;
   return <ul className="rank-chart">
-    {list.slice(0, TOP).map((row) => {
+    {list.slice(0, top).map((row) => {
       const parts = series.map((item, index) => ({ ...item, amount: row.values[index]! })).filter((item) => item.amount > 0);
       return <li key={row.label} title={`${row.label}: ${series.length > 1 ? parts.map((item) => `${item.label} ${format(item.amount)}`).join(', ') : format(row.total)}`}>
         <span className="rank-name">{row.label}</span>
-        <b>{series.length > 1 ? parts.map((item) => `${format(item.amount)} ${item.label.toLowerCase()}`).join(' · ') : format(row.total)}</b>
+        <b>{series.length > 1 ? parts.map((item) => `${format(item.amount)} ${item.label.charAt(0).toLowerCase()}${item.label.slice(1)}`).join(' · ') : format(row.total)}</b>
         <div className="rank-track" aria-hidden><div style={{ width: `${row.total / largest * 100}%` }}>{parts.map((item) => <i key={item.label} style={{ flex: item.amount, background: `var(${item.color})` }} />)}</div></div>
       </li>;
     })}
-    {rest > 0 && <li className="rank-rest">+{rest} lainnya ada di tabel</li>}
+    {rest > 0 && <li className="rank-rest">+{rest} lainnya ada di {top < TOP ? 'rincian' : 'tabel'}</li>}
   </ul>;
 }
 
@@ -72,13 +72,18 @@ function Columns({ chart, rows, series, range, timeZone }: { chart: ReportChart 
   return <VerticalBarChart label={chart.title} columns={columns} format={chart.as === 'money' ? rpShort : undefined} wideAxis={chart.as === 'money'} />;
 }
 
+/** Isi satu grafik tanpa kartunya. `compact` = versi kecil untuk kartu dashboard. */
+export function ChartBody({ chart, rows, range, timeZone, compact }: { chart: ReportChart; rows: ReportRow[]; range?: { from: string; to: string }; timeZone: string; compact?: boolean }) {
+  const series = chart.series ?? COUNT;
+  const used = chart.only ? rows.filter(chart.only) : rows;
+  return chart.kind === 'rank' ? <Ranking chart={chart} rows={used} series={series} top={compact ? 5 : undefined} /> : <Columns chart={chart} rows={used} series={series} range={range} timeZone={timeZone} />;
+}
+
 /** Grafik di atas tabel laporan, dihitung dari baris yang sama sehingga ikut periode, filter, dan pencarian. */
 export function ReportCharts({ charts, rows, range, timeZone }: { charts: ReportChart[]; rows: ReportRow[]; range?: { from: string; to: string }; timeZone: string }) {
   return <div className="report-charts">{charts.map((chart) => {
-    const series = chart.series ?? COUNT;
-    const used = chart.only ? rows.filter(chart.only) : rows;
-    return <Card key={chart.title} title={chart.title} subtitle={chart.note} actions={<Legend series={series} />}>
-      {chart.kind === 'rank' ? <Ranking chart={chart} rows={used} series={series} /> : <Columns chart={chart} rows={used} series={series} range={range} timeZone={timeZone} />}
+    return <Card key={chart.title} title={chart.title} subtitle={chart.note} actions={<Legend series={chart.series ?? COUNT} />}>
+      <ChartBody chart={chart} rows={rows} range={range} timeZone={timeZone} />
     </Card>;
   })}</div>;
 }

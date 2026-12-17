@@ -55,7 +55,7 @@ export function SubscriptionPanel({ company }: { company: CompanyRow }) {
                 </select>
               </label>
               <p className="note">{current.status === 'TRIAL' ? 'Trial akan diubah menjadi subscription aktif (berbayar).' : 'Dihitung dari tanggal berakhir, atau dari hari ini bila sudah lewat.'}</p>
-              <button className="btn" disabled={renew.isPending} onClick={() => renew.mutate(undefined)}>{renew.isPending ? 'Memproses…' : 'Perpanjang'}</button>
+              <button className="btn" aria-busy={renew.isPending} disabled={renew.isPending} onClick={() => renew.mutate(undefined)}>{renew.isPending ? 'Memproses…' : 'Perpanjang'}</button>
               {renew.error && <ErrorState error={renew.error} />}
             </div>
 
@@ -70,7 +70,7 @@ export function SubscriptionPanel({ company }: { company: CompanyRow }) {
               </label>
               <label>Alasan (audit log)<input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} disabled={!canChange} /></label>
               <p className="note">{canChange ? 'Paket baru berlaku hari ini dan melanjutkan periode yang sama. Ditolak bila pemakaian melebihi kuota baru.' : 'Perpanjang dulu subscription yang sudah berakhir.'}</p>
-              <button className="btn p" disabled={!canChange || change.isPending} onClick={() => change.mutate(undefined)}>{change.isPending ? 'Memproses…' : 'Simpan paket'}</button>
+              <button className="btn p" aria-busy={change.isPending} disabled={!canChange || change.isPending} onClick={() => change.mutate(undefined)}>{change.isPending ? 'Memproses…' : 'Simpan paket'}</button>
               {change.error && <ErrorState error={change.error} />}
             </div>
           </div>

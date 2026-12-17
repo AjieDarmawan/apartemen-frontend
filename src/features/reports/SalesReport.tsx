@@ -11,7 +11,7 @@ import { get } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { downloadCsv } from '@/lib/csv';
 import { fd, rp } from '@/lib/format';
-import { pastPresets, todayIn } from '@/lib/period';
+import { defaultPeriod, todayIn } from '@/lib/period';
 import { PeriodFilter } from './PeriodFilter';
 import { pointLabel, RevenueChart, type RevenuePoint } from './RevenueChart';
 
@@ -47,7 +47,7 @@ const named = (rows: Bucket[], labels: Record<string, string>) => rows.map((row)
 export function SalesReport() {
   const { user, can } = useAuth();
   const [today] = useState(() => todayIn(user?.company?.timezone));
-  const [range, setRange] = useState({ from: pastPresets(today)[2]!.from, to: today });
+  const [range, setRange] = useState(() => defaultPeriod(today));
   const [propertyId, setPropertyId] = useState('');
   const [table, setTable] = useState(false);
   const properties = useResource<{ id: string; name: string }[]>('/properties', can('unit.view'));
@@ -72,26 +72,26 @@ export function SalesReport() {
       ['Laporan penjualan', user?.company?.name], ['Periode', data.period.from, data.period.to],
       ['Properti', properties.data?.find((row) => row.id === propertyId)?.name ?? 'Semua'], [],
       ['Pendapatan (tanpa deposit)', revenue], ['Transaksi', data.summary.transactions], ['Rata-rata per transaksi', data.summary.average],
-      ['Deposit diterima', data.summary.deposits], ['Booking terjual', data.summary.bookings], ['Nilai booking terjual', data.summary.bookingValue],
-      ['Okupansi (%)', data.summary.occupancy.toLocaleString('id-ID')], [],
+      ['Deposit diterima', data.summary.deposits], ['Booking baru', data.summary.bookings], ['Nilai booking baru', data.summary.bookingValue],
+      ['Tingkat hunian (%)', data.summary.occupancy.toLocaleString('id-ID')], [],
       ['Pendapatan per periode'], ['Tanggal', 'Transaksi', 'Pendapatan (Rp)'], ...data.series.map((row) => [row.date, row.transactions, row.revenue]),
       ...money('Metode pembayaran', methods), ...money('Jenis tagihan', types),
-      ...section('Unit terlaris', data.topUnits, 'Booking'), ...section('Tipe unit terlaris', data.topUnitTypes, 'Booking'),
+      ...section('Unit paling banyak dibooking', data.topUnits, 'Booking'), ...section('Tipe unit paling banyak dibooking', data.topUnitTypes, 'Booking'),
       ...section('Jenis sewa', rents, 'Booking'), ...section('Penyewa teratas', data.topGuests, 'Booking'),
     ]);
   };
 
   return <>
-    <PeriodFilter today={today} range={range} onRange={setRange} propertyId={propertyId} onProperty={setPropertyId}>
+    <PeriodFilter range={range} onRange={setRange} propertyId={propertyId} onProperty={setPropertyId}>
       <button type="button" className="btn" disabled={!data || isPlaceholderData} onClick={exportCsv}><Download size={16} />Unduh CSV (Excel)</button>
     </PeriodFilter>
     {!valid ? <Card><Empty>Pilih tanggal mulai dan selesai yang benar.</Empty></Card> : <QueryState pending={isPending} error={error}>
       {data && <div className={isPlaceholderData ? 'report-body stale' : 'report-body'} aria-busy={isPlaceholderData}>
         <div className="kpis report-kpis">
-          <Kpi label="Pendapatan" value={rp(revenue)} sub={change(revenue, data.previous.revenue)} icon={TrendingUp} />
+          <Kpi label="Pendapatan sewa" value={rp(revenue)} sub={change(revenue, data.previous.revenue)} icon={TrendingUp} />
           <Kpi label="Transaksi" value={data.summary.transactions} sub={`rata-rata ${rp(data.summary.average)}`} icon={Receipt} />
-          <Kpi label="Booking terjual" value={data.summary.bookings} sub={change(data.summary.bookings, data.previous.bookings)} icon={CalendarCheck} />
-          <Kpi label="Okupansi" value={`${data.summary.occupancy.toLocaleString('id-ID')}%`} sub={`${data.summary.occupiedNights} dari ${data.summary.availableNights} malam`} icon={BedDouble} />
+          <Kpi label="Booking baru" value={data.summary.bookings} sub={change(data.summary.bookings, data.previous.bookings)} icon={CalendarCheck} />
+          <Kpi label="Tingkat hunian" value={`${data.summary.occupancy.toLocaleString('id-ID')}%`} sub={`${data.summary.occupiedNights} dari ${data.summary.availableNights} malam dihuni`} icon={BedDouble} />
           <Kpi label="Deposit diterima" value={rp(data.summary.deposits)} sub="titipan, bukan pendapatan" icon={Wallet} />
         </div>
         <Card title={`Grafik pendapatan per ${data.period.groupBy === 'month' ? 'bulan' : 'hari'}`}
@@ -104,14 +104,14 @@ export function SalesReport() {
             : revenue === 0 ? <Empty>Belum ada pembayaran terverifikasi pada periode ini.</Empty> : <RevenueChart points={data.series} />}
         </Card>
         <div className="report-grid">
-          <Card title="Unit terlaris" subtitle="Menurut jumlah booking terjual"><Ranking rows={data.topUnits} value={(row) => row.count} figure={count} note={sold} /></Card>
-          <Card title="Tipe unit terlaris" subtitle="Menurut jumlah booking terjual"><Ranking rows={data.topUnitTypes} value={(row) => row.count} figure={count} note={sold} /></Card>
+          <Card title="Unit paling banyak dibooking" subtitle="Menurut jumlah booking baru"><Ranking rows={data.topUnits} value={(row) => row.count} figure={count} note={sold} /></Card>
+          <Card title="Tipe unit paling banyak dibooking" subtitle="Menurut jumlah booking baru"><Ranking rows={data.topUnitTypes} value={(row) => row.count} figure={count} note={sold} /></Card>
           <Card title="Metode pembayaran" subtitle="Dari pendapatan yang diterima"><Ranking rows={methods} value={(row) => row.amount} figure={(row) => rp(row.amount)} note={share} /></Card>
           <Card title="Jenis tagihan" subtitle="Dari pendapatan yang diterima"><Ranking rows={types} value={(row) => row.amount} figure={(row) => rp(row.amount)} note={share} /></Card>
-          <Card title="Jenis sewa terjual" subtitle="Harian, mingguan, bulanan"><Ranking rows={rents} value={(row) => row.count} figure={count} note={sold} /></Card>
-          <Card title="Penyewa teratas" subtitle="Menurut nilai booking"><Ranking rows={data.topGuests} value={(row) => row.amount} figure={(row) => rp(row.amount)} note={(row) => `${row.count} booking · ${row.nights} malam`} /></Card>
+          <Card title="Booking menurut jenis sewa" subtitle="Harian, mingguan, bulanan"><Ranking rows={rents} value={(row) => row.count} figure={count} note={sold} /></Card>
+          <Card title="Penyewa teratas" subtitle="Menurut nilai booking"><Ranking rows={data.topGuests} value={(row) => row.amount} figure={(row) => rp(row.amount)} note={(row) => `${row.count} booking · ${row.nights} malam dihuni`} /></Card>
         </div>
-        <p className="text-sm text-muted">Booking terjual dihitung dari tanggal booking dibuat dan sudah terkonfirmasi. Nilainya tanpa deposit, jadi bisa berbeda dari pendapatan yang sudah dibayar.</p>
+        <p className="text-sm text-muted">Booking baru = booking yang dibuat pada tanggal terpilih dan sudah terkonfirmasi. Nilainya tanpa deposit, jadi bisa berbeda dari pendapatan yang sudah dibayar.</p>
       </div>}
     </QueryState>}
   </>;
