@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
+import { Attachments } from '@/components/Attachments';
 import { Card, Chip, Modal, PageHeader, useToast } from '@/components/ui';
 import { DataTable, Form, NumberField, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
 import { ListFilters, useFilters } from '@/components/ListFilters';
@@ -30,9 +31,9 @@ type Draft = {
   lines: { kind: string; description: string; amount: number }[];
 };
 const OPEN = ['UNPAID', 'PARTIALLY_PAID', 'OVERDUE'];
-const TABS = [['', 'Tagihan', 'building.billing'], ['meteran', 'Meteran', ''], ['tarif', 'Tarif', '']] as const;
+const TABS = [['', 'Tagihan', 'building.billing'], ['bukti', 'Bukti transfer', 'building.billing'], ['meteran', 'Meteran', ''], ['tarif', 'Tarif', '']] as const;
 
-/** Menu Iuran & utilitas: tab Tagihan, Meteran (?tab=meteran), Tarif (?tab=tarif). */
+/** Menu Iuran & utilitas: tab Tagihan, Bukti transfer (?tab=bukti), Meteran (?tab=meteran), Tarif (?tab=tarif). */
 export function BillingPage() {
   const router = useRouter();
   const { can } = useAuth();
@@ -45,7 +46,7 @@ export function BillingPage() {
       {tabs.map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value} className={tab === value ? 'on' : ''}
         onClick={() => router.replace(value ? `/iuran?tab=${value}` : '/iuran', { scroll: false })}>{label}</button>)}
     </div>
-    {tab === 'meteran' ? <MetersTab /> : tab === 'tarif' ? <RatesTab /> : <BillsTab />}
+    {tab === 'meteran' ? <MetersTab /> : tab === 'tarif' ? <RatesTab /> : tab === 'bukti' ? <ClaimsTab /> : <BillsTab />}
   </>;
 }
 
@@ -90,6 +91,53 @@ function BillsTab() {
     {dialog === 'generate' && <GenerateDialog onClose={() => setDialog(undefined)} />}
     {dialog === 'manual' && <ManualDialog onClose={() => setDialog(undefined)} />}
   </div>;
+}
+
+type Claim = { id: string; invoiceId: string; invoiceNumber: string | null; ownerName: string | null; amount: number; status: string; reason: string | null; createdAt: string };
+const CLAIM_STATUS: Record<string, string> = { SUBMITTED: 'Perlu dicek', ACCEPTED: 'Diterima', REJECTED: 'Ditolak' };
+const CLAIM_COLORS: Record<string, string> = { SUBMITTED: '--amb', ACCEPTED: '--grn', REJECTED: '--red' };
+const when = (stamp: string) => new Date(stamp).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+
+/** Bukti transfer yang dikirim pemilik dari aplikasi Penghuni. */
+function ClaimsTab() {
+  const [status, setStatus] = useState('SUBMITTED');
+  const list = useList<Claim>(`/building-payment-claims?${new URLSearchParams(status ? { status } : {})}`);
+  const [open, setOpen] = useState<string>();
+  return <Card title="Bukti transfer dari aplikasi" subtitle="Cocokkan dengan mutasi rekening, lalu catat pembayarannya atau tolak dengan alasan.">
+    <div className="list-filters">
+      <label>Status<select value={status} onChange={(event) => setStatus(event.target.value)}>
+        <option value="">Semua</option>{Object.entries(CLAIM_STATUS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      </select></label>
+    </div>
+    <QueryState pending={list.result.isPending} error={list.result.error}>
+      <DataTable rows={list.result.data?.data ?? []} empty={status === 'SUBMITTED' ? 'Tidak ada bukti yang perlu dicek' : 'Belum ada bukti transfer'} columns={[
+        { label: 'Dikirim', render: (row) => when(row.createdAt) },
+        { label: 'Pemilik', render: (row) => <b>{row.ownerName ?? '—'}</b> },
+        { label: 'Tagihan', render: (row) => row.invoiceNumber ?? '—' },
+        { label: 'Jumlah', render: (row) => rp(row.amount) },
+        { label: 'Status', render: (row) => <><Chip color={CLAIM_COLORS[row.status] ?? '--gry'}>{CLAIM_STATUS[row.status] ?? row.status}</Chip>{row.reason && <p className="text-xs text-muted">{row.reason}</p>}</> },
+        { label: 'Aksi', render: (row) => <button className={`btn s${row.status === 'SUBMITTED' ? ' p' : ''}`} onClick={() => setOpen(row.invoiceId)}>{row.status === 'SUBMITTED' ? 'Periksa' : 'Lihat tagihan'}</button> },
+      ]} />{list.pages}
+    </QueryState>
+    {open && <BillDialog id={open} onClose={() => setOpen(undefined)} />}
+  </Card>;
+}
+
+/** Di detail tagihan: bukti yang menunggu. Diterima = catat pembayarannya di form di bawahnya. */
+function PendingClaim({ invoiceId }: { invoiceId: string }) {
+  const toast = useToast();
+  const claim = useResource<Claim[]>(`/building-payment-claims?status=SUBMITTED&invoiceId=${invoiceId}`).data?.[0];
+  const [rejecting, setRejecting] = useState(false);
+  const reject = useWrite((form: FormData) => post(`/building-payment-claims/${claim!.id}/reject`, { reason: Text(form, 'reason') }), () => { toast('Bukti ditolak, pemilik diberi tahu'); setRejecting(false); });
+  if (!claim) return null;
+  return <section className="rcpt space-y-3">
+    <p><Chip color="--amb">Perlu dicek</Chip> Pemilik mengirim bukti transfer <b>{rp(claim.amount)}</b> pada {when(claim.createdAt)}.</p>
+    <Attachments ownerType="PAYMENT_CLAIM" ownerId={claim.id} readOnly />
+    <p className="text-sm text-muted">Uangnya sudah masuk? Isi [Catat pembayaran] di bawah, bukti ini otomatis diterima.</p>
+    {rejecting ? <Form onSubmit={(form) => reject.mutate(form)} pending={reject.isPending} error={reject.error} action="Tolak bukti">
+      <label className="md:col-span-2">Alasan<input name="reason" required minLength={3} maxLength={300} placeholder="Dibaca pemilik, mis. nominal tidak sesuai" /></label>
+    </Form> : <button className="btn s d" onClick={() => { reject.reset(); setRejecting(true); }}>Tolak bukti</button>}
+  </section>;
 }
 
 function GenerateDialog({ onClose }: { onClose: () => void }) {
@@ -234,6 +282,7 @@ function BillDialog({ id, onClose }: { id: string; onClose: () => void }) {
               <button className="btn s d" onClick={() => { correct.reset(); setTask({ kind: 'void', paymentId: row.id, receipt: row.receiptNumber }); }}>Batalkan</button> },
           ]} />
         </section>
+        {open && <PendingClaim invoiceId={id} />}
         {open && <section>
           <h3 className="mb-2 font-bold">Catat pembayaran</h3>
           <Form key={data.paidAmount} onSubmit={(form) => pay.mutate(form)} pending={pay.isPending} error={pay.error} action="Catat pembayaran">

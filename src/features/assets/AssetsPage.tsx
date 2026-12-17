@@ -14,23 +14,24 @@ import { CodeInput, extractCode, qrDataUrl } from '@/features/security/QrCode';
 import { AssetDetailView } from './AssetDetail';
 import { AssetForm } from './AssetForm';
 import { AuditsTab } from './AuditsTab';
+import { InspectionsTab } from './InspectionsTab';
 import { ASSET_CATEGORIES, ASSET_STATUS, CONDITION_COLORS, CONDITIONS, WARRANTY, WARRANTY_COLORS } from './labels';
 import type { Asset, AssetSummary } from './types';
 
 /** QR label aset membuka halaman ini dengan ?c=KODE, jadi bisa dipindai dari kamera HP biasa. */
 const assetUrl = (tag: string) => `${(process.env.NEXT_PUBLIC_APP_URL || window.location.origin).replace(/\/$/, '')}/aset?c=${encodeURIComponent(tag)}`;
 
-/** Menu Aset: daftar aset gedung dan opname fisik (?tab=opname). */
+/** Menu Aset: daftar aset gedung laporan inspeksi (?tab=inspeksi), dan opname fisik (?tab=opname). */
 export function AssetsPage() {
   const router = useRouter();
-  const audits = useSearchParams().get('tab') === 'opname';
+  const tab = useSearchParams().get('tab') ?? '';
   return <>
     <PageHeader title="Aset" subtitle="Semua barang dan peralatan gedung: lokasi, kondisi, nilai, garansi, dan riwayat perbaikannya." />
     <div className="tabs mb-4" role="tablist" aria-label="Tampilan aset">
-      {[['', 'Daftar aset'], ['opname', 'Opname fisik']].map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={audits === (value === 'opname')}
-        className={audits === (value === 'opname') ? 'on' : ''} onClick={() => router.replace(value ? `/aset?tab=${value}` : '/aset', { scroll: false })}>{label}</button>)}
+      {[['', 'Daftar aset'], ['inspeksi', 'Inspeksi'], ['opname', 'Opname fisik']].map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value}
+        className={tab === value ? 'on' : ''} onClick={() => router.replace(value ? `/aset?tab=${value}` : '/aset', { scroll: false })}>{label}</button>)}
     </div>
-    {audits ? <AuditsTab /> : <AssetList />}
+    {tab === 'opname' ? <AuditsTab /> : tab === 'inspeksi' ? <InspectionsTab /> : <AssetList />}
   </>;
 }
 

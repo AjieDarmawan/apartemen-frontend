@@ -57,13 +57,18 @@ export const TENANT_MENU: MenuGroup[] = [
     { label: 'Front office', icon: 'identification-card', glyph: ConciergeBell, children: [
       { path: '/tamu', label: 'Buku tamu', icon: 'identification-card', anyOf: ['visitor.manage'] },
       { path: '/komplain', label: 'Komplain', icon: 'bell', anyOf: ['complaint.manage'] },
+      { path: '/pengumuman', label: 'Pengumuman', icon: 'bell', anyOf: ['announcement.manage'] },
       { path: '/paket', label: 'Paket & barang', icon: 'package', anyOf: ['parcel.manage'] },
       { path: '/serah-terima', label: 'Serah terima shift', icon: 'receipt', anyOf: ['shift.handover'] },
     ] },
     { path: '/fasilitas', label: 'Fasilitas', icon: 'spiral-calendar', glyph: CalendarCheck, anyOf: ['facility.book', 'facility.manage', 'facility.approve'] },
-    { path: '/maintenance', label: 'Maintenance', icon: 'hammer-and-wrench', glyph: Wrench, anyOf: ['maintenance.create', 'maintenance.manage'] },
+    { label: 'Maintenance', icon: 'hammer-and-wrench', glyph: Wrench, children: [
+      { path: '/maintenance', label: 'Tiket perbaikan', icon: 'hammer-and-wrench', anyOf: ['maintenance.create', 'maintenance.manage'] },
+      { path: '/spare-part', label: 'Spare part', icon: 'package', anyOf: ['sparepart.manage'] },
+    ] },
     { label: 'Aset', icon: 'package', glyph: Boxes, children: [
       { path: '/aset', label: 'Daftar aset', icon: 'package', anyOf: ['asset.view'] },
+      { path: '/aset?tab=inspeksi', label: 'Laporan inspeksi', icon: 'receipt', anyOf: ['asset.view'] },
       { path: '/aset?tab=opname', label: 'Opname fisik', icon: 'magnifying-glass-tilted-left', anyOf: ['asset.view'] },
     ] },
     { label: 'Keamanan', icon: 'shield', glyph: ShieldCheck, children: [

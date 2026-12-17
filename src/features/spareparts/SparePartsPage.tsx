@@ -1,0 +1,161 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Plus } from 'lucide-react';
+import { Card, Chip, ErrorState, Modal, PageHeader, useToast } from '@/components/ui';
+import { DataTable, Form, NumberField, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
+import { patch, post } from '@/lib/api';
+import { rp } from '@/lib/format';
+import { itemText, MOVEMENTS, REQUEST_COLORS, REQUEST_STATUS, type PartRequest } from './labels';
+
+type Part = { id: string; propertyName: string | null; sku: string; name: string; unit: string; stockQty: number; minStock: number; unitCost: number; low: boolean; isActive: boolean };
+type Movement = { id: string; type: string; qty: number; reason: string | null; actorName: string | null; createdAt: string };
+const when = (stamp: string) => new Date(stamp).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+const TABS = [['', 'Permintaan teknisi'], ['stok', 'Stok']] as const;
+
+/** Gudang spare part: permintaan dari aplikasi Teknisi, dan stok per properti (?tab=stok). */
+export function SparePartsPage() {
+  const router = useRouter();
+  const tab = useSearchParams().get('tab') === 'stok' ? 'stok' : '';
+  return <>
+    <PageHeader title="Spare part" subtitle="Permintaan teknisi disetujui dan diserahkan di sini. Stok berkurang saat barang diserahkan." />
+    <div className="tabs mb-4" role="tablist" aria-label="Tampilan spare part">
+      {TABS.map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value} className={tab === value ? 'on' : ''}
+        onClick={() => router.replace(value ? `/spare-part?tab=${value}` : '/spare-part', { scroll: false })}>{label}</button>)}
+    </div>
+    {tab ? <StockTab /> : <RequestsTab />}
+  </>;
+}
+
+function RequestsTab() {
+  const [status, setStatus] = useState('PENDING,APPROVED,PARTIALLY_APPROVED');
+  const list = useList<PartRequest>(`/spare-part-requests?${new URLSearchParams(status ? { status } : {})}`);
+  const [openId, setOpenId] = useState<string>();
+  const rows = list.result.data?.data ?? [];
+  const open = rows.find((row) => row.id === openId);
+  return <Card title="Permintaan teknisi">
+    <div className="list-filters"><label>Status<select value={status} onChange={(event) => setStatus(event.target.value)}>
+      <option value="PENDING,APPROVED,PARTIALLY_APPROVED">Belum diserahkan</option>{Object.entries(REQUEST_STATUS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}<option value="">Semua</option>
+    </select></label></div>
+    <QueryState pending={list.result.isPending} error={list.result.error}>
+      <DataTable rows={rows} empty="Tidak ada permintaan" columns={[
+        { label: 'Permintaan', render: (row) => <><b>{row.code}</b><p className="text-xs text-muted">{when(row.createdAt)}</p></> },
+        { label: 'Teknisi', render: (row) => row.requestedByName ?? '—' },
+        { label: 'Barang', render: (row) => <div className="max-w-sm">{row.items.map((item) => <p key={item.id}>{itemText(item)}</p>)}</div> },
+        { label: 'Untuk tiket', render: (row) => row.ticket ? <div className="max-w-xs"><b>{row.ticket.code}</b><p className="text-xs text-muted">{row.ticket.description.slice(0, 80)}</p></div> : '—' },
+        { label: 'Status', render: (row) => <Chip color={REQUEST_COLORS[row.status] ?? '--gry'}>{REQUEST_STATUS[row.status] ?? row.status}</Chip> },
+        { label: 'Aksi', render: (row) => <button className={`btn s${['REJECTED', 'ISSUED'].includes(row.status) ? '' : ' p'}`} onClick={() => setOpenId(row.id)}>{row.status === 'PENDING' ? 'Periksa' : ['REJECTED', 'ISSUED'].includes(row.status) ? 'Lihat' : 'Serahkan'}</button> },
+      ]} />{list.pages}
+    </QueryState>
+    {open && <RequestDialog key={open.id} row={open} onClose={() => setOpenId(undefined)} />}
+  </Card>;
+}
+
+function RequestDialog({ row, onClose }: { row: PartRequest; onClose: () => void }) {
+  const toast = useToast();
+  const [rejecting, setRejecting] = useState(false);
+  const decide = useWrite((input: object) => post(`/spare-part-requests/${row.id}/decide`, input), () => { toast(rejecting ? 'Permintaan ditolak' : 'Permintaan disetujui'); onClose(); });
+  const issue = useWrite(() => post(`/spare-part-requests/${row.id}/issue`), () => { toast('Barang diserahkan, stok berkurang'); onClose(); });
+  return <Modal open side title={`Permintaan ${row.code}`} description={row.requestedByName ? `Dari ${row.requestedByName}, ${when(row.createdAt)}` : undefined} onClose={onClose}>
+    <div className="space-y-4">
+      <Chip color={REQUEST_COLORS[row.status] ?? '--gry'}>{REQUEST_STATUS[row.status] ?? row.status}</Chip>
+      {row.ticket && <p>Tiket <b>{row.ticket.code}</b>: {row.ticket.description}</p>}
+      {row.notes && <p>Catatan: {row.notes}</p>}
+      {row.decisionNote && <p>Alasan: {row.decisionNote}</p>}
+      {row.status === 'PENDING' && !rejecting ? <Form onSubmit={(form) => decide.mutate({ approve: true, items: row.items.map((item) => ({ id: item.id, qty: NumberField(form, item.id) })) })} pending={decide.isPending} error={decide.error} action="Setujui">
+        {row.items.map((item) => <label key={item.id} className="md:col-span-2">{item.name} ({item.unit}) · diminta {item.requested}, stok {item.stock}
+          <input name={item.id} type="number" required min={0} max={item.requested} step="0.01" defaultValue={Math.min(item.requested, Math.max(0, item.stock))} /></label>)}
+      </Form> : !rejecting && <DataTable rows={row.items} columns={[
+        { label: 'Barang', render: (item) => <b>{item.name}</b> }, { label: 'Diminta', render: (item) => `${item.requested} ${item.unit}` },
+        { label: 'Disetujui', render: (item) => item.approved ?? '—' }, { label: 'Dipakai', render: (item) => item.used ?? '—' }, { label: 'Stok', render: (item) => item.stock },
+      ]} />}
+      {row.status === 'PENDING' && (rejecting
+        ? <Form onSubmit={(form) => decide.mutate({ approve: false, note: Text(form, 'note') })} pending={decide.isPending} error={decide.error} action="Tolak permintaan">
+          <label className="md:col-span-2">Alasan<input name="note" required minLength={3} maxLength={300} placeholder="Dibaca teknisi" /></label>
+        </Form>
+        : <button className="btn d" onClick={() => { decide.reset(); setRejecting(true); }}>Tolak</button>)}
+      {['APPROVED', 'PARTIALLY_APPROVED'].includes(row.status) && <>
+        {Boolean(issue.error) && <ErrorState error={issue.error} />}
+        <button className="btn p" disabled={issue.isPending} onClick={() => issue.mutate(undefined)}>Barang sudah diserahkan</button>
+      </>}
+    </div>
+  </Modal>;
+}
+
+function StockTab() {
+  const [q, setQ] = useState('');
+  const [low, setLow] = useState(false);
+  const list = useList<Part>(`/spare-parts?${new URLSearchParams({ ...(q ? { q } : {}), ...(low ? { low: '1' } : {}) })}`);
+  const properties = useResource<{ id: string; name: string }[]>('/properties');
+  const toast = useToast();
+  const [creating, setCreating] = useState(false);
+  const [openId, setOpenId] = useState<string>();
+  const create = useWrite((form: FormData) => post('/spare-parts', {
+    propertyId: Text(form, 'propertyId'), sku: Text(form, 'sku'), name: Text(form, 'name'), unit: Text(form, 'unit'), stock: NumberField(form, 'stock'), minStock: NumberField(form, 'minStock'), unitCost: NumberField(form, 'unitCost'),
+  }), () => { toast('Spare part ditambahkan'); setCreating(false); });
+  const rows = list.result.data?.data ?? [];
+  const open = rows.find((row) => row.id === openId);
+  return <Card title="Stok spare part" actions={<button className="btn p" onClick={() => { create.reset(); setCreating(true); }}><Plus size={16} aria-hidden />Tambah barang</button>}>
+    <div className="list-filters">
+      <label>Cari<input value={q} onChange={(event) => setQ(event.target.value)} placeholder="Nama atau kode" /></label>
+      <label className="flex items-center"><input type="checkbox" checked={low} onChange={(event) => setLow(event.target.checked)} />Stok menipis saja</label>
+    </div>
+    <QueryState pending={list.result.isPending} error={list.result.error}>
+      <DataTable rows={rows} empty="Belum ada spare part" columns={[
+        { label: 'Barang', render: (row) => <><b>{row.name}</b><p className="text-xs text-muted">{row.sku} · {row.propertyName}</p></> },
+        { label: 'Stok', render: (row) => <>{row.stockQty} {row.unit} {row.low && <Chip color="--red">Menipis</Chip>}</> },
+        { label: 'Batas minimal', render: (row) => row.minStock },
+        { label: 'Harga satuan', render: (row) => rp(row.unitCost) },
+        { label: 'Aksi', render: (row) => <button className="btn s" onClick={() => setOpenId(row.id)}>Ubah stok</button> },
+      ]} />{list.pages}
+    </QueryState>
+    <Modal side open={creating} title="Tambah barang" onClose={() => setCreating(false)}>
+      <Form onSubmit={(form) => create.mutate(form)} pending={create.isPending} error={create.error ?? properties.error} action="Simpan">
+        <label className="md:col-span-2">Properti<select name="propertyId" required>{properties.data?.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
+        <label>Nama<input name="name" required minLength={2} maxLength={120} placeholder="MCB 16A" /></label>
+        <label>Kode<input name="sku" required maxLength={40} placeholder="MCB-16" /></label>
+        <label>Satuan<input name="unit" required maxLength={20} placeholder="buah, meter, liter" /></label>
+        <label>Harga satuan (Rp)<input name="unitCost" type="number" required min={0} defaultValue={0} /></label>
+        <label>Stok sekarang<input name="stock" type="number" required min={0} step="0.01" defaultValue={0} /></label>
+        <label>Ingatkan kalau tinggal<input name="minStock" type="number" required min={0} step="0.01" defaultValue={0} /></label>
+      </Form>
+    </Modal>
+    {open && <PartDialog key={open.id} part={open} onClose={() => setOpenId(undefined)} />}
+  </Card>;
+}
+
+function PartDialog({ part, onClose }: { part: Part; onClose: () => void }) {
+  const toast = useToast();
+  const moves = useResource<Movement[]>(`/spare-parts/${part.id}/movements`);
+  const [type, setType] = useState<'IN' | 'ADJUSTMENT'>('IN');
+  const stock = useWrite((form: FormData) => post(`/spare-parts/${part.id}/stock`, type === 'IN' ? { type, qty: NumberField(form, 'qty'), reason: Text(form, 'reason') } : { type, counted: NumberField(form, 'qty'), reason: Text(form, 'reason') }), () => toast('Stok diperbarui'));
+  const edit = useWrite((form: FormData) => patch(`/spare-parts/${part.id}`, { minStock: NumberField(form, 'minStock'), unitCost: NumberField(form, 'unitCost') }), () => toast('Data barang disimpan'));
+  const retire = useWrite(() => patch(`/spare-parts/${part.id}`, { isActive: false }), () => { toast('Barang tidak ditawarkan lagi'); onClose(); });
+  return <Modal open wide title={part.name} description={`${part.sku} · ${part.propertyName} · stok ${part.stockQty} ${part.unit}`} onClose={onClose}>
+    <div className="grid gap-6 md:grid-cols-2">
+      <section className="space-y-5">
+        <Form key={`${type}-${part.stockQty}`} onSubmit={(form) => stock.mutate(form)} pending={stock.isPending} error={stock.error} action="Simpan stok">
+          <label className="md:col-span-2">Perubahan<select value={type} onChange={(event) => setType(event.target.value as typeof type)}><option value="IN">Barang masuk</option><option value="ADJUSTMENT">Koreksi hitung fisik</option></select></label>
+          <label>{type === 'IN' ? 'Jumlah masuk' : 'Jumlah hasil hitung'}<input name="qty" type="number" required min={type === 'IN' ? 0.01 : 0} step="0.01" /></label>
+          <label>Keterangan<input name="reason" required={type === 'ADJUSTMENT'} minLength={type === 'ADJUSTMENT' ? 3 : undefined} maxLength={200} placeholder={type === 'IN' ? 'Nomor nota' : 'Alasan selisih'} /></label>
+        </Form>
+        <Form onSubmit={(form) => edit.mutate(form)} pending={edit.isPending} error={edit.error ?? retire.error} action="Simpan data">
+          <label>Ingatkan kalau tinggal<input name="minStock" type="number" required min={0} step="0.01" defaultValue={part.minStock} /></label>
+          <label>Harga satuan (Rp)<input name="unitCost" type="number" required min={0} defaultValue={part.unitCost} /></label>
+        </Form>
+        <button className="btn s d" disabled={retire.isPending} onClick={() => { if (confirm('Berhenti memakai barang ini? Teknisi tidak bisa memintanya lagi, riwayatnya tetap ada.')) retire.mutate(undefined); }}>Berhenti dipakai</button>
+      </section>
+      <section>
+        <h3 className="mb-2">Riwayat stok</h3>
+        <QueryState pending={moves.isPending} error={moves.error}>
+          <DataTable rows={moves.data ?? []} empty="Belum ada perubahan stok" columns={[
+            { label: 'Waktu', render: (row) => when(row.createdAt) },
+            { label: 'Perubahan', render: (row) => <>{MOVEMENTS[row.type] ?? row.type}<p className="text-xs text-muted">{[row.reason, row.actorName].filter(Boolean).join(' · ')}</p></> },
+            { label: 'Jumlah', render: (row) => <b>{row.qty > 0 ? `+${row.qty}` : row.qty}</b> },
+          ]} />
+        </QueryState>
+      </section>
+    </div>
+  </Modal>;
+}

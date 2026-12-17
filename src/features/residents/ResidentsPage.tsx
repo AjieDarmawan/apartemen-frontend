@@ -10,6 +10,7 @@ import { patch, post } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fd } from '@/lib/format';
 import type { Unit } from '@/features/bookings/types';
+import { AppAccess } from './AppAccess';
 import { CARD_COLORS, CARD_HOLDERS, CARD_KINDS, CARD_STATUS, RELATIONS, RESIDENT_TYPES } from './labels';
 
 interface Household {
@@ -23,7 +24,7 @@ interface AccessCard {
   accessAreas: string | null; validUntil: string | null; status: string; statusReason: string | null; statusAt: string | null; statusBy: string | null; issuedBy: string; issuedAt: string; issuedByName?: string | null;
 }
 interface Detail {
-  unit: { id: string; number: string; type: string }; household: Household | null; members: Member[]; cards: AccessCard[];
+  unit: { id: string; number: string; type: string }; household: Household | null; contacts: { id: string; name: string; phone: string }[]; members: Member[]; cards: AccessCard[];
   vehicles: { id: string; plateNo: string; vehicleType: string; brand: string | null; color: string | null; ownerName: string; stickerNo: string | null }[];
   history: { kind: string; name: string; from: string; to: string | null; status: string; reference: string | null }[];
 }
@@ -141,6 +142,14 @@ function HouseholdDialog({ unitId, onClose }: { unitId: string; onClose: () => v
               {can('resident.manage') && <button className="btn s d" disabled={moveOut.isPending} onClick={() => { if (confirm(`Catat ${row.name} sudah pindah? Kartu aksesnya ikut diblokir.`)) moveOut.mutate(row); }}>Pindah</button>}
             </div> },
           ]} />
+        </section>}
+
+        {household && can('resident.manage') && <AppAccess key={household.guestId ?? household.ownerId} name={household.headName} phone={household.phone}
+          person={household.guestId ? { guestId: household.guestId } : { ownerId: household.ownerId! }} />}
+
+        {data.contacts.length > 0 && <section>
+          <h3 className="mb-2">Kontak darurat dari aplikasi</h3>
+          <DataTable rows={data.contacts} columns={[{ label: 'Nama', render: (row) => <b>{row.name}</b> }, { label: 'Telepon', render: (row) => <a href={`tel:${row.phone}`}>{row.phone}</a> }]} />
         </section>}
 
         <section>

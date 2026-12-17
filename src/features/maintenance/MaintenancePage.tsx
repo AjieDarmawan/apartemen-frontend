@@ -14,9 +14,10 @@ import type { Unit } from '@/features/bookings/types';
 import { MAINTENANCE_CATEGORIES, PRIORITIES, PRIORITY_COLORS, TICKET_COLORS, TICKET_STATUS } from '@/features/operations/labels';
 import type { AssetOption } from '@/features/assets/types';
 import { SchedulesTab } from './SchedulesTab';
+import { TicketHistory } from './TicketHistory';
 
 export type Ticket = {
-  id: string; unitId: string | null; unitNumber: string | null; location: string | null; category: string | null; description: string; priority: string; status: string;
+  id: string; code: string | null; dueAt: string | null; onHoldReason: string | null; rejectionNote: string | null; unitId: string | null; unitNumber: string | null; location: string | null; category: string | null; description: string; priority: string; status: string;
   cost: number; createdAt: string; assignedTo: string | null; reportedBy: string; scheduleId: string | null; scheduleTitle: string | null; scheduledFor: string | null;
   overdue: boolean; checklist: { item: string; done: boolean }[];
 };
@@ -81,12 +82,12 @@ function TicketsTab() {
         <button key={value} className={`btn s${source === value ? ' p' : ''}`} aria-pressed={source === value} onClick={() => setSource(value)}>{label}</button>)}
       {can('maintenance.create') && <><span className="actions-sep" aria-hidden /><button className="btn p" onClick={() => setCreating(true)}><Plus size={17} aria-hidden />Tiket baru</button></>}
     </div>}>
-      <ListFilters filters={filters} search="Masalah atau lokasi" periodLabel="Tanggal dibuat"
+      <ListFilters filters={filters} search="Nomor, masalah, atau lokasi" periodLabel="Tanggal dibuat"
         status={[['OPEN,ASSIGNED,IN_PROGRESS,WAITING_PARTS,COMPLETED', 'Belum diverifikasi'], ...Object.entries(TICKET_STATUS)]}
         kind={{ label: 'Kategori', options: MAINTENANCE_CATEGORIES }} />
       <QueryState pending={list.result.isPending} error={list.result.error}>
         <DataTable rows={rows} empty="Tidak ada tiket" columns={[
-          { label: 'Lokasi', render: (row) => <><b>{place(row)}</b><p className="text-xs text-muted">{MAINTENANCE_CATEGORIES[row.category ?? 'GENERAL']}</p></> },
+          { label: 'Lokasi', render: (row) => <><b>{place(row)}</b><p className="text-xs text-muted">{row.code && `${row.code} · `}{MAINTENANCE_CATEGORIES[row.category ?? 'GENERAL']}</p></> },
           { label: 'Pekerjaan', render: (row) => <div className="max-w-sm">{row.description}
             {row.scheduleId && <p className="text-xs"><Chip color="--vio">Preventive</Chip> <span className={row.overdue ? 'text-[var(--red)]' : 'text-muted'}>
               jatuh tempo {fd(row.scheduledFor!.slice(0, 10), true)}{row.overdue && ' · terlambat'}</span></p>}
@@ -109,15 +110,16 @@ function TicketDialog({ ticket, users, onClose }: { ticket: Ticket; users: Recor
   const { can } = useAuth();
   const toast = useToast();
   const manage = can('maintenance.manage');
-  const staff = useResource<{ id: string; name: string }[]>('/maintenance-tickets/staff', manage && ticket.status === 'OPEN');
-  const transition = useWrite((input: { status: string; assignedTo?: string }) => post(`/maintenance-tickets/${ticket.id}/transition`, input), () => toast('Status tiket diperbarui'));
+  const staff = useResource<{ id: string; name: string }[]>('/maintenance-tickets/staff', manage && ['OPEN', 'ASSIGNED'].includes(ticket.status));
+  const transition = useWrite((input: { status: string; assignedTo?: string; note?: string }) => post(`/maintenance-tickets/${ticket.id}/transition`, input), () => { toast('Status tiket diperbarui'); setAssignee(''); setReturning(false); });
   const check = useWrite((input: { index: number; done: boolean }) => api(`/maintenance-tickets/${ticket.id}/checklist`, { method: 'PATCH', body: JSON.stringify(input) }));
   const cost = useWrite((form: FormData) => post(`/maintenance-tickets/${ticket.id}/costs`, { amount: NumberField(form, 'amount'), reason: Text(form, 'reason') }), () => toast('Biaya dicatat'));
   const [assignee, setAssignee] = useState('');
+  const [returning, setReturning] = useState(false);
   const editable = manage && !DONE.includes(ticket.status);
   const unchecked = ticket.checklist.filter((item) => !item.done).length;
 
-  return <Modal wide open title={`${place(ticket)} · ${MAINTENANCE_CATEGORIES[ticket.category ?? 'GENERAL']}`} onClose={onClose}>
+  return <Modal wide open title={`${place(ticket)} · ${MAINTENANCE_CATEGORIES[ticket.category ?? 'GENERAL']}`} description={ticket.code ?? undefined} onClose={onClose}>
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-2">
         <Chip color={TICKET_COLORS[ticket.status] ?? '--gry'}>{TICKET_STATUS[ticket.status]}</Chip>
@@ -127,7 +129,9 @@ function TicketDialog({ ticket, users, onClose }: { ticket: Ticket; users: Recor
       </div>
       <p>{ticket.description}</p>
       <p className="text-sm text-muted">Dilapor {users[ticket.reportedBy] ?? '—'} · {new Date(ticket.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}
-        {ticket.assignedTo && ` · teknisi ${users[ticket.assignedTo] ?? '—'}`}{ticket.scheduledFor && ` · jatuh tempo ${fd(ticket.scheduledFor.slice(0, 10), true)}`} · biaya {rp(ticket.cost)}</p>
+        {ticket.assignedTo && ` · teknisi ${users[ticket.assignedTo] ?? '—'}`}{ticket.scheduledFor && ` · jatuh tempo ${fd(ticket.scheduledFor.slice(0, 10), true)}`}{ticket.dueAt && !ticket.scheduledFor && ` · batas ${new Date(ticket.dueAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}`} · biaya {rp(ticket.cost)}</p>
+      {ticket.onHoldReason && <p className="note">Ditunda teknisi: {ticket.onHoldReason}</p>}
+      {ticket.rejectionNote && <p className="note">Dikembalikan ke teknisi: {ticket.rejectionNote}</p>}
 
       {(transition.error || check.error) && <ErrorState error={transition.error ?? check.error} />}
       {manage && <div className="flex flex-wrap items-end gap-2">
@@ -137,7 +141,16 @@ function TicketDialog({ ticket, users, onClose }: { ticket: Ticket; users: Recor
           disabled={transition.isPending || (status === 'COMPLETED' && unchecked > 0)} title={status === 'COMPLETED' && unchecked > 0 ? 'Centang semua checklist dulu' : undefined}
           onClick={() => transition.mutate({ status, assignedTo: status === 'ASSIGNED' && assignee ? assignee : undefined })}>
           {status === 'ASSIGNED' && assignee ? 'Tugaskan' : label}</button>)}
+        {ticket.status === 'ASSIGNED' && <>
+          <label className="min-w-56">Alihkan ke<select value={assignee} onChange={(event) => setAssignee(event.target.value)}>
+            <option value="">Pilih teknisi</option>{staff.data?.filter((u) => u.id !== ticket.assignedTo).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>
+          <button className="btn" disabled={transition.isPending || !assignee} onClick={() => transition.mutate({ status: 'ASSIGNED', assignedTo: assignee })}>Alihkan</button>
+        </>}
+        {ticket.status === 'COMPLETED' && !returning && <button className="btn" onClick={() => setReturning(true)}>Kembalikan ke teknisi</button>}
       </div>}
+      {returning && ticket.status === 'COMPLETED' && <Form onSubmit={(form) => transition.mutate({ status: 'IN_PROGRESS', note: Text(form, 'note') })} pending={transition.isPending} error={null} action="Kembalikan">
+        <label className="md:col-span-2">Apa yang masih kurang?<input name="note" required minLength={3} maxLength={600} /></label>
+      </Form>}
 
       <div className="grid gap-5 md:grid-cols-2">
         <section>
@@ -160,6 +173,7 @@ function TicketDialog({ ticket, users, onClose }: { ticket: Ticket; users: Recor
         </section>
         <section>
           <Attachments ownerType="MAINTENANCE_TICKET" ownerId={ticket.id} readOnly={ticket.status === 'CLOSED'} addOnly={ticket.status === 'VERIFIED'} />
+          <div className="mt-5"><TicketHistory ticketId={ticket.id} /></div>
         </section>
       </div>
     </div>

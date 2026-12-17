@@ -12,6 +12,7 @@ import { useAuth } from '@/lib/auth';
 import { todayIn } from '@/lib/period';
 import { fd, rp } from '@/lib/format';
 import { FINANCE_COLORS } from '@/features/finance/labels';
+import { AppAccess } from '@/features/residents/AppAccess';
 import { BILL_STATUS, monthLabel } from './labels';
 
 type Owner = {
@@ -113,6 +114,7 @@ function OwnerDialog({ id, onClose }: { id: string; onClose: () => void }) {
           <button className="btn s" disabled={toggle.isPending} onClick={() => toggle.mutate(!data.isActive)}>{data.isActive ? 'Nonaktifkan' : 'Aktifkan lagi'}</button>
         </div>}
         {toggle.error && <p className="text-sm text-danger" role="alert">{(toggle.error as Error).message}</p>}
+        {can('resident.manage') && data.isActive && <AppAccess person={{ ownerId: data.id }} name={data.name} email={data.email} phone={data.phone} />}
         <section>
           <h3 className="mb-2 font-bold">Riwayat kepemilikan</h3>
           <DataTable rows={data.ownerships} empty="Belum memiliki unit" columns={[

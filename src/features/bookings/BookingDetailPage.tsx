@@ -303,5 +303,6 @@ function StayBlock({ stay, actor, timeZone }: { stay: StayRecord; actor?: string
       {details.items.map((item, index) => <li key={index}>{item.name} — {CONDITION[item.condition] ?? item.condition}{out && item.condition !== 'GOOD' && item.charge > 0 && ` (${rp(item.charge)})`}</li>)}
     </ul>}
     {out && <p className="mt-1">Denda {rp(details.penalty ?? 0)} · dipotong deposit {rp(details.deduction ?? 0)} · dikembalikan {rp(details.refund ?? 0)}</p>}
+    <div className="mt-2"><Attachments ownerType="STAY" ownerId={stay.id} addOnly /></div>
   </section>;
 }

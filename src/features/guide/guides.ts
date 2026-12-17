@@ -298,6 +298,23 @@ export const GUIDES: Record<string, Guide> = {
     ],
     next: ['/maintenance', '/serah-terima', '/laporan/komplain'],
   },
+  '/pengumuman': {
+    title: 'Pengumuman',
+    purpose: 'Mengirim kabar ke aplikasi Penghuni: gangguan, maintenance, kegiatan, atau keadaan darurat.',
+    steps: [
+      { text: 'Klik [Buat pengumuman], pilih jenis dan penerima: semua penghuni, satu properti, atau tower tertentu.' },
+      { text: 'Terbitkan sekarang, atau isi [Terbit pada] untuk menjadwalkannya. Penghuni yang dituju mendapat notifikasi sekali.' },
+      { text: 'Untuk keadaan darurat, klik [Akhiri] setelah aman. Tanda darurat di beranda penghuni hilang.' },
+    ],
+    statuses: [
+      { label: 'Terjadwal', color: '--blu', meaning: 'Belum terbit, penghuni belum melihatnya.' },
+      { label: 'Tayang', color: '--grn', meaning: 'Terlihat di aplikasi Penghuni.' },
+      { label: 'Berakhir', color: '--gry', meaning: 'Lewat waktu berakhir, masih bisa dibaca di daftar.' },
+      { label: 'Ditarik', color: '--red', meaning: 'Dihapus dari aplikasi.' },
+    ],
+    tips: [{ text: 'Salah tulis? [Tarik] pengumumannya lalu buat yang baru. Notifikasi yang sudah terkirim tidak bisa ditarik.' }],
+    next: ['/komplain', '/penghuni'],
+  },
   '/paket': {
     title: 'Paket & barang',
     purpose: 'Mencatat titipan kurir untuk penghuni dan siapa yang mengambilnya.',
@@ -348,6 +365,8 @@ export const GUIDES: Record<string, Guide> = {
     steps: [
       { text: 'Tab [Tiket]: pilih unit, aset terdaftar, atau area bersama, isi kategori dan masalahnya, lalu klik [Buat tiket].', need: ['maintenance.create'] },
       { text: 'Klik [Detail] pada tiket untuk menugaskan teknisi, mengubah status, mencentang checklist, mencatat biaya, dan mengunggah foto sebelum/sesudah.' },
+      { text: 'Teknisi yang menolak tiket wajib menulis alasan, lalu tiketnya kembali ke Baru. Tiket yang belum dimulai bisa dipindah lewat [Alihkan].', need: ['maintenance.manage'] },
+      { text: 'Pekerjaan selesai diperiksa dulu: klik [Verifikasi], atau [Kembalikan ke teknisi] dengan alasan.', need: ['maintenance.manage'] },
       { text: 'Tab [Jadwal preventive]: klik [Tambah jadwal], isi pekerjaan, unit atau aset, frekuensi (mis. tiap 3 bulan), jatuh tempo pertama, dan checklist.', need: ['maintenance.manage'] },
       { text: 'Saat jatuh tempo (atau H-lead time), sistem membuat tiket untuk setiap unit dan memberi tahu teknisi. Jadwal maju otomatis ke periode berikutnya.' },
       { text: 'Tiket dengan checklist hanya bisa ditandai Selesai dikerjakan setelah semua item dicentang.' },
@@ -364,6 +383,18 @@ export const GUIDES: Record<string, Guide> = {
     next: ['/unit', '/komplain', '/laporan/maintenance'],
   },
 
+  '/spare-part': {
+    title: 'Spare part',
+    purpose: 'Menyetujui permintaan barang dari teknisi dan menjaga stok gudang.',
+    steps: [
+      { text: 'Daftarkan barang di tab [Stok] lewat [Tambah barang], lengkap dengan stok sekarang dan batas minimalnya.' },
+      { text: 'Permintaan dari aplikasi Teknisi masuk ke tab [Permintaan teknisi]. Klik [Periksa], ubah jumlah kalau perlu, lalu [Setujui] atau [Tolak].' },
+      { text: 'Saat teknisi mengambil barang, klik [Serahkan] lalu [Barang sudah diserahkan]. Stok berkurang di langkah ini.' },
+      { text: 'Setelah selesai, teknisi mencatat yang dipakai. Sisanya kembali ke stok otomatis.' },
+    ],
+    tips: [{ text: 'Jumlah fisik berbeda dengan catatan? Pakai [Ubah stok], pilih Koreksi hitung fisik, dan tulis alasannya.' }],
+    next: ['/maintenance', '/aset'],
+  },
   '/aset': {
     title: 'Aset',
     purpose: 'Mendata semua barang dan peralatan gedung: lokasi, kondisi, nilai, garansi, dan riwayat perbaikannya.',
@@ -373,6 +404,7 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Klik [Pindai label] (atau pindai dengan kamera HP) untuk langsung membuka detail aset.' },
       { text: 'Di detail aset, klik [Cek kondisi]. Kondisi kurang atau rusak bisa langsung dibuatkan tiket maintenance.', need: ['asset.check'] },
       { text: 'Pakai [Pindah lokasi] saat aset dipindahkan dan [Hapuskan] saat dijual, dibuang, hilang, atau dihibahkan. Riwayatnya tetap tersimpan.', need: ['asset.manage'] },
+      { text: 'Tab [Inspeksi] berisi laporan dari aplikasi Teknisi. Buka temuan, lalu klik [Buat tiket perbaikan]. Pertanyaannya diubah lewat [Atur pertanyaan].' },
       { text: 'Di tab [Opname fisik], klik [Mulai opname], pindai label setiap aset, lalu [Tutup opname]. Aset yang tidak dipindai tercatat tidak ditemukan.', need: ['asset.check'] },
     ],
     statuses: [
@@ -543,6 +575,7 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Tiap bulan, catat angka meteran di tab [Meteran]. Angka awal terisi dari angka akhir bulan lalu.' },
       { text: 'Di tab Tagihan, klik [Terbitkan tagihan bulanan], pilih properti dan periode, periksa rinciannya, lalu terbitkan.' },
       { text: 'Saat pemilik membayar, klik [Bayar / detail] dan catat pembayarannya. Kwitansi bernomor otomatis.' },
+      { text: 'Pemilik yang memakai aplikasi bisa mengirim bukti transfer. Cek di tab [Bukti transfer], lalu catat pembayarannya atau tolak dengan alasan.' },
       { text: 'Biaya lain ke pemilik (mis. perbaikan yang dibebankan) lewat [Tagihan manual].' },
     ],
     statuses: [
@@ -625,6 +658,7 @@ export const GUIDES: Record<string, Guide> = {
     steps: [
       { text: 'Daftar hunian terisi otomatis dari penyewa yang sudah check-in. Untuk unit yang ditempati pemiliknya sendiri, klik [Catat pemilik tinggal].' },
       { text: 'Klik [Detail] pada unit untuk menambah anggota hunian (suami/istri, anak, ART) dan melihat kendaraan serta riwayat unit.', need: ['resident.manage'] },
+      { text: 'Di detail unit, klik [Undang ke aplikasi] untuk membuat kode aktivasi aplikasi Penghuni, lalu kirim kodenya lewat WhatsApp.', need: ['resident.manage'] },
       { text: 'Terbitkan kartu akses dari detail unit (untuk penyewa atau anggota), atau dari tab [Kartu akses] untuk staf dan pihak lain.', need: ['access.card.manage'] },
       { text: 'Kartu yang hilang tandai [Hilang] dengan alasannya; kartu yang diserahkan kembali tandai [Dikembalikan].', need: ['access.card.manage'] },
     ],
