@@ -36,7 +36,7 @@ export function PatrolSchedulesTab({ onOpenRound }: { onOpenRound: (id: string) 
   return <div className="space-y-4">
     <div className="flex flex-wrap items-end gap-3">
       {(picker.properties.data?.length ?? 0) > 1 && picker.select}
-      <TypeSelect types={types.data} value={typeId} onChange={setTypeId} all="Semua jenis" />
+      <TypeSelect types={types.data} value={typeId} onChange={setTypeId} all="Semua kategori" />
     </div>
     <Card title="Agenda patroli" subtitle="24 jam terakhir dan 24 jam ke depan">
       <QueryState pending={agenda.isPending && !!picker.propertyId} error={agenda.error}>
@@ -50,7 +50,7 @@ export function PatrolSchedulesTab({ onOpenRound }: { onOpenRound: (id: string) 
       </QueryState>
     </Card>
     <Card title="Jadwal patroli" actions={manage && <button className="btn p" onClick={() => setEditing('new')}><Plus size={17} aria-hidden />Tambah jadwal</button>}>
-      <p className="note mb-3">Petugas diingatkan 15 menit sebelum jamnya: petugas yang ditunjuk, atau semua petugas jenis patroli itu. Kalau sampai batas toleransi belum ada ronde jenis itu yang dimulai, jadwal tercatat terlewat dan kepala keamanan, SPV, serta admin diberi tahu.</p>
+      <p className="note mb-3">Petugas diingatkan 15 menit sebelum jamnya: petugas yang ditunjuk, atau semua petugas kategori aktivitas itu. Kalau sampai batas toleransi belum ada ronde kategori itu yang dimulai, jadwal tercatat terlewat dan kepala keamanan, SPV, serta admin diberi tahu.</p>
       {Boolean(toggle.error) && <ErrorState error={toggle.error} />}
       <QueryState pending={list.isPending && !!picker.propertyId} error={list.error}>
         <DataTable rows={list.data ?? []} empty="Belum ada jadwal patroli" columns={[
@@ -89,7 +89,7 @@ function ScheduleForm({ schedule, types, typeId, propertyId, onDone }: { schedul
       : post('/patrol/schedules', { ...input, times, days, propertyId, typeId: type });
   }, onDone);
   return <Form onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error ?? guards.error} action="Simpan jadwal" disabled={!times.length || !days.length || !propertyId || !type}>
-    {schedule ? <p className="md:col-span-2">Jenis patroli: <b>{schedule.type.name}</b></p> : <TypeSelect types={types} value={type} always onChange={setType} />}
+    {schedule ? <p className="md:col-span-2">Kategori aktivitas: <b>{schedule.type.name}</b></p> : <TypeSelect types={types} value={type} always onChange={setType} />}
     <label className="md:col-span-2">Nama jadwal<input name="name" required minLength={2} maxLength={100} defaultValue={schedule?.name} placeholder="Patroli malam" /></label>
     <fieldset className="md:col-span-2">
       <legend className="mb-1 font-bold">Jam patroli</legend>

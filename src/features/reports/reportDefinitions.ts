@@ -368,12 +368,12 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
   },
   {
     key: 'patrol-scans', label: 'Hasil patroli per titik', permission: 'report.operational', scope: 'period',
-    about: 'Setiap titik yang dipindai petugas (aman atau ada masalah) dan titik yang terlewat di ronde yang sudah selesai, untuk semua jenis patroli (keamanan, kebersihan, dan lainnya). Jeda = menit sejak titik sebelumnya; lokasi GPS ada bila HP petugas mengizinkan.',
+    about: 'Setiap titik yang dipindai petugas (aman atau ada masalah) dan titik yang terlewat di ronde yang sudah selesai, untuk semua kategori aktivitas (keamanan, kebersihan, dan lainnya). Jeda = menit sejak titik sebelumnya; lokasi GPS ada bila HP petugas mengizinkan.',
     filter: { label: 'Hasil', field: 'scanCondition', options: SCAN_CONDITION },
     charts: [
       { kind: 'trend', title: 'Hasil patroli', at: (row) => row.createdAt, series: SCANS },
       { kind: 'rank', title: 'Titik yang perlu perhatian', note: 'Diurutkan dari yang paling sering bermasalah atau tidak dipindai', by: (row) => row.checkpointName, series: SCANS, sort: ([, issues = 0, missed = 0]) => issues + missed },
-      { kind: 'rank', title: 'Hasil per jenis patroli', by: (row) => row.patrolType, series: SCANS },
+      { kind: 'rank', title: 'Hasil per kategori aktivitas', by: (row) => row.patrolType, series: SCANS },
       { kind: 'rank', title: 'Hasil per petugas', by: (row) => row.guard, series: SCANS },
       { kind: 'hours', title: 'Jam titik dipindai', note: 'Jam yang kosong berarti gedung tidak terpantau patroli', at: (row) => row.createdAt, only: (row) => row.scanCondition !== 'MISSED' },
     ],
@@ -606,12 +606,13 @@ export const DETAIL_REPORTS: ReportDefinition[] = [
 /** Grafik ke-`index` milik satu laporan, untuk dipakai ulang di luar halaman laporan. */
 export const reportChart = (key: string, index: number) => DETAIL_REPORTS.find((report) => report.key === key)!.charts![index]!;
 
-/** Submenu Laporan: setiap halaman berisi beberapa laporan dalam tab. */
+/** Kelompok laporan; masing-masing tampil di menu kerjanya (?tab=laporan), lihat MOVED di /laporan/[page]. */
 export const REPORT_PAGES: Record<string, { title: string; subtitle: string; keys: string[] }> = {
   keuangan: { title: 'Laporan keuangan', subtitle: 'Uang masuk, tagihan belum dibayar, deposit, denda, dan pengembaliannya.', keys: ['transactions', 'receivables', 'deposits', 'penalties', 'refunds'] },
-  booking: { title: 'Laporan booking & sewa', subtitle: 'Booking baru, semua booking, check-in, check-out, dan sewa yang akan berakhir.', keys: ['sold', 'bookings', 'check-ins', 'check-outs', 'expiring'] },
+  booking: { title: 'Laporan booking', subtitle: 'Booking baru, semua booking, check-in, check-out, dan sewa yang akan berakhir.', keys: ['sold', 'bookings', 'check-ins', 'check-outs', 'expiring'] },
   unit: { title: 'Laporan hunian unit', subtitle: 'Status unit hari ini dan kinerja tiap unit pada periode.', keys: ['occupancy', 'units'] },
-  penyewa: { title: 'Laporan penyewa & tamu', subtitle: 'Daftar penyewa dan kunjungan tamu.', keys: ['guests', 'visitors'] },
+  penyewa: { title: 'Laporan penyewa', subtitle: 'Daftar penyewa beserta sewa dan kontaknya.', keys: ['guests'] },
+  tamu: { title: 'Laporan tamu', subtitle: 'Riwayat kunjungan tamu.', keys: ['visitors'] },
   maintenance: { title: 'Laporan maintenance', subtitle: 'Tiket perbaikan, status, dan biayanya.', keys: ['maintenance'] },
   'keuangan-gedung': { title: 'Arus kas & keuangan gedung', subtitle: 'Uang masuk dan keluar, pengeluaran, tagihan iuran ke pemilik, dan tunggakannya.', keys: ['cashflow', 'expenses', 'building-invoices', 'building-arrears'] },
   fasilitas: { title: 'Laporan fasilitas', subtitle: 'Pemakaian fasilitas, biaya, dan pembatalan reservasi.', keys: ['facilities'] },

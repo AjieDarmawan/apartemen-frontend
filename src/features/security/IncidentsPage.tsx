@@ -1,12 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Card, Chip, Modal, PageHeader, useToast } from '@/components/ui';
 import { DataTable, Form, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
 import { ListFilters, useFilters } from '@/components/ListFilters';
 import { Attachments } from '@/components/Attachments';
 import { post } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { pageTitle } from '@/features/guide/intros';
+import { DetailReports } from '@/features/reports/DetailReports';
 import type { Unit } from '@/features/bookings/types';
 import { INCIDENT_COLORS, INCIDENT_STATUS, INCIDENT_TYPES, nowLocal, SEVERITIES, SEVERITY_COLORS, toIso, when } from './labels';
 
@@ -43,22 +46,50 @@ export function IncidentForm({ emergency = false, onDone }: { emergency?: boolea
   </Form>;
 }
 
+const TABS = [['', 'Daftar kejadian', ''], ['laporan', 'Laporan', 'report.operational']] as const;
+
+/** Kejadian & darurat: daftar kejadian (?tab=) dan laporan kejadian keamanan (?tab=laporan). */
 export function IncidentsPage() {
-  const toast = useToast();
+  const router = useRouter();
   const { can } = useAuth();
-  const filters = useFilters({ status: 'OPEN,INVESTIGATING' });
-  const list = useList<Incident>(`/incidents?${filters.params}`);
-  const meta = list.result.data?.meta as { open?: number; emergencies?: number } | undefined;
+  const requested = useSearchParams().get('tab') ?? '';
+  const tabs = TABS.filter(([, , permission]) => !permission || can(permission));
+  const tab = tabs.some(([value]) => value === requested) ? requested : '';
   const [creating, setCreating] = useState<'normal' | 'emergency'>();
-  const [openId, setOpenId] = useState<string>();
-  const opened = list.result.data?.data.find((row) => row.id === openId);
+  const [created, setCreated] = useState<Incident>();
+  const toast = useToast();
 
   return <>
-    <PageHeader title="Kejadian & darurat" subtitle="Catat setiap kejadian keamanan, tindak lanjutnya, dan penyelesaiannya."
+    <PageHeader title={pageTitle('/kejadian', tab)} subtitle="Catat setiap kejadian keamanan, tindak lanjutnya, dan penyelesaiannya."
       actions={<div className="flex gap-2">
         <button className="btn" onClick={() => setCreating('normal')}>Lapor kejadian</button>
         <button className="btn p" style={{ background: 'var(--red)' }} onClick={() => setCreating('emergency')}>Darurat</button>
       </div>} />
+    {tabs.length > 1 && <div className="tabs mb-4" role="tablist" aria-label="Tampilan kejadian">
+      {tabs.map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value} className={tab === value ? 'on' : ''}
+        onClick={() => { setCreated(undefined); router.replace(value ? `/kejadian?tab=${value}` : '/kejadian', { scroll: false }); }}>{label}</button>)}
+    </div>}
+    {tab === 'laporan' ? <Suspense><DetailReports keys={['incidents']} /></Suspense> : <IncidentList created={created} />}
+    <Modal open={!!creating} wide title={creating === 'emergency' ? 'Tanda darurat' : 'Lapor kejadian'} onClose={() => setCreating(undefined)}>
+      {creating && <IncidentForm emergency={creating === 'emergency'} onDone={(incident) => {
+        toast(`${incident.code} dicatat`); setCreating(undefined); setCreated(incident); if (tab) router.replace('/kejadian', { scroll: false });
+      }} />}
+    </Modal>
+  </>;
+}
+
+/** Daftar kejadian. `created` = kejadian yang baru dilaporkan: langsung dibuka detailnya. */
+function IncidentList({ created }: { created?: Incident }) {
+  const { can } = useAuth();
+  const filters = useFilters({ status: 'OPEN,INVESTIGATING' });
+  const list = useList<Incident>(`/incidents?${filters.params}`);
+  const meta = list.result.data?.meta as { open?: number; emergencies?: number } | undefined;
+  const [openId, setOpenId] = useState<string>();
+  const [shown, setShown] = useState<Incident>();
+  if (created && created !== shown) { setShown(created); setOpenId(created.id); filters.set({ status: '' }); }
+  const opened = list.result.data?.data.find((row) => row.id === openId);
+
+  return <>
     {!!meta?.emergencies && <p className="note mb-4" role="alert"><b>{meta.emergencies} kejadian darurat/kritis</b> belum selesai.</p>}
     <Card title="Daftar kejadian" subtitle={meta?.open !== undefined ? `${meta.open} belum selesai` : undefined}>
       <ListFilters filters={filters} search="Nomor, lokasi, atau uraian" status={{ 'OPEN,INVESTIGATING': 'Belum selesai', ...INCIDENT_STATUS }} kind={{ label: 'Jenis', options: INCIDENT_TYPES }} periodLabel="Tanggal kejadian" />
@@ -73,9 +104,6 @@ export function IncidentsPage() {
         ]} />{list.pages}
       </QueryState>
     </Card>
-    <Modal open={!!creating} wide title={creating === 'emergency' ? 'Tanda darurat' : 'Lapor kejadian'} onClose={() => setCreating(undefined)}>
-      {creating && <IncidentForm emergency={creating === 'emergency'} onDone={(incident) => { toast(`${incident.code} dicatat`); setCreating(undefined); setOpenId(incident.id); filters.set({ status: '' }); }} />}
-    </Modal>
     <Modal open={!!opened} wide title={opened && `${opened.code} · ${INCIDENT_TYPES[opened.type]}`} onClose={() => setOpenId(undefined)}>
       {opened && <IncidentDetail incident={opened} manage={can('security.manage')} />}
     </Modal>

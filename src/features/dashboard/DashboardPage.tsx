@@ -280,7 +280,7 @@ export function DashboardPage() {
           <Meter label="Parkir terisi" value={sec.parkingInside} max={sec.parkingCapacity} color={pct(sec.parkingInside, sec.parkingCapacity) >= 90 ? '--red' : '--vio'} note={`${sec.parkingInside} dari ${sec.parkingCapacity} slot`} />
           <Meter label="Kamera normal" value={sec.camerasTotal - sec.camerasProblem} max={sec.camerasTotal} color="--grn" />
         </div>
-        {sec.patrolWeek && <PatrolWeek patrol={sec.patrolWeek} href={can('report.operational') ? '/laporan/patroli' : '/patroli'} />}
+        {sec.patrolWeek && <PatrolWeek patrol={sec.patrolWeek} href={can('report.operational') ? '/patroli?tab=laporan' : '/patroli'} />}
         <div className="dash-links">
           <Link href="/pos-jaga"><Footprints size={16} aria-hidden />Pos jaga</Link>
           <Link href="/parkir"><Car size={16} aria-hidden />Parkir</Link>

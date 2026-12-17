@@ -73,7 +73,7 @@ export function PatrolScanPage() {
 
     {!code && <Card>
       {scanning
-        ? <QrScanner onResult={(raw) => { setScanning(false); const next = extractCode(raw); if (next) open(next); else setProblem('QR ini bukan QR titik patroli.'); }} onError={(message) => { setScanning(false); setProblem(message); }} />
+        ? <QrScanner onResult={(raw) => { setScanning(false); const next = extractCode(raw); if (next) open(next); else setProblem('QR ini bukan QR lokasi patroli.'); }} onError={(message) => { setScanning(false); setProblem(message); }} />
         : camera === 'ok' && <button className="btn p w-full justify-center py-4 text-lg" onClick={() => { setProblem(''); setScanning(true); }}>Pindai QR titik</button>}
       {scanning && <button className="btn mt-3 w-full justify-center" onClick={() => setScanning(false)}>Tutup kamera</button>}
       {camera === 'insecure' && <p className="note">Kamera di dalam aplikasi butuh alamat HTTPS. Pakai aplikasi kamera HP untuk memindai QR: tautannya langsung membuka halaman ini.</p>}

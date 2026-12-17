@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Boxes, Building2, CalendarCheck, CalendarDays, Car, ChartColumn, ConciergeBell, CreditCard, Database, Gauge, LayoutDashboard, Landmark, Receipt, ScrollText, Server, Settings, ShieldCheck, UserCog, Users, Wallet, Wrench } from 'lucide-react';
+import { Boxes, Building2, CalendarCheck, CalendarDays, Car, ConciergeBell, CreditCard, Database, Gauge, LayoutDashboard, Landmark, Receipt, ScrollText, Server, Settings, ShieldCheck, UserCog, Users, Wallet, Wrench } from 'lucide-react';
 import type { Icon3DName } from './Icon3D';
 
 export interface MenuItem {
@@ -27,34 +27,40 @@ export const TENANT_MENU: MenuGroup[] = [
       { path: '/iuran?tab=tarif', label: 'Tarif iuran, listrik & air', icon: 'receipt', anyOf: ['building.billing'] },
       { path: '/fasilitas?tab=data', label: 'Daftar fasilitas', icon: 'spiral-calendar', anyOf: ['facility.manage'] },
       { path: '/parkir?tab=area', label: 'Area & tarif parkir', icon: 'key', anyOf: ['parking.manage'] },
-      { path: '/patroli?tab=jenis', label: 'Jenis patroli', icon: 'shield', anyOf: ['security.manage'] },
-      { path: '/patroli?tab=titik', label: 'Titik patroli', icon: 'shield', anyOf: ['security.manage'] },
     ] },
   ] },
   { label: 'Sewa & penghuni', items: [
-    { path: '/unit', label: 'Status unit', icon: 'door', glyph: Building2, anyOf: ['unit.view'] },
+    { label: 'Unit', icon: 'door', glyph: Building2, children: [
+      { path: '/unit', label: 'Status unit', icon: 'door', anyOf: ['unit.view'] },
+      { path: '/unit?tab=laporan', label: 'Laporan hunian unit', icon: 'bar-chart', anyOf: ['report.operational', 'report.financial'] },
+    ] },
     { label: 'Booking', icon: 'calendar', glyph: CalendarDays, children: [
       { path: '/booking', label: 'Daftar booking', icon: 'calendar', anyOf: ['booking.view'] },
       { path: '/booking/baru', label: 'Buat booking', icon: 'spiral-calendar', anyOf: ['booking.create'] },
       { path: '/check-in', label: 'Check-in', icon: 'key', anyOf: ['checkin.process'] },
       { path: '/check-out', label: 'Check-out', icon: 'luggage', anyOf: ['checkout.process'] },
+      { path: '/booking?tab=laporan', label: 'Laporan booking', icon: 'bar-chart', anyOf: ['report.operational', 'report.financial'] },
     ] },
     { label: 'Penghuni & pemilik', icon: 'people-hugging', glyph: Users, children: [
       { path: '/penyewa', label: 'Penyewa', icon: 'people-hugging', anyOf: ['guest.view'] },
       { path: '/pemilik', label: 'Pemilik unit', icon: 'key', anyOf: ['owner.manage', 'building.billing'] },
       { path: '/penghuni', label: 'Penghuni saat ini', icon: 'house', anyOf: ['guest.view', 'resident.manage', 'access.card.manage'] },
       { path: '/penghuni?tab=kartu', label: 'Kartu akses', icon: 'identification-card', anyOf: ['access.card.manage'] },
+      { path: '/penyewa?tab=laporan', label: 'Laporan penyewa', icon: 'bar-chart', anyOf: ['report.operational'] },
     ] },
   ] },
   { label: 'Keuangan', items: [
     { label: 'Uang sewa', icon: 'credit-card', glyph: Receipt, children: [
       { path: '/pembayaran', label: 'Tagihan & pembayaran', icon: 'credit-card', anyOf: ['invoice.view'] },
       { path: '/deposit', label: 'Deposit & denda', icon: 'money-bag', anyOf: ['deposit.refund.approve'] },
+      { path: '/pembayaran?tab=pendapatan', label: 'Laporan pendapatan sewa', icon: 'chart-increasing', anyOf: ['report.financial'] },
+      { path: '/pembayaran?tab=laporan', label: 'Laporan tagihan & deposit', icon: 'bar-chart', anyOf: ['report.financial'] },
     ] },
     { label: 'Iuran gedung', icon: 'classical-building', glyph: Landmark, children: [
       { path: '/iuran', label: 'Tagihan iuran', icon: 'receipt', anyOf: ['building.billing'] },
       { path: '/iuran?tab=meteran', label: 'Catat meteran', icon: 'desktop-computer', anyOf: ['building.billing', 'meter.record'] },
       { path: '/iuran?tab=bukti', label: 'Cek bukti transfer', icon: 'magnifying-glass-tilted-left', anyOf: ['building.billing'] },
+      { path: '/iuran?tab=laporan', label: 'Laporan arus kas & iuran', icon: 'bar-chart', anyOf: ['report.financial'] },
     ] },
     { path: '/pengeluaran', label: 'Pengeluaran gedung', icon: 'money-bag', glyph: Wallet, anyOf: ['expense.manage'] },
   ] },
@@ -65,54 +71,55 @@ export const TENANT_MENU: MenuGroup[] = [
       { path: '/komplain', label: 'Komplain', icon: 'bell', anyOf: ['complaint.manage'] },
       { path: '/pengumuman', label: 'Pengumuman', icon: 'bell', anyOf: ['announcement.manage'] },
       { path: '/serah-terima', label: 'Serah terima shift', icon: 'receipt', anyOf: ['shift.handover'] },
+      { path: '/tamu?tab=laporan', label: 'Laporan tamu', icon: 'bar-chart', anyOf: ['report.operational'] },
+      { path: '/komplain?tab=laporan', label: 'Laporan komplain', icon: 'bar-chart', anyOf: ['report.operational'] },
     ] },
-    { path: '/fasilitas', label: 'Pesan fasilitas', icon: 'spiral-calendar', glyph: CalendarCheck, anyOf: ['facility.book', 'facility.manage', 'facility.approve'] },
-    { path: '/parkir', label: 'Parkir', icon: 'key', glyph: Car, anyOf: ['parking.operate', 'parking.member', 'parking.manage'] },
+    { label: 'Fasilitas', icon: 'spiral-calendar', glyph: CalendarCheck, children: [
+      { path: '/fasilitas', label: 'Pesan fasilitas', icon: 'spiral-calendar', anyOf: ['facility.book', 'facility.manage', 'facility.approve'] },
+      { path: '/fasilitas?tab=laporan', label: 'Laporan fasilitas', icon: 'bar-chart', anyOf: ['report.operational'] },
+    ] },
+    { label: 'Parkir', icon: 'key', glyph: Car, children: [
+      { path: '/parkir', label: 'Kelola parkir', icon: 'key', anyOf: ['parking.operate', 'parking.member', 'parking.manage'] },
+      { path: '/parkir?tab=laporan', label: 'Laporan parkir', icon: 'bar-chart', anyOf: ['report.financial'] },
+    ] },
   ] },
   { label: 'Teknisi & keamanan', items: [
     { label: 'Perbaikan', icon: 'hammer-and-wrench', glyph: Wrench, children: [
       { path: '/maintenance', label: 'Daftar perbaikan', icon: 'hammer-and-wrench', anyOf: ['maintenance.create', 'maintenance.manage'] },
       { path: '/maintenance?tab=jadwal', label: 'Jadwal perawatan rutin', icon: 'spiral-calendar', anyOf: ['maintenance.manage'] },
       { path: '/spare-part', label: 'Suku cadang', icon: 'package', anyOf: ['sparepart.manage'] },
+      { path: '/teknisi', label: 'Data teknisi', icon: 'hammer-and-wrench', anyOf: ['user.manage'] },
+      { path: '/maintenance?tab=laporan', label: 'Laporan perbaikan', icon: 'bar-chart', anyOf: ['report.operational'] },
     ] },
     { label: 'Aset gedung', icon: 'package', glyph: Boxes, children: [
       { path: '/aset', label: 'Daftar aset', icon: 'package', anyOf: ['asset.view'] },
       { path: '/aset?tab=inspeksi', label: 'Hasil pemeriksaan', icon: 'receipt', anyOf: ['asset.view'] },
       { path: '/aset?tab=opname', label: 'Hitung fisik aset', icon: 'magnifying-glass-tilted-left', anyOf: ['asset.view'] },
+      { path: '/aset?tab=laporan', label: 'Laporan aset', icon: 'bar-chart', anyOf: ['report.operational'] },
     ] },
     { label: 'Keamanan', icon: 'shield', glyph: ShieldCheck, children: [
-      { path: '/pos-jaga', label: 'Pos jaga', icon: 'door', anyOf: ['gate.log'] },
+      { path: '/satpam', label: 'Data satpam', icon: 'identification-card', anyOf: ['user.manage'] },
       { path: '/jadwal-shift', label: 'Jadwal shift satpam', icon: 'calendar', anyOf: ['security.manage', 'security.patrol'] },
-      { path: '/patroli', label: 'Hasil patroli', icon: 'shield', anyOf: ['security.patrol', 'security.manage'] },
+      // disembunyikan sementara
+      // { path: '/pos-jaga', label: 'Pos jaga', icon: 'door', anyOf: ['gate.log'] },
+      { path: '/patroli?tab=jenis', label: 'Kategori aktivitas', icon: 'shield', anyOf: ['security.manage'] },
+      { path: '/patroli?tab=titik', label: 'Lokasi patroli', icon: 'shield', anyOf: ['security.manage'] },
       { path: '/patroli?tab=jadwal', label: 'Jadwal patroli', icon: 'spiral-calendar', anyOf: ['security.patrol', 'security.manage'] },
-      { path: '/patroli/scan', label: 'Mulai patroli', icon: 'shield', anyOf: ['security.patrol'] },
-      { path: '/patroli?tab=cctv', label: 'Cek CCTV', icon: 'desktop-computer', anyOf: ['security.patrol', 'security.manage'] },
+      { path: '/patroli', label: 'Hasil patroli', icon: 'shield', anyOf: ['security.patrol', 'security.manage'] },
+      { path: '/patroli?tab=laporan', label: 'Laporan patroli', icon: 'bar-chart', anyOf: ['report.operational'] },
+      // disembunyikan sementara
+      // { path: '/patroli/scan', label: 'Mulai patroli', icon: 'shield', anyOf: ['security.patrol'] },
+      // { path: '/patroli?tab=cctv', label: 'Cek CCTV', icon: 'desktop-computer', anyOf: ['security.patrol', 'security.manage'] },
       { path: '/kejadian', label: 'Kejadian & darurat', icon: 'bell', anyOf: ['incident.report'] },
       { path: '/barang-temuan', label: 'Barang hilang & temuan', icon: 'magnifying-glass-tilted-left', anyOf: ['lostfound.manage'] },
+      { path: '/kejadian?tab=laporan', label: 'Laporan kejadian', icon: 'bar-chart', anyOf: ['report.operational'] },
     ] },
   ] },
-  { label: 'Laporan & pengaturan', items: [
-    { label: 'Laporan', icon: 'bar-chart', glyph: ChartColumn, children: [
-      { path: '/laporan', label: 'Pendapatan sewa', icon: 'chart-increasing', anyOf: ['report.financial'] },
-      { path: '/laporan/keuangan', label: 'Tagihan & deposit', icon: 'money-bag', anyOf: ['report.financial'] },
-      { path: '/laporan/keuangan-gedung', label: 'Arus kas & iuran', icon: 'classical-building', anyOf: ['report.financial'] },
-      { path: '/laporan/booking', label: 'Booking & sewa', icon: 'calendar', anyOf: ['report.operational', 'report.financial'] },
-      { path: '/laporan/unit', label: 'Hunian unit', icon: 'door', anyOf: ['report.operational', 'report.financial'] },
-      { path: '/laporan/penyewa', label: 'Penyewa & tamu', icon: 'people-hugging', anyOf: ['report.operational'] },
-      { path: '/laporan/kinerja', label: 'Kinerja petugas', icon: 'people-hugging', anyOf: ['report.operational'] },
-      { path: '/laporan/maintenance', label: 'Maintenance', icon: 'hammer-and-wrench', anyOf: ['report.operational'] },
-      { path: '/laporan/aset', label: 'Aset', icon: 'package', anyOf: ['report.operational'] },
-      { path: '/laporan/komplain', label: 'Komplain', icon: 'bell', anyOf: ['report.operational'] },
-      { path: '/laporan/fasilitas', label: 'Fasilitas', icon: 'spiral-calendar', anyOf: ['report.operational'] },
-      { path: '/laporan/patroli', label: 'Patroli', icon: 'shield', anyOf: ['report.operational'] },
-      { path: '/laporan/keamanan', label: 'Kejadian keamanan', icon: 'shield', anyOf: ['report.operational'] },
-      { path: '/laporan/parkir', label: 'Parkir', icon: 'key', anyOf: ['report.financial'] },
-    ] },
+  { label: 'Petugas & pengaturan', items: [
     { label: 'Petugas & akses', icon: 'shield', glyph: UserCog, children: [
       { path: '/pengguna', label: 'Akun & hak akses', icon: 'shield', anyOf: ['user.manage'] },
-      { path: '/satpam', label: 'Data satpam', icon: 'identification-card', anyOf: ['user.manage'] },
-      { path: '/teknisi', label: 'Data teknisi', icon: 'hammer-and-wrench', anyOf: ['user.manage'] },
-      { path: '/kebersihan', label: 'Data petugas kebersihan', icon: 'people-hugging', anyOf: ['user.manage'] },
+      { path: '/kebersihan', label: 'Petugas kebersihan', icon: 'people-hugging', anyOf: ['user.manage'] },
+      { path: '/laporan/kinerja', label: 'Kinerja petugas', icon: 'bar-chart', anyOf: ['report.operational'] },
       { path: '/aktivitas', label: 'Riwayat aktivitas', icon: 'magnifying-glass-tilted-left', anyOf: ['activity.view'] },
     ] },
     { label: 'Pengaturan', icon: 'gear', glyph: Settings, children: [

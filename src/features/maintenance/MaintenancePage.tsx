@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Attachments } from '@/components/Attachments';
@@ -8,6 +8,7 @@ import { Card, Chip, ErrorState, Modal, PageHeader, useToast } from '@/component
 import { DataTable, Form, NumberField, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
 import { ListFilters, useFilters } from '@/components/ListFilters';
 import { pageTitle } from '@/features/guide/intros';
+import { DetailReports } from '@/features/reports/DetailReports';
 import { api, post } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fd, rp } from '@/lib/format';
@@ -30,18 +31,22 @@ const transitions: Record<string, [string, string][]> = {
 const DONE = ['COMPLETED', 'VERIFIED', 'CLOSED'];
 export const place = (row: { unitNumber?: string | null; location?: string | null }) => row.unitNumber ? `Unit ${row.unitNumber}` : row.location ?? '—';
 
-/** Menu Maintenance: tab Tiket dan Jadwal preventive (?tab=jadwal). */
+const TABS = [['', 'Daftar perbaikan', ''], ['jadwal', 'Jadwal perawatan rutin', ''], ['laporan', 'Laporan', 'report.operational']] as const;
+
+/** Menu Maintenance: tab Tiket, Jadwal preventive (?tab=jadwal), dan laporan perbaikan (?tab=laporan). */
 export function MaintenancePage() {
   const router = useRouter();
-  const schedules = useSearchParams().get('tab') === 'jadwal';
+  const { can } = useAuth();
+  const requested = useSearchParams().get('tab') ?? '';
+  const tabs = TABS.filter(([, , permission]) => !permission || can(permission));
+  const tab = tabs.some(([value]) => value === requested) ? requested : '';
   return <>
-    <PageHeader title={pageTitle('/maintenance', schedules ? 'jadwal' : '')} subtitle="Perbaikan unit dan area bersama, serta perawatan berkala yang membuat tiket otomatis." />
+    <PageHeader title={pageTitle('/maintenance', tab)} subtitle="Perbaikan unit dan area bersama, serta perawatan berkala yang membuat tiket otomatis." />
     <div className="tabs mb-4" role="tablist" aria-label="Tampilan maintenance">
-      {[['', 'Daftar perbaikan'], ['jadwal', 'Jadwal perawatan rutin']].map(([value, label]) => <button key={value} type="button" role="tab"
-        aria-selected={schedules === (value === 'jadwal')} className={schedules === (value === 'jadwal') ? 'on' : ''}
+      {tabs.map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value} className={tab === value ? 'on' : ''}
         onClick={() => router.replace(value ? `/maintenance?tab=${value}` : '/maintenance', { scroll: false })}>{label}</button>)}
     </div>
-    {schedules ? <SchedulesTab /> : <TicketsTab />}
+    {tab === 'jadwal' ? <SchedulesTab /> : tab === 'laporan' ? <Suspense><DetailReports keys={['maintenance']} /></Suspense> : <TicketsTab />}
   </>;
 }
 

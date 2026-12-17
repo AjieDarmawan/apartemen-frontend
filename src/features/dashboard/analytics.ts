@@ -106,11 +106,11 @@ export function reportCards({ period: { days }, financial: f, operational: o }: 
     const patrolled = c.patrol.safe + c.patrol.issues + c.patrol.missed;
     const slots = c.patrol.slotsDone + c.patrol.slotsMissed;
     cards.push(
-      { href: '/laporan/booking', title: 'Booking & sewa', icon: CalendarDays, label: 'Booking baru yang terkonfirmasi', value: num(c.booking.sold), trend: { now: c.booking.sold, before: p.booking.sold, good: 'up' },
+      { href: '/laporan/booking', title: 'Booking', icon: CalendarDays, label: 'Booking baru yang terkonfirmasi', value: num(c.booking.sold), trend: { now: c.booking.sold, before: p.booking.sold, good: 'up' },
         facts: [['Total malam disewa', num(c.booking.nights)], ['Berakhir dalam 30 hari ke depan', num(now.expiring)]] },
       { href: '/laporan/unit', title: 'Hunian unit', icon: Building2, label: 'Tingkat hunian', value: `${num(c.occupancy)}%`, trend: { now: c.occupancy, before: p.occupancy, good: 'up', points: true },
         facts: [['Dihuni hari ini', `${now.units.occupied} dari ${now.units.active} unit`], ['Kosong, siap disewa', `${now.units.available} unit`]] },
-      { href: '/laporan/penyewa?laporan=visitors', title: 'Penyewa & tamu', icon: Users, label: 'Kunjungan tamu', value: num(c.visitors), trend: { now: c.visitors, before: p.visitors },
+      { href: '/laporan/tamu', title: 'Tamu', icon: Users, label: 'Kunjungan tamu', value: num(c.visitors), trend: { now: c.visitors, before: p.visitors },
         facts: [['Penyewa terdaftar', num(now.guests)], ['Rata-rata per hari', num(c.visitors / days)]] },
       { href: '/laporan/kinerja', title: 'Kinerja petugas', icon: UserCog, label: 'Pekerjaan yang dicatat petugas', value: num(c.staff.actions), trend: { now: c.staff.actions, before: p.staff.actions },
         facts: [['Petugas yang mencatat', `${c.staff.active} dari ${c.staff.total} orang`], ['Paling banyak mencatat', c.staff.top?.key ?? '—']] },
@@ -122,7 +122,7 @@ export function reportCards({ period: { days }, financial: f, operational: o }: 
         facts: [['Selesai tepat waktu', c.complaints.resolved ? `${pct(c.complaints.slaMet, c.complaints.resolved)}%` : '—'], ['Nilai dari pelapor', c.complaints.rating ? `${num(c.complaints.rating)} dari 5` : '—']] },
       { href: '/laporan/fasilitas', title: 'Fasilitas', icon: CalendarCheck, label: 'Reservasi yang jadi dipakai', value: num(c.facilities.used), trend: { now: c.facilities.used, before: p.facilities.used, good: 'up' },
         facts: [['Lama dipakai', `${num(c.facilities.hours)} jam`], ['Pendapatan', money(c.facilities.revenue)]] },
-      { href: '/laporan/patroli', title: 'Patroli', icon: Footprints, label: 'Titik patroli yang aman', value: patrolled ? `${pct(c.patrol.safe, patrolled)}%` : '—', trend: patrolled ? { now: pct(c.patrol.safe, patrolled), before: pct(p.patrol.safe, p.patrol.safe + p.patrol.issues + p.patrol.missed), good: 'up', points: true } : undefined,
+      { href: '/laporan/patroli', title: 'Patroli', icon: Footprints, label: 'Lokasi patroli yang aman', value: patrolled ? `${pct(c.patrol.safe, patrolled)}%` : '—', trend: patrolled ? { now: pct(c.patrol.safe, patrolled), before: pct(p.patrol.safe, p.patrol.safe + p.patrol.issues + p.patrol.missed), good: 'up', points: true } : undefined,
         facts: [['Jadwal dijalankan', slots ? `${c.patrol.slotsDone} dari ${slots}` : '—'], ['Ada masalah', `${c.patrol.issues} kali`], ['Titik tidak dipindai', `${c.patrol.missed} kali`]] },
       { href: '/laporan/keamanan', title: 'Kejadian keamanan', icon: ShieldAlert, label: 'Kejadian yang dilaporkan', value: num(c.incidents.count), trend: { now: c.incidents.count, before: p.incidents.count, good: 'down' },
         facts: [['Belum selesai', num(c.incidents.open)], ['Darurat', num(c.incidents.emergency)]] },

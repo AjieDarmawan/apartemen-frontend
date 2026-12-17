@@ -26,7 +26,7 @@ const ALL_PHASES: Phase[] = [
       { actor: 'admin', title: 'Masukkan gedung & unit', icon: 'office-building', detail: 'Properti, lalu tower dan lantai, tipe unit, dan terakhir unitnya.', path: '/properti' },
       { actor: 'admin', title: 'Isi harga sewa', icon: 'money-bag', detail: 'Harga dan deposit tiap jenis sewa. Bisa dibedakan per tower, lantai, atau unit. Jenis sewa baru ditambahkan di [Jenis sewa].', path: '/harga' },
       { actor: 'admin', title: 'Buat akun petugas', icon: 'people-hugging', detail: 'Satu orang satu akun, dengan role sesuai tugasnya. Satpam ditambahkan di [Data satpam].', path: '/pengguna' },
-      { actor: 'property_manager', title: 'Siapkan patroli', icon: 'shield', detail: 'Cek [Jenis patroli] (keamanan, kebersihan), buat titik patroli per jenis, cetak QR-nya, tempel di lokasi, lalu isi [Jadwal patroli].', path: '/patroli?tab=titik' },
+      { actor: 'property_manager', title: 'Siapkan patroli', icon: 'shield', detail: 'Cek [Kategori aktivitas] (keamanan, kebersihan), buat lokasi patroli per kategori, cetak QR-nya, tempel di lokasi, lalu isi [Jadwal patroli].', path: '/patroli?tab=titik' },
       { actor: 'finance', title: 'Isi pemilik & tarif', icon: 'receipt', detail: 'Pemilik tiap unit dulu, lalu tarif iuran, listrik, air, dan parkir.', path: '/pemilik' },
     ], cases: [
       ['Tombol [Tambah unit] belum aktif', 'Buat dulu minimal satu lantai dan satu tipe unit.'],
@@ -122,7 +122,7 @@ const ALL_PHASES: Phase[] = [
       { actor: 'security', title: 'Pindai setiap titik', icon: 'identification-card', detail: 'Datangi titiknya, pindai QR, lalu pilih [Aman] atau [Ada masalah]. Temuan bisa difoto.', path: '/patroli/scan' },
       { actor: 'security', title: 'Selesaikan ronde', icon: 'shield', detail: 'Klik [Selesaikan ronde]. Titik yang terlewat wajib diberi alasan.', path: '/patroli/scan' },
       { actor: 'property_manager', title: 'Tindak lanjuti temuan', icon: 'bell', detail: 'Buka [Detail] ronde. Temuan yang perlu diurus dijadikan laporan kejadian.', path: '/patroli' },
-      { actor: 'property_manager', title: 'Cek laporan', icon: 'bar-chart', detail: 'Lihat titik yang sering bermasalah dan jadwal yang terlewat.', path: '/laporan/patroli' },
+      { actor: 'property_manager', title: 'Cek laporan', icon: 'bar-chart', detail: 'Lihat titik yang sering bermasalah dan jadwal yang terlewat.', path: '/patroli?tab=laporan' },
     ], cases: [
       ['Patroli tidak dimulai sampai batas toleransi', 'Jadwalnya tercatat terlewat dan SPV diberi tahu.'],
       ['Satpam memindai jauh dari titiknya', 'Tetap tercatat, tetapi ditandai dan SPV diberi tahu.'],
@@ -175,8 +175,8 @@ const ALL_PHASES: Phase[] = [
     ] },
     { key: 'laporan', title: 'Pengeluaran & laporan', icon: 'bar-chart', goal: 'Uang masuk dan keluar lengkap, lalu hasilnya dibaca pengambil keputusan.', steps: [
       { actor: 'finance', title: 'Catat pengeluaran', icon: 'receipt', detail: 'Isi kategori, jumlah, dan tanggal, lalu lampirkan notanya.', path: '/pengeluaran' },
-      { actor: 'finance', title: 'Periksa tagihan', icon: 'magnifying-glass-tilted-left', detail: 'Lihat tagihan yang belum dibayar dan deposit yang belum dikembalikan.', path: '/laporan/keuangan' },
-      { actor: 'finance', title: 'Periksa arus kas', icon: 'money-bag', detail: 'Cocokkan uang masuk dan keluar dengan rekening, lalu unduh ke Excel bila perlu.', path: '/laporan/keuangan-gedung' },
+      { actor: 'finance', title: 'Periksa tagihan', icon: 'magnifying-glass-tilted-left', detail: 'Lihat tagihan yang belum dibayar dan deposit yang belum dikembalikan.', path: '/pembayaran?tab=laporan' },
+      { actor: 'finance', title: 'Periksa arus kas', icon: 'money-bag', detail: 'Cocokkan uang masuk dan keluar dengan rekening, lalu unduh ke Excel bila perlu.', path: '/iuran?tab=laporan' },
       { actor: 'owner', title: 'Baca hasilnya', icon: 'chart-increasing', detail: 'Buka Dashboard, pilih periode, baca [Analisa], lalu klik grafiknya untuk melihat rincian.', path: '/dasbor' },
     ], cases: [
       ['Salah catat pengeluaran', 'Klik [Batalkan] dan tulis alasannya. Jejaknya tetap tersimpan.'],
@@ -196,7 +196,7 @@ export const ACTORS: Record<Actor, ActorGuide> = {
   admin: { name: 'Admin', color: '--vio', role: 'Tenant Administrator', app: 'Web dan aplikasi HP', summary: 'Menyiapkan data, akun, dan aturan. Bisa membuka semua menu.', daily: [
     { when: 'Awal hari', tasks: [['Baca bagian Analisa, dahulukan yang merah', '/dasbor'], ['Cek komplain yang lewat batas waktu', '/komplain'], ['Verifikasi pembayaran yang menunggu', '/pembayaran'], ['Proses pengembalian deposit', '/deposit']] },
     { when: 'Saat dibutuhkan', tasks: [['Tambah atau nonaktifkan akun petugas', '/pengguna'], ['Ubah data gedung atau unit', '/properti'], ['Ubah harga atau deposit', '/harga'], ['Ubah aturan sewa', '/pengaturan']] },
-    { when: 'Berkala', tasks: [['Periksa jejak kerja petugas', '/aktivitas'], ['Terbitkan tagihan iuran bulanan', '/iuran'], ['Catat pengeluaran', '/pengeluaran'], ['Baca laporan pendapatan', '/laporan']] },
+    { when: 'Berkala', tasks: [['Periksa jejak kerja petugas', '/aktivitas'], ['Terbitkan tagihan iuran bulanan', '/iuran'], ['Catat pengeluaran', '/pengeluaran'], ['Baca laporan pendapatan', '/pembayaran?tab=pendapatan']] },
   ], limits: ['Tidak bisa mengganti role atau menonaktifkan akunnya sendiri.'] },
   property_manager: { name: 'Supervisor', color: '--blu', role: 'Supervisor (SPV)', app: 'Web dan aplikasi HP', summary: 'Mengawasi operasional: menyetujui, menugaskan, dan memeriksa hasil kerja.', daily: [
     { when: 'Awal hari', tasks: [['Baca Analisa dan pekerjaan yang belum selesai', '/dasbor'], ['Lihat patroli semalam', '/patroli'], ['Pastikan jadwal jaga terisi', '/jadwal-shift']] },
@@ -210,7 +210,7 @@ export const ACTORS: Record<Actor, ActorGuide> = {
   ], limits: ['Diskon di atas batas harus disetujui SPV atau Admin.', 'Tidak bisa menyetujui pengembalian deposit.'] },
   finance: { name: 'Finance', color: '--amb', role: 'Finance', app: 'Web dan aplikasi HP', summary: 'Memastikan uang masuk dan keluar benar, serta menagih iuran gedung.', daily: [
     { when: 'Setiap hari', tasks: [['Verifikasi pembayaran yang menunggu', '/pembayaran'], ['Proses pengembalian deposit', '/deposit'], ['Catat pengeluaran', '/pengeluaran']] },
-    { when: 'Setiap bulan', tasks: [['Terbitkan tagihan iuran setelah meteran lengkap', '/iuran'], ['Tagih yang lewat jatuh tempo', '/laporan/keuangan'], ['Perpanjang langganan parkir', '/parkir'], ['Periksa arus kas', '/laporan/keuangan-gedung']] },
+    { when: 'Setiap bulan', tasks: [['Terbitkan tagihan iuran setelah meteran lengkap', '/iuran'], ['Tagih yang lewat jatuh tempo', '/pembayaran?tab=laporan'], ['Perpanjang langganan parkir', '/parkir'], ['Periksa arus kas', '/iuran?tab=laporan']] },
   ], limits: ['Tidak membuat booking dan tidak memproses check-in atau check-out.'] },
   maintenance: { name: 'Teknisi', color: '--cya', role: 'Maintenance', app: 'Aplikasi HP dan web', summary: 'Mengerjakan perbaikan, perawatan rutin, dan mencatat meteran.', daily: [
     { when: 'Awal hari', tasks: [['Lihat tiket yang ditugaskan', '/maintenance']] },
@@ -228,7 +228,7 @@ export const ACTORS: Record<Actor, ActorGuide> = {
     { when: 'Akhir shift', tasks: [['Hitung kas parkir dan kirim serah terima', '/serah-terima']] },
   ], limits: ['Langganan member dibayar ke Resepsionis, bukan di gerbang.'] },
   owner: { name: 'Manajemen', color: '--gry', role: 'Owner / Management', app: 'Web dan aplikasi HP', summary: 'Memantau hasil usaha dan kondisi gedung. Hanya melihat, tidak mengubah data.', daily: [
-    { when: 'Kapan saja', tasks: [['Baca Analisa dan grafik', '/dasbor'], ['Lihat tingkat hunian', '/laporan/unit'], ['Lihat pendapatan sewa', '/laporan']] },
+    { when: 'Kapan saja', tasks: [['Baca Analisa dan grafik', '/dasbor'], ['Lihat tingkat hunian', '/unit?tab=laporan'], ['Lihat pendapatan sewa', '/pembayaran?tab=pendapatan']] },
   ], limits: ['Tidak bisa mencatat atau menyetujui apa pun.'] },
   resident: { name: 'Penghuni', color: '--brn', role: 'Penghuni', app: 'Aplikasi HP', summary: 'Penyewa atau pemilik unit. Masuk ke aplikasi HP dengan kode aktivasi dari Resepsionis.', daily: [
     { when: 'Yang bisa dilakukan', tasks: [['Melihat tagihan dan mengirim bukti transfer'], ['Mengundang tamu dengan QR'], ['Mengirim komplain atau memanggil teknisi'], ['Memesan fasilitas'], ['Melihat paket dan pengumuman']] },

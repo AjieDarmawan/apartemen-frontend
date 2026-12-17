@@ -304,7 +304,7 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Klik [Edit] untuk mengubah datanya, atau [Nonaktifkan] bila petugas berhenti bekerja.' },
     ],
     tips: [
-      { text: 'Titik dan checklist kebersihan diatur di menu Titik patroli dengan jenis Kebersihan.' },
+      { text: 'Lokasi dan checklist kebersihan diatur di menu Lokasi patroli dengan kategori Kebersihan.' },
       { text: 'Petugas yang dinonaktifkan tapi masih ditunjuk di [Jadwal patroli] perlu diganti petugasnya di sana.' },
     ],
     next: ['/patroli?tab=titik', '/patroli'],
@@ -391,7 +391,7 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Pakai tombol [Lewat batas waktu] dan [Tugas saya] di atas daftar untuk menyaring cepat.' },
       { text: 'Target waktu per prioritas diatur di Pengaturan.', need: ['settings.manage'] },
     ],
-    next: ['/maintenance', '/serah-terima', '/laporan/komplain'],
+    next: ['/maintenance', '/serah-terima', '/komplain?tab=laporan'],
   },
   '/pengumuman': {
     title: 'Pengumuman',
@@ -478,7 +478,7 @@ export const GUIDES: Record<string, Guide> = {
       { text: '[Buat tiket sekarang] di jadwal menerbitkan tiket jatuh tempo berikutnya lebih awal.', need: ['maintenance.manage'] },
       { text: 'Membuat tiket tidak mengubah status unit. Kalau unitnya tidak bisa dihuni, ubah ke Sedang diperbaiki di menu Status unit. Setelah semua tiketnya diverifikasi, unit otomatis pindah ke Sedang dibersihkan.', need: ['unit.status.update'] },
     ],
-    next: ['/unit', '/komplain', '/laporan/maintenance'],
+    next: ['/unit', '/komplain', '/maintenance?tab=laporan'],
   },
 
   '/spare-part': {
@@ -516,7 +516,7 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Pilih Aset terdaftar saat membuat tiket atau jadwal perawatan rutin, supaya riwayat dan biayanya masuk ke aset itu.' },
       { text: 'Sistem mengingatkan garansi yang akan habis dalam 30 hari.' },
     ],
-    next: ['/maintenance', '/laporan/aset'],
+    next: ['/maintenance', '/aset?tab=laporan'],
   },
 
   '/fasilitas': {
@@ -539,7 +539,7 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Fasilitas eksklusif (meeting room, ballroom) hanya satu pemesan per waktu; fasilitas bersama (kolam, gym) dibatasi total orang.' },
       { text: 'Membatalkan reservasi yang sudah dibayar: uang bisa hangus, atau dikembalikan oleh SPV/admin.' },
     ],
-    next: ['/laporan'],
+    next: ['/pembayaran?tab=pendapatan'],
   },
   '/pos-jaga': {
     title: 'Pos jaga',
@@ -563,6 +563,7 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Klik [Lapor kejadian], pilih jenis dan tingkat, isi lokasi, waktu, dan apa yang terjadi, lalu simpan.' },
       { text: 'Untuk keadaan darurat klik [Darurat]: cukup isi jenis, lokasi, dan uraian singkat.' },
       { text: 'Buka [Detail] untuk menambah foto atau dokumen kejadian.' },
+      { text: 'Buka tab [Laporan] untuk rekap kejadian per periode: jenis, tingkat, lokasi, dan penyelesaiannya.', need: ['report.operational'] },
       { text: 'Kepala keamanan, SPV, atau admin mencatat [Tambah tindak lanjut] lalu [Tutup kejadian] dengan penyelesaiannya.', need: ['security.manage'] },
     ],
     statuses: [
@@ -574,29 +575,29 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Kejadian darurat atau Kritis langsung diberitahukan ke semua petugas keamanan, SPV, dan admin; tingkat Tinggi ke kepala keamanan, SPV, dan admin.' },
       { text: 'Temuan patroli bisa langsung dijadikan laporan kejadian saat memindai titik.' },
     ],
-    next: ['/pos-jaga', '/patroli', '/laporan/keamanan'],
+    next: ['/pos-jaga', '/patroli', '/kejadian?tab=laporan'],
   },
   '/patroli': {
     title: 'Patroli & CCTV',
     purpose: 'Memastikan ronde patroli benar-benar melewati semua titik, dan memeriksa kondisi kamera CCTV.',
     steps: [
-      { text: 'Di tab [Jenis patroli], atur jenis seperti Keamanan dan Kebersihan: checklist bawaannya dan role yang menjalankannya. Tambah jenis baru bila perlu, mis. Taman atau Kolam renang.', need: ['security.manage'] },
-      { text: 'Admin/SPV menambah titik patroli di tab [Titik patroli]: pilih jenisnya, dan checklist bawaan jenis itu langsung terisi. Ubah checklist-nya bila titik ini perlu dicek berbeda. Lalu klik [Cetak semua QR] dan tempel QR di setiap titik.', need: ['security.manage'] },
-      { text: 'Di [Titik patroli], klik [Atur lokasi] untuk menyimpan koordinat dan radius titik. Petugas yang memindai dari luar radius akan ditandai dan atasannya diberi tahu.', need: ['security.manage'] },
-      { text: 'Di tab [Jadwal patroli], klik [Tambah jadwal]: pilih jenis patroli, isi jam patroli, hari, toleransi, dan petugasnya. Jam yang lewat batas tanpa ronde tercatat terlewat.', need: ['security.manage'] },
-      { text: 'Petugas memilih properti dan jenis patroli, lalu klik [Mulai patroli]. Petugas hanya melihat jenis patroli untuk role-nya.', need: ['security.patrol'] },
+      { text: 'Di tab [Kategori aktivitas], atur kategori seperti Keamanan dan Kebersihan: checklist bawaannya dan role yang menjalankannya. Tambah kategori baru bila perlu, mis. Taman atau Kolam renang.', need: ['security.manage'] },
+      { text: 'Admin/SPV menambah lokasi patroli di tab [Lokasi patroli]: pilih kategorinya, dan checklist bawaan kategori itu langsung terisi. Ubah checklist-nya bila lokasi ini perlu dicek berbeda. Lalu klik [Cetak semua QR] dan tempel QR di setiap titik.', need: ['security.manage'] },
+      { text: 'Di [Lokasi patroli], klik [Atur lokasi] untuk menyimpan koordinat dan radius lokasi. Petugas yang memindai dari luar radius akan ditandai dan atasannya diberi tahu.', need: ['security.manage'] },
+      { text: 'Di tab [Jadwal patroli], klik [Tambah jadwal]: pilih kategori aktivitas, isi jam patroli, hari, toleransi, dan petugasnya. Jam yang lewat batas tanpa ronde tercatat terlewat.', need: ['security.manage'] },
+      { text: 'Petugas memilih properti dan kategori aktivitas, lalu klik [Mulai patroli]. Petugas hanya melihat kategori aktivitas untuk role-nya.', need: ['security.patrol'] },
       { text: 'Di setiap titik, pindai QR (atau ketik kodenya), centang checklist titik itu, lalu klik [Catat titik]. Item yang tidak dicentang berarti ada masalah dan wajib diberi catatan.', need: ['security.patrol'] },
       { text: 'Setelah semua titik, klik [Selesaikan ronde]. Titik yang terlewat wajib dijelaskan di catatan.', need: ['security.patrol'] },
       { text: 'Buka [Detail] ronde untuk melihat foto temuan. Temuan yang belum dilaporkan bisa dijadikan kejadian dengan [Buat laporan kejadian].', need: ['security.manage'] },
       { text: 'Di tab [Cek CCTV], klik [Cek] pada kamera dan catat kondisinya.' },
-      { text: 'Klik [Laporan patroli] untuk melihat titik mana yang aman, bermasalah, atau terlewat.', need: ['report.operational'] },
+      { text: 'Buka tab [Laporan] untuk melihat titik mana yang aman, bermasalah, atau terlewat.', need: ['report.operational'] },
     ],
     tips: [
       { text: 'Ronde memenuhi jadwal bila dimulai antara 15 menit sebelum jamnya sampai batas toleransi.' },
       { text: 'Satu petugas hanya bisa menjalankan satu ronde pada satu waktu.' },
       { text: 'Kamera yang dicatat mati atau rusak otomatis dibuatkan tiket maintenance berprioritas tinggi, sekali selama tiketnya masih terbuka.' },
     ],
-    next: ['/kejadian', '/maintenance', '/laporan/patroli'],
+    next: ['/kejadian', '/maintenance', '/patroli?tab=laporan'],
   },
   '/patroli/scan': {
     title: 'Mulai patroli',
@@ -632,7 +633,7 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Plat ditulis apa saja ("b1234xyz", "B-1234-XYZ") tetap dianggap plat yang sama "B 1234 XYZ".' },
       { text: 'Masuk dan keluar parkir otomatis tercatat di log Pos jaga. Uang parkir masuk ke arus kas dan kas serah terima shift petugas.' },
     ],
-    next: ['/pos-jaga', '/serah-terima', '/laporan/parkir'],
+    next: ['/pos-jaga', '/serah-terima', '/parkir?tab=laporan'],
   },
   '/barang-temuan': {
     title: 'Barang hilang & temuan',
@@ -701,7 +702,7 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Pengeluaran tunai ikut mengurangi kas tunai seharusnya di serah terima shift petugas yang mencatatnya.' },
       { text: 'Lihat ringkasannya di Laporan › Arus kas & iuran.' },
     ],
-    next: ['/laporan'],
+    next: ['/pembayaran?tab=pendapatan'],
   },
   '/pembayaran': {
     title: 'Tagihan & pembayaran',
@@ -728,7 +729,7 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Bila pemeriksaan petugas kedua aktif, pembayaran yang Anda catat sendiri diverifikasi petugas lain.', need: ['payment.verify'] },
       { text: 'Booking otomatis terkonfirmasi setelah pembayaran yang diterima memenuhi syarat DP atau lunas.' },
     ],
-    next: ['/booking', '/deposit', '/laporan'],
+    next: ['/booking', '/deposit', '/pembayaran?tab=pendapatan'],
   },
   '/deposit': {
     title: 'Deposit & denda',
@@ -770,25 +771,22 @@ export const GUIDES: Record<string, Guide> = {
   },
   '/laporan': {
     title: 'Laporan',
-    purpose: 'Melihat hasil usaha dan data operasional. Pilih jenis laporan di submenu Laporan.',
+    purpose: 'Setiap laporan ada di menu kerjanya masing-masing, dengan nama Laporan …: misalnya Laporan booking di menu Booking dan Laporan parkir di menu Parkir.',
     steps: [
-      { text: '[Pendapatan sewa]: uang sewa diterima, booking baru, tingkat hunian, dan unit yang paling banyak dibooking.', need: ['report.financial'] },
-      { text: '[Tagihan & deposit]: transaksi pembayaran, tagihan belum dibayar, deposit, denda & biaya, dan pengembalian deposit.', need: ['report.financial'] },
-      { text: '[Booking & sewa]: booking baru, semua booking, check-in, check-out, dan sewa yang akan berakhir.' },
-      { text: '[Hunian unit]: status unit hari ini, serta pendapatan dan hunian tiap unit.' },
-      { text: '[Penyewa & tamu] dan [Maintenance]: daftar penyewa, kunjungan tamu, dan tiket perbaikan.', need: ['report.operational'] },
-      { text: '[Kinerja petugas]: check-in/out, pembayaran, tamu, paket, komplain selesai (dan ketepatan waktunya), tiket selesai, patroli, dan log pos jaga per petugas.', need: ['report.operational'] },
-      { text: '[Patroli]: hasil setiap titik yang dipindai satpam (aman, ada masalah, terlewat), titik yang perlu perhatian, kepatuhan jadwal, dan rekap ronde.', need: ['report.operational'] },
-      { text: '[Aset]: nilai perolehan, penyusutan, nilai buku, kondisi, garansi, dan biaya perbaikan setiap aset.', need: ['report.operational'] },
-      { text: 'Grafik di atas tabel mengikuti periode, filter, dan pencarian yang dipilih.' },
-      { text: 'Pilih laporan di tab atas, atur periode atau properti, lalu klik [Unduh CSV (Excel)] untuk mengolahnya.' },
+      { text: 'Uang sewa: [Laporan pendapatan sewa] (uang diterima, booking baru, hunian) dan [Laporan tagihan & deposit].', need: ['report.financial'] },
+      { text: 'Iuran gedung: [Laporan arus kas & iuran]. Parkir: [Laporan parkir].', need: ['report.financial'] },
+      { text: 'Unit: [Laporan hunian unit]. Booking: [Laporan booking].' },
+      { text: 'Penghuni & pemilik: [Laporan penyewa]. Resepsionis: [Laporan tamu] dan [Laporan komplain]. Fasilitas: [Laporan fasilitas].', need: ['report.operational'] },
+      { text: 'Perbaikan, Aset gedung, dan Keamanan: [Laporan perbaikan], [Laporan aset], [Laporan patroli], dan [Laporan kejadian].', need: ['report.operational'] },
+      { text: 'Petugas & akses: [Kinerja petugas], yaitu check-in/out, pembayaran, tamu, paket, komplain selesai, tiket selesai, patroli, dan log pos jaga per petugas.', need: ['report.operational'] },
+      { text: 'Atur periode atau properti, lalu klik [Unduh CSV (Excel)] untuk mengolahnya. Grafik mengikuti periode, filter, dan pencarian yang dipilih.' },
     ],
     tips: [
       { text: 'Pendapatan hanya menghitung pembayaran yang sudah diterima. Deposit tidak ikut dihitung karena titipan.', need: ['report.financial'] },
       { text: 'Sewa akan berakhir memakai tanggal ke depan; awalnya hari ini sampai 30 hari lagi. Hubungi penyewanya untuk perpanjangan.' },
       { text: 'Laporan status unit dan daftar penyewa menunjukkan data saat ini, jadi tidak ada pilihan tanggal.' },
     ],
-    next: ['/booking', '/pembayaran'],
+    next: ['/dasbor', '/aktivitas'],
   },
   '/notifikasi': {
     title: 'Notifikasi',

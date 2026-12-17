@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Boxes, Plus, Printer, QrCode as QrIcon, ShieldCheck, TrendingDown, TriangleAlert, Wallet } from 'lucide-react';
 import { Card, Chip, ErrorState, Kpi, Modal, PageHeader, useToast } from '@/components/ui';
 import { DataTable, QueryState, useList, useResource, useWrite } from '@/components/Workspace';
 import { ListFilters, useFilters } from '@/components/ListFilters';
 import { pageTitle } from '@/features/guide/intros';
+import { DetailReports } from '@/features/reports/DetailReports';
 import { get } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fd, rp, rpShort } from '@/lib/format';
@@ -22,17 +23,22 @@ import type { Asset, AssetSummary } from './types';
 /** QR label aset membuka halaman ini dengan ?c=KODE, jadi bisa dipindai dari kamera HP biasa. */
 const assetUrl = (tag: string) => `${(process.env.NEXT_PUBLIC_APP_URL || window.location.origin).replace(/\/$/, '')}/aset?c=${encodeURIComponent(tag)}`;
 
-/** Menu Aset: daftar aset gedung laporan inspeksi (?tab=inspeksi), dan opname fisik (?tab=opname). */
+const TABS = [['', 'Daftar aset', ''], ['inspeksi', 'Hasil pemeriksaan', ''], ['opname', 'Hitung fisik aset', ''], ['laporan', 'Laporan', 'report.operational']] as const;
+
+/** Menu Aset: daftar aset gedung, laporan inspeksi (?tab=inspeksi), opname fisik (?tab=opname), dan laporan aset (?tab=laporan). */
 export function AssetsPage() {
   const router = useRouter();
-  const tab = useSearchParams().get('tab') ?? '';
+  const { can } = useAuth();
+  const requested = useSearchParams().get('tab') ?? '';
+  const tabs = TABS.filter(([, , permission]) => !permission || can(permission));
+  const tab = tabs.some(([value]) => value === requested) ? requested : '';
   return <>
     <PageHeader title={pageTitle('/aset', tab)} subtitle="Semua barang dan peralatan gedung: lokasi, kondisi, nilai, garansi, dan riwayat perbaikannya." />
     <div className="tabs mb-4" role="tablist" aria-label="Tampilan aset">
-      {[['', 'Daftar aset'], ['inspeksi', 'Hasil pemeriksaan'], ['opname', 'Hitung fisik aset']].map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value}
+      {tabs.map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value}
         className={tab === value ? 'on' : ''} onClick={() => router.replace(value ? `/aset?tab=${value}` : '/aset', { scroll: false })}>{label}</button>)}
     </div>
-    {tab === 'opname' ? <AuditsTab /> : tab === 'inspeksi' ? <InspectionsTab /> : <AssetList />}
+    {tab === 'laporan' ? <Suspense><DetailReports keys={['assets']} /></Suspense> : tab === 'opname' ? <AuditsTab /> : tab === 'inspeksi' ? <InspectionsTab /> : <AssetList />}
   </>;
 }
 

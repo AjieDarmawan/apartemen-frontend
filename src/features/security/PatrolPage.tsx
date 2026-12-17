@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Card, Chip, ErrorState, Modal, PageHeader, useToast } from '@/components/ui';
 import { DataTable, Form, NumberField, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
 import { ListFilters, useFilters } from '@/components/ListFilters';
 import { pageTitle } from '@/features/guide/intros';
+import { DetailReports } from '@/features/reports/DetailReports';
 import { patch, post } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { usePrint } from '@/features/print/usePrint';
@@ -41,9 +42,9 @@ type Camera = {
   notes: string | null; isActive: boolean; ticket: { id: string; status: string } | null;
 };
 
-const TABS = [['', 'Hasil patroli', 'security.patrol'], ['jadwal', 'Jadwal patroli', ''], ['cctv', 'Cek CCTV', ''], ['titik', 'Titik patroli', 'security.manage'], ['jenis', 'Jenis patroli', 'security.manage']] as const;
+const TABS = [['', 'Hasil patroli', 'security.patrol'], ['laporan', 'Laporan', 'report.operational'], ['jadwal', 'Jadwal patroli', ''], ['cctv', 'Cek CCTV', ''], ['titik', 'Lokasi patroli', 'security.manage'], ['jenis', 'Kategori aktivitas', 'security.manage']] as const;
 
-/** Patroli & CCTV: ronde (?tab=), jadwal (?tab=jadwal), cek kamera (?tab=cctv), kelola titik patroli + cetak QR (?tab=titik), jenis patroli (?tab=jenis). */
+/** Patroli & CCTV: ronde (?tab=), laporan patroli (?tab=laporan), jadwal (?tab=jadwal), cek kamera (?tab=cctv), kelola lokasi patroli + cetak QR (?tab=titik), kategori aktivitas (?tab=jenis). */
 export function PatrolPage() {
   const router = useRouter();
   const { can } = useAuth();
@@ -52,12 +53,12 @@ export function PatrolPage() {
   const tab = tabs.some(([value]) => value === requested) ? requested : tabs[0]?.[0] ?? '';
   const [openRound, setOpenRound] = useState<string>();
   return <>
-    <PageHeader title={pageTitle('/patroli', tab)} subtitle="Ronde patroli dengan pindai QR di setiap titik, dan pengecekan kamera CCTV." actions={can('report.operational') && <Link className="btn" href="/laporan/patroli">Laporan patroli</Link>} />
+    <PageHeader title={pageTitle('/patroli', tab)} subtitle="Ronde patroli dengan pindai QR di setiap titik, dan pengecekan kamera CCTV." />
     <div className="tabs mb-4" role="tablist" aria-label="Tampilan patroli">
       {tabs.map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value} className={tab === value ? 'on' : ''}
         onClick={() => router.replace(value ? `/patroli?tab=${value}` : '/patroli', { scroll: false })}>{label}</button>)}
     </div>
-    {tab === 'titik' ? <CheckpointsTab /> : tab === 'jenis' ? <PatrolTypesTab /> : tab === 'jadwal' ? <PatrolSchedulesTab onOpenRound={setOpenRound} /> : tab === 'cctv' ? <CctvTab /> : <RoundsTab />}
+    {tab === 'titik' ? <CheckpointsTab /> : tab === 'jenis' ? <PatrolTypesTab /> : tab === 'jadwal' ? <PatrolSchedulesTab onOpenRound={setOpenRound} /> : tab === 'cctv' ? <CctvTab /> : tab === 'laporan' ? <Suspense><DetailReports keys={['patrol-scans', 'patrol-slots', 'patrols']} /></Suspense> : <RoundsTab />}
     <Modal open={!!openRound} wide title="Detail ronde" onClose={() => setOpenRound(undefined)}>{openRound && <RoundDetail id={openRound} />}</Modal>
   </>;
 }
@@ -88,7 +89,7 @@ function RoundsTab() {
       {round ? <Card title={`Ronde ${round.code} · ${round.type.name}`} subtitle={`Mulai ${when(round.startedAt)} · ${round.scans.length} dari ${round.checkpointTotal} titik`} actions={<Link className="btn" href="/patroli/scan">Mode pindai HP</Link>}>
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="space-y-3">
-            <CodeInput label="Kode titik patroli" onCode={(value) => { scan.reset(); setCode(value.toUpperCase()); }} />
+            <CodeInput label="Kode lokasi patroli" onCode={(value) => { scan.reset(); setCode(value.toUpperCase()); }} />
             <div><h3 className="mb-1 text-sm font-bold">Belum dipindai ({round.remaining.length})</h3>
               {round.remaining.length ? <ul className="text-sm">{round.remaining.map((row) => <li key={row.id}>• {row.name}{row.location && <span className="text-muted"> · {row.location}</span>}</li>)}</ul> : <p className="text-sm text-muted">Semua titik sudah dipindai.</p>}
             </div>
@@ -105,7 +106,7 @@ function RoundsTab() {
           <TypeSelect types={types.data} value={typeId} onChange={setPicked} />
           <button className="btn p" disabled={start.isPending || !picker.propertyId || !typeId} onClick={() => start.mutate(undefined)}>Mulai patroli</button>
         </div>
-        {types.data && !types.data.length && <p className="note mt-2">Belum ada jenis patroli untuk role Anda.</p>}
+        {types.data && !types.data.length && <p className="note mt-2">Belum ada kategori aktivitas untuk role Anda.</p>}
         {Boolean(start.error ?? types.error) && <ErrorState error={start.error ?? types.error} />}
       </Card>}
     </QueryState>
@@ -114,7 +115,7 @@ function RoundsTab() {
       <QueryState pending={history.result.isPending} error={history.result.error}>
         <DataTable rows={history.result.data?.data ?? []} empty="Belum ada ronde patroli" columns={[
           { label: 'Ronde', render: (row) => <><b>{row.code}</b><p className="text-xs text-muted">{row.startedByName}</p></> },
-          { label: 'Jenis', render: (row) => row.type.name },
+          { label: 'Kategori', render: (row) => row.type.name },
           { label: 'Waktu', render: (row) => <>{when(row.startedAt)}{row.finishedAt && <p className="text-xs text-muted">selesai {when(row.finishedAt)}</p>}</> },
           { label: 'Titik', render: (row) => <Chip color={row.scanned >= row.checkpointTotal ? '--grn' : '--amb'}>{row.scanned} / {row.checkpointTotal}</Chip> },
           { label: 'Temuan', render: (row) => row.issues ? <Chip color="--red">{row.issues} masalah</Chip> : '—' },
@@ -228,7 +229,7 @@ function CheckpointsTab() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10mm' }}>
         {rows.map((row, index) => <div key={row.id} style={{ border: '1px dashed #999', padding: '6mm', textAlign: 'center', breakInside: 'avoid' }}>
           <p style={{ fontSize: '9pt' }}>{user?.company?.name} · {propertyName}</p>
-          <p style={{ fontSize: '13pt' }}><b>TITIK PATROLI {row.type.name.toUpperCase()}</b></p>
+          <p style={{ fontSize: '13pt' }}><b>LOKASI PATROLI {row.type.name.toUpperCase()}</b></p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={codes[index]} width={180} height={180} alt="" style={{ margin: '3mm auto' }} />
           <p style={{ fontSize: '12pt' }}><b>{row.name}</b></p>
@@ -237,28 +238,28 @@ function CheckpointsTab() {
           <p style={{ fontSize: '8pt' }}>Pindai dengan HP petugas saat patroli</p>
         </div>)}
       </div>
-    </article>, 'A4', `QR titik patroli ${propertyName}`);
+    </article>, 'A4', `QR lokasi patroli ${propertyName}`);
   }
 
   return <div className="space-y-4">
-    <Modal side open={!!editing} title={editing === 'new' ? 'Tambah titik patroli' : `Ubah ${editing?.name ?? 'titik'}`} onClose={() => setEditing(undefined)}>
+    <Modal side open={!!editing} title={editing === 'new' ? 'Tambah lokasi patroli' : `Ubah ${editing?.name ?? 'lokasi'}`} onClose={() => setEditing(undefined)}>
       {editing && <CheckpointForm row={editing === 'new' ? undefined : editing} types={(types.data ?? []).filter((row) => row.isActive || (editing !== 'new' && row.id === editing.typeId))} propertyId={picker.propertyId}
-        typeId={typeFilter} next={(list.data?.length ?? 0) + 1} onDone={(name) => { toast(editing === 'new' ? `Titik ${name} ditambahkan` : `Titik ${name} disimpan`); setEditing(undefined); }} />}
+        typeId={typeFilter} next={(list.data?.length ?? 0) + 1} onDone={(name) => { toast(editing === 'new' ? `Lokasi ${name} ditambahkan` : `Lokasi ${name} disimpan`); setEditing(undefined); }} />}
     </Modal>
-    <Card title="Titik patroli" actions={<div className="row">{active.length > 0 && <button className="btn" disabled={printing} onClick={() => void printSheet(active)}>Cetak semua QR</button>}<button className="btn p" onClick={() => setEditing('new')}><Plus size={17} aria-hidden />Tambah titik</button></div>}>
+    <Card title="Lokasi patroli" actions={<div className="row">{active.length > 0 && <button className="btn" disabled={printing} onClick={() => void printSheet(active)}>Cetak semua QR</button>}<button className="btn p" onClick={() => setEditing('new')}><Plus size={17} aria-hidden />Tambah lokasi</button></div>}>
       <div className="mb-4 flex flex-wrap items-end gap-3">
         {picker.properties.data && picker.properties.data.length > 1 && picker.select}
-        <TypeSelect types={types.data} value={typeFilter} onChange={setTypeFilter} all="Semua jenis" label="Jenis patroli" />
+        <TypeSelect types={types.data} value={typeFilter} onChange={setTypeFilter} all="Semua kategori" label="Kategori aktivitas" />
       </div>
-      <p className="note mb-3">Tempel QR di setiap titik. Petugas memindainya dengan HP (tombol Pindai di menu Mulai patroli, atau kamera HP biasa) saat patroli, lalu mencentang checklist titik itu; kodenya juga bisa diketik. Satu lokasi boleh punya titik untuk beberapa jenis patroli, mis. keamanan dan kebersihan.</p>
+      <p className="note mb-3">Tempel QR di setiap titik. Petugas memindainya dengan HP (tombol Pindai di menu Mulai patroli, atau kamera HP biasa) saat patroli, lalu mencentang checklist titik itu; kodenya juga bisa diketik. Satu lokasi boleh punya titik untuk beberapa kategori aktivitas, mis. keamanan dan kebersihan.</p>
       {Boolean(types.error) && <ErrorState error={types.error} />}
       {Boolean(toggle.error) && <ErrorState error={toggle.error} />}
       <QueryState pending={list.isPending && !!picker.propertyId} error={list.error}>
-        <DataTable rows={list.data ?? []} empty="Belum ada titik patroli" columns={[
+        <DataTable rows={list.data ?? []} empty="Belum ada lokasi patroli" columns={[
           { label: 'Urutan', render: (row) => row.sort },
-          { label: 'Titik', render: (row) => <><b>{row.name}</b>{row.location && <p className="text-xs text-muted">{row.location}</p>}</> },
-          { label: 'Jenis', render: (row) => row.type.name },
-          { label: 'Checklist', render: (row) => <span title={row.items.join('\n')}>{row.items.length} item{row.checklist.length ? '' : <span className="text-muted"> · bawaan jenis</span>}</span> },
+          { label: 'Lokasi', render: (row) => <><b>{row.name}</b>{row.location && <p className="text-xs text-muted">{row.location}</p>}</> },
+          { label: 'Kategori', render: (row) => row.type.name },
+          { label: 'Checklist', render: (row) => <span title={row.items.join('\n')}>{row.items.length} item{row.checklist.length ? '' : <span className="text-muted"> · bawaan kategori</span>}</span> },
           { label: 'Kode', render: (row) => <code>{row.code}</code> },
           { label: 'Lokasi GPS', render: (row) => row.latitude !== null ? <><a className="text-primary underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps?q=${row.latitude},${row.longitude}`}>Lihat peta</a><p className="text-xs text-muted">radius {row.radiusM} m</p></> : <span className="text-muted">Belum diatur</span> },
           { label: 'Terakhir dipindai', render: (row) => row.lastScannedAt ? when(row.lastScannedAt) : 'Belum pernah' },
@@ -272,13 +273,13 @@ function CheckpointsTab() {
         ]} />
       </QueryState>
     </Card>
-    <Modal side open={!!locating} title={locating && `Lokasi ${locating.name}`} onClose={() => setLocating(undefined)}>{locating && <PositionForm row={locating} onDone={() => { toast('Lokasi titik disimpan'); setLocating(undefined); }} />}</Modal>
+    <Modal side open={!!locating} title={locating && `Lokasi ${locating.name}`} onClose={() => setLocating(undefined)}>{locating && <PositionForm row={locating} onDone={() => { toast('Koordinat lokasi disimpan'); setLocating(undefined); }} />}</Modal>
     {portal}
   </div>;
 }
 
 /**
- * Tambah / ubah titik. Checklist terisi dari jenis patroli yang dipilih dan boleh diubah untuk titik ini saja.
+ * Tambah / ubah titik. Checklist terisi dari kategori aktivitas yang dipilih dan boleh diubah untuk titik ini saja.
  * Checklist yang sama persis dengan bawaan jenisnya disimpan kosong, supaya ikut berubah bila checklist jenisnya diubah.
  */
 function CheckpointForm({ row, types, propertyId, typeId, next, onDone }: { row?: Checkpoint; types: PatrolType[]; propertyId: string; typeId: string; next: number; onDone: (name: string) => void }) {
@@ -290,16 +291,16 @@ function CheckpointForm({ row, types, propertyId, typeId, next, onDone }: { row?
     const input = { name: Text(form, 'name'), location: Text(form, 'location') || undefined, sort: NumberField(form, 'sort') || 0, checklist: own ? lines(text) : [] };
     return row ? patch<Checkpoint>(`/patrol/checkpoints/${row.id}`, input) : post<Checkpoint>('/patrol/checkpoints', { ...input, propertyId, typeId: type });
   }, ({ data }) => onDone(data.name));
-  return <Form onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error} action={row ? 'Simpan' : 'Tambah titik'} disabled={!propertyId || !type || !lines(text).length}>
-    {row ? <p className="md:col-span-2">Jenis patroli: <b>{row.type.name}</b></p>
+  return <Form onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error} action={row ? 'Simpan' : 'Tambah lokasi'} disabled={!propertyId || !type || !lines(text).length}>
+    {row ? <p className="md:col-span-2">Kategori aktivitas: <b>{row.type.name}</b></p>
       : <TypeSelect types={types} value={type} always onChange={(id) => { setType(id); setText(defaults(id).join('\n')); }} />}
-    <label>Nama titik<input name="name" required minLength={2} maxLength={100} defaultValue={row?.name} placeholder="Pintu darurat lantai 3" /></label>
+    <label>Nama lokasi<input name="name" required minLength={2} maxLength={100} defaultValue={row?.name} placeholder="Pintu darurat lantai 3" /></label>
     <label>Lokasi / petunjuk<input name="location" maxLength={150} defaultValue={row?.location ?? ''} /></label>
     <label>Urutan<input name="sort" type="number" min={0} max={999} defaultValue={row?.sort ?? next} /></label>
-    <label className="md:col-span-2">Yang dicek di titik ini (satu item per baris, maksimal 15)
+    <label className="md:col-span-2">Yang dicek di lokasi ini (satu item per baris, maksimal 15)
       <textarea rows={6} maxLength={2000} value={text} onChange={(event) => setText(event.target.value)} required /></label>
-    <p className="note md:col-span-2">{own ? <>Checklist khusus titik ini. <button type="button" className="text-primary underline" onClick={() => setText(defaults(type).join('\n'))}>Pakai checklist bawaan jenis</button></>
-      : 'Memakai checklist bawaan jenis patroli ini. Ubah daftarnya bila titik ini perlu dicek berbeda.'}</p>
+    <p className="note md:col-span-2">{own ? <>Checklist khusus lokasi ini. <button type="button" className="text-primary underline" onClick={() => setText(defaults(type).join('\n'))}>Pakai checklist bawaan kategori</button></>
+      : 'Memakai checklist bawaan kategori aktivitas ini. Ubah daftarnya bila lokasi ini perlu dicek berbeda.'}</p>
   </Form>;
 }
 

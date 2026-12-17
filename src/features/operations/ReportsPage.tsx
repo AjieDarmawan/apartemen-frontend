@@ -1,17 +1,19 @@
 'use client';
 
-import { Suspense } from 'react';
-import { Card, Empty, PageHeader } from '@/components/ui';
+import { Suspense, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { Card, Empty, Loading, PageHeader } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { DetailReports } from '@/features/reports/DetailReports';
 import { REPORT_PAGES } from '@/features/reports/reportDefinitions';
-import { SalesReport } from '@/features/reports/SalesReport';
 
-/** /laporan: ringkasan penjualan & pendapatan. Tanpa izin keuangan, tampilkan laporan booking. */
+/** /laporan lama: pendapatan sewa kini di Uang sewa (/pembayaran?tab=pendapatan); tanpa izin keuangan, ke laporan booking. */
 export function ReportsPage() {
   const { can } = useAuth();
-  if (!can('report.financial')) return <ReportCategoryPage page="booking" />;
-  return <><PageHeader title="Pendapatan sewa" subtitle="Uang sewa yang diterima, booking baru, tingkat hunian, dan unit yang paling banyak dibooking." /><SalesReport /></>;
+  const router = useRouter();
+  const target = can('report.financial') ? '/pembayaran?tab=pendapatan' : '/booking?tab=laporan';
+  useEffect(() => { router.replace(target); }, [router, target]);
+  return <Loading label="Membuka laporan…" />;
 }
 
 /** Halaman submenu laporan (/laporan/<page>). */
