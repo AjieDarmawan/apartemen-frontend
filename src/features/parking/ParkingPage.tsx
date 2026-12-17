@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Card, Chip, ErrorState, Modal, PageHeader, useToast } from '@/components/ui';
 import { DataTable, Form, NumberField, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
 import { ListFilters, useFilters } from '@/components/ListFilters';
+import { pageTitle } from '@/features/guide/intros';
 import { get, patch, post, api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fd, rp } from '@/lib/format';
@@ -35,7 +36,7 @@ type Subscription = {
   payments: { id: string; months: number; periodFrom: string; periodTo: string; amount: number; method: string; receiptNumber: string; paidAt: string }[];
 };
 
-const TABS = [['', 'Gerbang parkir', 'parking.operate'], ['kendaraan', 'Kendaraan penghuni', ''], ['langganan', 'Langganan bulanan', 'parking.manage'], ['area', 'Area & tarif', '']] as const;
+const TABS = [['', 'Gerbang parkir', 'parking.operate'], ['kendaraan', 'Kendaraan penghuni', ''], ['langganan', 'Langganan bulanan', 'parking.member'], ['area', 'Area & tarif', '']] as const;
 const duration = (minutes: number) => minutes < 60 ? `${minutes} menit` : `${Math.floor(minutes / 1440) ? `${Math.floor(minutes / 1440)} hari ` : ''}${Math.floor((minutes % 1440) / 60)} jam ${minutes % 60} menit`;
 const MethodSelect = ({ name = 'method' }: { name?: string }) => <label>Metode bayar<select name={name} required defaultValue="CASH">{Object.entries(PAYMENT_METHODS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>;
 
@@ -47,7 +48,7 @@ export function ParkingPage() {
   const tabs = TABS.filter(([, , permission]) => !permission || can(permission));
   const tab = tabs.some(([value]) => value === requested) ? requested : tabs[0]?.[0] ?? '';
   return <>
-    <PageHeader title="Parkir" subtitle="Tiket parkir masuk-keluar, kendaraan penghuni, langganan bulanan, serta area dan tarif." />
+    <PageHeader title={pageTitle('/parkir', tab)} subtitle="Tiket parkir masuk-keluar, kendaraan penghuni, langganan bulanan, serta area dan tarif." />
     <div className="tabs mb-4" role="tablist" aria-label="Tampilan parkir">
       {tabs.map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value} className={tab === value ? 'on' : ''}
         onClick={() => router.replace(value ? `/parkir?tab=${value}` : '/parkir', { scroll: false })}>{label}</button>)}
@@ -194,7 +195,7 @@ function GateTab() {
 function VehiclesTab() {
   const toast = useToast();
   const { can } = useAuth();
-  const manage = can('parking.manage');
+  const manage = can('parking.member');
   const units = useResource<Unit[]>('/units', manage);
   const filters = useFilters({ status: 'ACTIVE' });
   const list = useList<Vehicle>(`/parking/vehicles?${filters.params}`);

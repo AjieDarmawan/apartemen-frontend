@@ -24,7 +24,7 @@ export function InspectionsTab() {
   const list = useList<Inspection>(`/asset-inspections${findings ? '?findings=1' : ''}`);
   const [open, setOpen] = useState<Inspection>();
   const [editing, setEditing] = useState(false);
-  return <Card title="Laporan inspeksi" subtitle="Dikirim teknisi dari aplikasi." actions={<div className="flex flex-wrap gap-2">
+  return <Card title="Hasil pemeriksaan" subtitle="Dikirim teknisi dari aplikasi." actions={<div className="flex flex-wrap gap-2">
     {([[true, 'Temuan belum ditindak'], [false, 'Semua']] as const).map(([value, label]) => <button key={label} className={`btn s${findings === value ? ' p' : ''}`} aria-pressed={findings === value} onClick={() => setFindings(value)}>{label}</button>)}
     {can('asset.manage') && <button className="btn s" onClick={() => setEditing(true)}>Atur pertanyaan</button>}
   </div>}>

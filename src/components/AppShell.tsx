@@ -13,6 +13,8 @@ import type { Appearance } from '../lib/api';
 import { useIsFetching, useIsMutating, useQuery } from '@tanstack/react-query';
 import { get } from '../lib/api';
 import { GuidePanel, useGuide } from '../features/guide/GuidePanel';
+import { introKey } from '../features/guide/intros';
+import { PageIntro } from '../features/guide/PageIntro';
 import { ProfileAvatar, ProfilePhoto } from '../features/settings/ProfilePhoto';
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -27,6 +29,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const tab = useSearchParams().get('tab');
   const router = useRouter();
   const guide = useGuide(pathname);
+  const intro = guide.available ? introKey(pathname, tab) : undefined;
   const canSearch = user?.scope === 'PLATFORM' ? can('platform.company.manage') : can('unit.view');
 
   useLayoutEffect(() => { applyTheme(theme, accent); }, [theme, accent]);
@@ -106,7 +109,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
           <button className="ib" onClick={() => logout().then(() => router.replace('/login'))} aria-label="Keluar" title="Keluar"><LogoutIcon size={19} /></button>
         </header>
-        <main id="main"><div className="pg in" key={pathname}>{children}</div></main>
+        <main id="main"><div className="pg in" key={pathname}>
+          {intro && <PageIntro key={intro} introKey={intro} userId={user.id} name={user.name.split(' ')[0] ?? ''} onGuide={guide.open ? undefined : () => guide.change(true)} />}
+          {children}
+        </div></main>
         {guide.open && <GuidePanel pathname={pathname} focus={guide.toggled.current} onClose={() => { guide.change(false); document.getElementById('guide-toggle')?.focus(); }} />}
       </div>
       <ProfilePhoto open={profileOpen} onClose={() => setProfileOpen(false)} />

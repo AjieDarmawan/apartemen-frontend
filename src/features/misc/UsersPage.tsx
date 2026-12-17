@@ -29,7 +29,7 @@ export function UsersPage() {
   const perms = [...new Set(roles.data?.flatMap((r) => r.permissions) ?? [])].sort();
   return (
     <>
-      <PageHeader title="User & role" actions={<button className="btn p" onClick={() => { create.reset(); setOpen(true); }}>Tambah pengguna</button>} />
+      <PageHeader title="Akun & hak akses" actions={<button className="btn p" onClick={() => { create.reset(); setOpen(true); }}>Tambah pengguna</button>} />
       <div className="grid g2">
         <Card title={`Pengguna (${users.data?.length ?? '…'})`}>
           {users.isLoading && <Loading />}{users.error && <ErrorState error={users.error} />}
@@ -64,7 +64,7 @@ export function UsersPage() {
           </section>
           <section className="space-y-2 border-t border-line pt-4">
             <h3 className="font-bold">Lupa password</h3>
-            <p className="text-sm text-muted">Buat password sementara lalu berikan langsung ke pengguna. Sesi yang sedang login akan keluar; minta pengguna mengganti password di menu Pengaturan.</p>
+            <p className="text-sm text-muted">Buat password sementara lalu berikan langsung ke pengguna. Sesi yang sedang login akan keluar; minta pengguna mengganti password di menu Pengaturan aplikasi.</p>
             {reset.error && <ErrorState error={reset.error} />}
             <button className="btn" aria-busy={reset.isPending} disabled={reset.isPending} onClick={() => reset.mutate(target)}>{reset.isPending ? 'Memproses…' : 'Reset password'}</button>
           </section>

@@ -32,7 +32,7 @@ export function ParcelsPage() {
     : { notes: Text(form, 'notes') }), () => { toast(task?.action === 'hand-over' ? 'Paket diserahkan' : 'Paket dikembalikan'); setTask(undefined); });
 
   return <>
-    <PageHeader title="Paket & barang" subtitle="Catat titipan kurir untuk penghuni, lalu serahkan saat diambil."
+    <PageHeader title="Paket titipan" subtitle="Catat titipan kurir untuk penghuni, lalu serahkan saat diambil."
       actions={<button className="btn p" onClick={() => setCreating(true)}><Plus size={17} aria-hidden />Terima paket</button>} />
     <div className="space-y-4">
       <Modal side open={creating} title="Terima paket" description="Paket tercatat dengan status Disimpan sampai diambil penerima." onClose={() => { if (!save.isPending) setCreating(false); }}>

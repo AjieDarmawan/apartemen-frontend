@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Card, Chip, ErrorState, Modal, PageHeader } from '@/components/ui';
-import { Plus } from 'lucide-react';
+import { ChevronRight, Plus } from 'lucide-react';
 import { DataTable, Form, NumberField, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
 import { ListFilters, useFilters } from '@/components/ListFilters';
 import { patch, post } from '@/lib/api';
@@ -11,13 +12,15 @@ import { ChangePassword } from '@/features/settings/ChangePassword';
 import { SlaSettings } from '@/features/frontoffice/SlaSettings';
 import { BuildingSettings } from '@/features/building/BuildingSettings';
 import { AppearanceSettings } from '@/features/settings/AppearanceSettings';
+import { canOpen } from '@/features/guide/GuidePanel';
+import { notificationHref } from './notificationLink';
 import { fd } from '@/lib/format';
 import type { Unit } from '@/features/bookings/types';
 import { VisitorPassButton, type PassVisitor } from '@/features/security/VisitorPass';
 import { ID_TYPES } from '@/features/security/labels';
 
 type Visitor = PassVisitor & { idType: string | null; idNumberLast4: string | null; phone: string | null };
-type Notification = { id: string; message: string; readAt?: string; createdAt: string };
+type Notification = { id: string; key: string; message: string; readAt?: string; createdAt: string };
 type DownPaymentType = 'NONE' | 'PERCENT_TOTAL' | 'PERCENT_RENT' | 'FIXED';
 type Settings = {
   contractRequired: boolean; holdMinutes: number; maxDiscountPct: number; lateHourlyRate: number; maintenanceLookaheadDays: number; paymentVerification: boolean; allowAdminSelfVerification: boolean; autoVerifyCash: boolean;
@@ -38,7 +41,7 @@ export function VisitorsPage() {
   }), ({ data }) => { setFormKey((key) => key + 1); setSaved({ ...data, unitNumber: units.data?.find((unit) => unit.id === data.unitId)?.number }); });
   const depart = useWrite((id: string) => post(`/visitors/${id}/check-out`));
 
-  return <><PageHeader title="Buku tamu" subtitle="Catat tamu yang berkunjung ke unit penyewa. Untuk orang yang mau menyewa, buat Booking baru."
+  return <><PageHeader title="Buku tamu" subtitle="Catat tamu yang berkunjung ke unit penyewa. Untuk orang yang mau menyewa, pakai menu Buat booking."
     actions={<button className="btn p" onClick={() => { setSaved(undefined); save.reset(); setCreating(true); }}><Plus size={17} aria-hidden />Registrasi tamu</button>} />
     <div className="space-y-4">
       <Modal side open={creating} title="Registrasi tamu" description="Tamu dapat kartu ber-kode; kedatangannya otomatis masuk log pos jaga." onClose={() => { if (!save.isPending) setCreating(false); }}><Form key={formKey} onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error ?? units.error} action="Catat kedatangan">
@@ -79,6 +82,7 @@ function UnitField({ units }: { units?: Unit[] }) {
 }
 
 export function NotificationsPage() {
+  const { can } = useAuth();
   const filters = useFilters();
   const list = useList<Notification>(`/notifications?${filters.params}`);
   const read = useWrite((id?: string) => post(id ? `/notifications/${id}/read` : '/notifications/read-all'));
@@ -87,7 +91,14 @@ export function NotificationsPage() {
       <QueryState pending={list.result.isPending} error={list.result.error}>
       {read.error && <ErrorState error={read.error} />}
       <DataTable rows={list.result.data?.data ?? []} columns={[
-        { label: 'Pesan', render: (row) => <p className={!row.readAt ? 'font-bold' : ''}>{row.message}</p> },
+        { label: 'Pesan', render: (row) => {
+          const href = notificationHref(row.key, row.message);
+          const weight = !row.readAt ? 'font-bold' : '';
+          // Membuka halamannya berarti pesannya sudah dibaca.
+          return href && canOpen(href.split('?')[0]!, can)
+            ? <Link href={href} className={`notif-link ${weight}`} onClick={() => { if (!row.readAt) read.mutate(row.id); }}>{row.message}<ChevronRight size={16} aria-hidden /></Link>
+            : <p className={weight}>{row.message}</p>;
+        } },
         { label: 'Tanggal', render: (row) => fd(row.createdAt.slice(0, 10), true) },
         { label: 'Status', render: (row) => row.readAt ? 'Dibaca' : <button className="btn s" disabled={read.isPending} onClick={() => read.mutate(row.id)}>Tandai dibaca</button> },
       ]} />{list.pages}
@@ -98,7 +109,7 @@ export function NotificationsPage() {
 export function SettingsPage() {
   const { can } = useAuth();
   return <>
-    <PageHeader title="Pengaturan" />
+    <PageHeader title="Pengaturan aplikasi" />
     <div className="space-y-5">
       <AppearanceSettings />
       <ChangePassword />

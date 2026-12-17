@@ -53,7 +53,7 @@ export function ManualChargeDialog({ booking, onClose }: { booking?: Booking; on
         <label className="md:col-span-2">Alasan<input name="reason" list="manual-charge-reasons" required minLength={3} maxLength={300} placeholder="Wajib diisi, tercatat di audit log" />
           <datalist id="manual-charge-reasons">{REASONS.map((reason) => <option key={reason} value={reason} />)}</datalist>
         </label>
-        {selected && amount > 0 && <p className="text-sm md:col-span-2">Invoice {type === 'PENALTY' ? 'denda' : 'biaya tambahan'} sebesar <b>{rp(amount)}</b> akan diterbitkan untuk {selected.code}. Pembayarannya dicatat di menu Payment &amp; billing.</p>}
+        {selected && amount > 0 && <p className="text-sm md:col-span-2">Invoice {type === 'PENALTY' ? 'denda' : 'biaya tambahan'} sebesar <b>{rp(amount)}</b> akan diterbitkan untuk {selected.code}. Pembayarannya dicatat di menu Tagihan &amp; pembayaran.</p>}
       </Form>
     </QueryState>
   </Modal>;

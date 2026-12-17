@@ -7,6 +7,7 @@ import { Attachments } from '@/components/Attachments';
 import { Card, Chip, Modal, PageHeader, useToast } from '@/components/ui';
 import { DataTable, Form, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
 import { ListFilters, useFilters } from '@/components/ListFilters';
+import { pageTitle } from '@/features/guide/intros';
 import { patch, post } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { todayIn } from '@/lib/period';
@@ -31,7 +32,7 @@ export function OwnersPage() {
   const router = useRouter();
   const units = useSearchParams().get('tab') === 'unit';
   return <>
-    <PageHeader title="Pemilik unit" subtitle="Data pemilik dan riwayat kepemilikan unit. Pemilik menerima tagihan iuran gedung (IPL, service charge, utilitas)." />
+    <PageHeader title={pageTitle('/pemilik', units ? 'unit' : '')} subtitle="Data pemilik dan riwayat kepemilikan unit. Pemilik menerima tagihan iuran gedung (IPL, service charge, utilitas)." />
     <div className="tabs mb-4" role="tablist" aria-label="Tampilan pemilik">
       {[['', 'Pemilik'], ['unit', 'Kepemilikan per unit']].map(([value, label]) => <button key={value} type="button" role="tab"
         aria-selected={units === (value === 'unit')} className={units === (value === 'unit') ? 'on' : ''}

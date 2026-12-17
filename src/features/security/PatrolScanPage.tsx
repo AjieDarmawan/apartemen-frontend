@@ -58,7 +58,7 @@ export function PatrolScanPage() {
   const finish = useWrite(() => post(`/patrol/rounds/${round!.id}/finish`, { notes: finishNote.trim() || undefined }), () => { toast('Ronde patroli selesai'); setFinishNote(''); });
 
   return <div className="mx-auto max-w-xl space-y-4">
-    <PageHeader title="Pindai patroli" subtitle={round ? `Ronde ${round.code} · ${round.scans.length} dari ${round.checkpointTotal} titik` : 'Pindai QR di titik pertama untuk memulai ronde.'} />
+    <PageHeader title="Mulai patroli" subtitle={round ? `Ronde ${round.code} · ${round.scans.length} dari ${round.checkpointTotal} titik` : 'Pindai QR di titik pertama untuk memulai ronde.'} />
 
     {round && <div className="h-2 overflow-hidden rounded-full bg-canvas" aria-hidden>
       <div className="h-full bg-primary transition-all" style={{ width: `${Math.round((round.scans.length / Math.max(round.checkpointTotal, 1)) * 100)}%` }} />

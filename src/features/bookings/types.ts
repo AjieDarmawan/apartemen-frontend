@@ -7,6 +7,7 @@ export type Booking = {
   version: number;
   total: number;
   rentType: string;
+  rentalName?: string | null; // kosong = periode khusus
   guestId: string;
   unit: { number: string };
   guest: { fullName: string };
@@ -36,6 +37,7 @@ export const BOOKING_COLORS: Record<string, string> = {
   CHECKED_OUT: '--cya', COMPLETED: '--gry', CANCELLED: '--red', EXPIRED: '--red',
 };
 export const RENT_TYPES: Record<string, string> = { DAILY: 'Harian', WEEKLY: 'Mingguan', MONTHLY: 'Bulanan', CUSTOM: 'Periode khusus' };
+export const rentName = (row: { rentType?: string; rentalName?: string | null }) => row.rentalName ?? RENT_TYPES[row.rentType ?? ''] ?? row.rentType ?? '';
 export const RENT_UNITS: Record<string, string> = { DAILY: 'malam', WEEKLY: 'minggu', MONTHLY: 'bulan', CUSTOM: 'malam' };
 
 export type DetailPayment = {

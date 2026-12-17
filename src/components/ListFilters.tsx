@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { RotateCcw } from 'lucide-react';
 
 export interface FilterValues { q: string; status: string; kind: string; from: string; to: string }
@@ -8,11 +9,13 @@ const EMPTY: FilterValues = { q: '', status: '', kind: '', from: '', to: '' };
 
 /**
  * Nilai filter daftar dan query string-nya. `kind` dikirim dengan nama parameter kindKey (mis. type, method).
- * `search` mengisi pencarian awal (dari tautan); Hapus filter tetap mengosongkannya.
+ * Pencarian awal bisa datang dari tautan: `?q=` di URL, atau `search` bila halaman mengaturnya sendiri. Hapus filter tetap mengosongkannya.
+ * Dengan `?q=` saringan bawaan (mis. hanya yang belum selesai) dilewati, supaya yang dicari pasti ketemu walau sudah selesai.
  */
 export function useFilters(initial: Partial<FilterValues> = {}, kindKey = 'type', search = '') {
   const [defaults] = useState<FilterValues>({ ...EMPTY, ...initial });
-  const [values, setValues] = useState({ ...defaults, q: search || defaults.q });
+  const linked = useSearchParams().get('q') ?? '';
+  const [values, setValues] = useState(linked && !search ? { ...EMPTY, q: linked } : { ...defaults, q: search || defaults.q });
   const params = new URLSearchParams();
   if (values.q.trim()) params.set('q', values.q.trim());
   if (values.status) params.set('status', values.status);

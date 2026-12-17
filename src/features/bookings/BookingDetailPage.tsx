@@ -2,10 +2,11 @@
 
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, CalendarClock, CalendarPlus, FileText, KeyRound, Paperclip, Printer, Receipt, Wallet } from 'lucide-react';
+import { ArrowLeft, CalendarClock, CalendarPlus, Check, FileText, KeyRound, LogOut, Paperclip, Printer, Receipt, Send, Wallet } from 'lucide-react';
 import { Attachments } from '@/components/Attachments';
-import { Card, Chip, Empty, PageHeader } from '@/components/ui';
-import { QueryState, useResource } from '@/components/Workspace';
+import { Card, Chip, Empty, ErrorState, PageHeader, useToast } from '@/components/ui';
+import { QueryState, useResource, useWrite } from '@/components/Workspace';
+import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { todayIn } from '@/lib/period';
 import { fd, rp } from '@/lib/format';
@@ -20,7 +21,7 @@ import { CancelBookingDialog } from './CancelBookingDialog';
 import { ContractDialog } from './ContractDialog';
 import { ExtendDialog, EXTENDABLE_STATUSES } from './ExtendDialog';
 import { RescheduleDialog, RESCHEDULABLE_STATUSES } from './RescheduleDialog';
-import { BOOKING_STATUS, RENT_TYPES, RENT_UNITS, type BookingDetail, type DepositEntry, type DetailInvoice, type DetailPayment, type StayRecord } from './types';
+import { BOOKING_STATUS, RENT_UNITS, rentName, type BookingDetail, type DepositEntry, type DetailInvoice, type DetailPayment, type StayRecord } from './types';
 
 const CONDITION: Record<string, string> = { GOOD: 'Baik', DAMAGED: 'Rusak', MISSING: 'Hilang' };
 const CONTRACT_STATUS: Record<string, string> = { DRAFT: 'Draft', SIGNED: 'Ditandatangani', VOID: 'Dibatalkan' };
@@ -88,7 +89,7 @@ export function BookingDetailPage({ id }: { id: string }) {
               ['Properti', booking.unit.floor.tower.property.name],
               ['Unit', `${booking.unit.number} · ${booking.unit.unitType.name}`],
               ['Lokasi', `${booking.unit.floor.tower.name}, ${booking.unit.floor.label}`],
-              ['Jenis sewa', `${RENT_TYPES[booking.rentType] ?? booking.rentType} · ${booking.quantity} ${RENT_UNITS[booking.rentType] ?? ''}`],
+              ['Jenis sewa', `${rentName(booking)} · ${booking.quantity} ${RENT_UNITS[booking.rentType] ?? ''}`],
               ['Periode', `${fd(booking.startDate, true)} – ${fd(booking.endDate, true)}`],
               ['Penghuni', `${booking.occupantsCount} orang`],
               ['Kontrak', booking.contract ? `${CONTRACT_STATUS[booking.contract.status] ?? booking.contract.status}${booking.contract.signedBy ? ` · ${booking.contract.signedBy}` : ''}` : 'Belum dibuat'],
@@ -179,10 +180,23 @@ export function BookingDetailPage({ id }: { id: string }) {
 /** Satu petunjuk langkah berikutnya, supaya petugas tidak perlu menebak setelah booking dibuat. */
 function NextStep({ booking, timeZone, payable, onPay, onRefund }: { booking: BookingDetail; timeZone: string; payable: number; onPay: () => void; onRefund: (task: RefundTask) => void }) {
   const { can } = useAuth();
+  const toast = useToast();
+  const move = useWrite((mode: 'submit' | 'approve') => api<{ status: string }>(`/bookings/${booking.id}/${mode}`, {
+    method: 'POST', headers: { 'If-Match': String(booking.version) }, body: JSON.stringify({}),
+  }), ({ data }) => toast(data.status === 'PENDING' ? 'Booking diajukan, menunggu persetujuan diskon' : data.status === 'CONFIRMED' ? 'Booking terkonfirmasi' : 'Tagihan sudah terbit'));
+  const today = todayIn(timeZone);
+  const ends = booking.endDate.slice(0, 10);
   const pending = booking.paymentTerms.pendingPayments > 0;
-  const started = booking.startDate.slice(0, 10) <= todayIn(timeZone);
-  const step = booking.status === 'DRAFT' ? { title: 'Masih draft', text: 'Unit belum ditahan. Klik Ajukan di daftar booking untuk menerbitkan tagihan.' }
-    : booking.status === 'PENDING' ? { title: 'Menunggu persetujuan diskon', text: 'Tagihan terbit setelah diskon disetujui.' }
+  const started = booking.startDate.slice(0, 10) <= today;
+  const step: { title: string; text: string; action?: ReactNode } | undefined = booking.status === 'DRAFT' ? {
+      title: 'Ajukan booking ini', text: 'Masih draft, jadi unitnya belum ditahan. Setelah diajukan, unit ditahan dan tagihannya terbit.',
+      action: can('booking.update') && <button className="btn p" disabled={move.isPending} onClick={() => move.mutate('submit')}><Send size={16} />Ajukan booking</button>,
+    }
+    : booking.status === 'PENDING' ? {
+      title: `Menunggu persetujuan diskon ${rp(booking.discount)}`,
+      text: `${can('booking.discount') ? 'Tagihan terbit setelah Anda setujui. Kalau tidak setuju, batalkan booking ini.' : 'Atasan sudah dikabari. Tagihan terbit setelah diskonnya disetujui.'}${booking.holdExpiresAt ? ` Unit ditahan sampai ${docDate(booking.holdExpiresAt, timeZone, true)}.` : ''}`,
+      action: can('booking.discount') && <button className="btn p" disabled={move.isPending} onClick={() => move.mutate('approve')}><Check size={16} />Setujui diskon</button>,
+    }
     : booking.status === 'AWAITING_PAYMENT' && payable > 0 ? {
       title: `Terima pembayaran ${rp(payable)}`,
       text: `${pending ? 'Sebagian pembayaran menunggu verifikasi. ' : ''}${booking.holdExpiresAt ? `Unit ditahan sampai ${docDate(booking.holdExpiresAt, timeZone, true)}.` : ''}`,
@@ -195,10 +209,16 @@ function NextStep({ booking, timeZone, payable, onPay, onRefund }: { booking: Bo
     : booking.status === 'CONFIRMED' && started ? {
       title: 'Siap check-in', text: 'Pembayaran sudah memenuhi syarat booking.',
       action: can('checkin.process') && <Link className="btn p" href={`/check-in?q=${encodeURIComponent(booking.code)}`}><KeyRound size={16} />Proses check-in</Link>,
+    }
+    : booking.status === 'CHECKED_IN' && ends <= today ? {
+      title: ends < today ? 'Sewa sudah lewat, belum check-out' : 'Sewa berakhir hari ini',
+      text: 'Proses check-out, atau klik Perpanjang kalau penyewa masih mau tinggal.',
+      action: can('checkout.process') && <Link className="btn p" href={`/check-out?q=${encodeURIComponent(booking.code)}`}><LogOut size={16} />Proses check-out</Link>,
     } : depositStep(booking, payable, onPay, onRefund);
   if (!step) return null;
   return <section className="next-step" aria-label="Langkah berikutnya">
     <div><small>Langkah berikutnya</small><b>{step.title}</b>{step.text && <p>{step.text}</p>}</div>{step.action}
+    {move.error && <div className="w-full"><ErrorState error={move.error} /></div>}
   </section>;
 }
 

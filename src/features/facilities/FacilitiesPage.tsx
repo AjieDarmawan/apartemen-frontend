@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Card, Chip, Modal, PageHeader, cssVar, useToast } from '@/components/ui';
 import { DataTable, Form, NumberField, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
 import { ListFilters, useFilters } from '@/components/ListFilters';
+import { pageTitle } from '@/features/guide/intros';
 import { post } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { todayIn } from '@/lib/period';
@@ -22,7 +23,7 @@ export type Reservation = {
 };
 type Block = { id: string; startTime: string; endTime: string };
 type ScheduleRow = Facility & { reservations: (Reservation & Block)[]; closures: (Block & { reason: string })[] };
-const TABS = [['', 'Jadwal harian', ''], ['reservasi', 'Reservasi', ''], ['data', 'Data fasilitas', 'facility.manage']] as const;
+const TABS = [['', 'Jadwal harian', ''], ['reservasi', 'Reservasi', ''], ['data', 'Daftar fasilitas', 'facility.manage']] as const;
 
 /** Menu Fasilitas: Jadwal harian, Reservasi (?tab=reservasi), Data fasilitas (?tab=data). */
 export function FacilitiesPage() {
@@ -32,7 +33,7 @@ export function FacilitiesPage() {
   const tabs = TABS.filter(([, , permission]) => !permission || can(permission));
   const tab = tabs.some(([value]) => value === requested) ? requested : '';
   return <>
-    <PageHeader title="Fasilitas" subtitle="Reservasi kolam renang, gym, meeting room, ballroom, lapangan, dan fasilitas lain." />
+    <PageHeader title={pageTitle('/fasilitas', tab)} subtitle="Reservasi kolam renang, gym, meeting room, ballroom, lapangan, dan fasilitas lain." />
     <div className="tabs mb-4" role="tablist" aria-label="Tampilan fasilitas">
       {tabs.map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value} className={tab === value ? 'on' : ''}
         onClick={() => router.replace(value ? `/fasilitas?tab=${value}` : '/fasilitas', { scroll: false })}>{label}</button>)}
@@ -71,7 +72,7 @@ function ScheduleTab() {
       </div>
     </div>
     <QueryState pending={schedule.isPending} error={schedule.error}>
-      {!schedule.data?.length && <p className="text-sm text-muted">Belum ada fasilitas aktif. {can('facility.manage') ? 'Tambahkan di tab Data fasilitas.' : ''}</p>}
+      {!schedule.data?.length && <p className="text-sm text-muted">Belum ada fasilitas aktif. {can('facility.manage') ? 'Tambahkan di tab Daftar fasilitas.' : ''}</p>}
       <div className="space-y-5">
         {schedule.data?.map((facility) => {
           const open = facility.openMinute;

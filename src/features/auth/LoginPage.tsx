@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowRight, Eye, EyeOff, Moon, Sun } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Moon, Sun, Workflow } from 'lucide-react';
 import { BrandMark, BrandWordmark } from '@/components/Brand';
 import { RentalScene } from './RentalScene';
 import { useAuth } from '../../lib/auth';
@@ -68,6 +69,7 @@ export function LoginPage() {
           {error && <div className="alert shake" style={{ ['--c' as string]: 'var(--red)', margin: 0 }} role="alert">{error}</div>}
           <button className="btn p" aria-busy={busy} disabled={busy} type="submit">{busy ? 'Memproses…' : 'Masuk'}</button>
         </form>
+        <Link href="/alur-kerja" className="btn"><Workflow size={17} aria-hidden />Lihat fitur dan alur kerja</Link>
         {DEMO.length > 0 && <>
           <p className="sub" style={{ margin: '8px 0 0' }}>Akun demo (data seed, password {DEMO_PASSWORD})</p>
           {DEMO.map((a) => (

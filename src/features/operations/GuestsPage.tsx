@@ -31,7 +31,7 @@ export function GuestsPage() {
   });
   const guest = editing === 'new' ? undefined : editing;
   return <>
-    <PageHeader title="Data penyewa" actions={can('guest.manage') && <button className="btn p" onClick={() => { write.reset(); setJustCreated(false); setEditing('new'); }}>Tambah penyewa</button>} />
+    <PageHeader title="Penyewa" actions={can('guest.manage') && <button className="btn p" onClick={() => { write.reset(); setJustCreated(false); setEditing('new'); }}>Tambah penyewa</button>} />
     <Card>
       <ListFilters filters={filters} search="Nama atau nomor telepon" status={GUEST_STATUS} periodLabel="Tanggal daftar" />
       {duplicate && <p className="mb-3 text-sm text-muted" role="status">Data disimpan. Nomor telepon ini juga digunakan penyewa lain.</p>}

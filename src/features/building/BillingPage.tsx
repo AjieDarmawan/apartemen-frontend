@@ -7,6 +7,7 @@ import { Attachments } from '@/components/Attachments';
 import { Card, Chip, Modal, PageHeader, useToast } from '@/components/ui';
 import { DataTable, Form, NumberField, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
 import { ListFilters, useFilters } from '@/components/ListFilters';
+import { pageTitle } from '@/features/guide/intros';
 import { api, get, post } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { todayIn } from '@/lib/period';
@@ -31,7 +32,7 @@ type Draft = {
   lines: { kind: string; description: string; amount: number }[];
 };
 const OPEN = ['UNPAID', 'PARTIALLY_PAID', 'OVERDUE'];
-const TABS = [['', 'Tagihan', 'building.billing'], ['bukti', 'Bukti transfer', 'building.billing'], ['meteran', 'Meteran', ''], ['tarif', 'Tarif', '']] as const;
+const TABS = [['', 'Tagihan iuran', 'building.billing'], ['bukti', 'Cek bukti transfer', 'building.billing'], ['meteran', 'Catat meteran', ''], ['tarif', 'Tarif', '']] as const;
 
 /** Menu Iuran & utilitas: tab Tagihan, Bukti transfer (?tab=bukti), Meteran (?tab=meteran), Tarif (?tab=tarif). */
 export function BillingPage() {
@@ -41,7 +42,7 @@ export function BillingPage() {
   const tabs = TABS.filter(([, , permission]) => !permission || can(permission));
   const tab = tabs.some(([value]) => value === requested) ? requested : tabs[0]![0];
   return <>
-    <PageHeader title="Iuran & utilitas" subtitle="Tagihan bulanan ke pemilik unit: IPL, service charge, sinking fund, listrik, dan air." />
+    <PageHeader title={pageTitle('/iuran', tab)} subtitle="Tagihan bulanan ke pemilik unit: IPL, service charge, sinking fund, listrik, dan air." />
     <div className="tabs mb-4" role="tablist" aria-label="Tampilan iuran">
       {tabs.map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value} className={tab === value ? 'on' : ''}
         onClick={() => router.replace(value ? `/iuran?tab=${value}` : '/iuran', { scroll: false })}>{label}</button>)}

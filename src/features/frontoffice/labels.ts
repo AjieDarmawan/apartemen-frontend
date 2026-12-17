@@ -26,8 +26,8 @@ export const ACTIONS: Record<string, string> = {
   MAINTENANCE_CREATED: 'Buat tiket maintenance', MAINTENANCE_TRANSITION: 'Ubah status maintenance', MAINTENANCE_COST_RECORDED: 'Catat biaya maintenance',
   COMPLAINT_CREATED: 'Catat komplain', COMPLAINT_IN_PROGRESS: 'Tangani komplain', COMPLAINT_RESOLVED: 'Selesaikan komplain', COMPLAINT_TO_MAINTENANCE: 'Komplain jadi tiket maintenance',
   MAINTENANCE_DECLINED: 'Teknisi menolak tiket', ASSET_INSPECTED: 'Kirim laporan inspeksi', INSPECTION_TEMPLATE_UPDATED: 'Ubah pertanyaan inspeksi',
-  SPARE_PART_CREATED: 'Tambah spare part', SPARE_PART_UPDATED: 'Ubah spare part', SPARE_PART_STOCK: 'Ubah stok spare part', SPARE_PART_REQUESTED: 'Minta spare part',
-  SPARE_PART_APPROVED: 'Setujui spare part', SPARE_PART_REJECTED: 'Tolak spare part', SPARE_PART_ISSUED: 'Serahkan spare part', SPARE_PART_USED: 'Catat pemakaian spare part',
+  SPARE_PART_CREATED: 'Tambah suku cadang', SPARE_PART_UPDATED: 'Ubah suku cadang', SPARE_PART_STOCK: 'Ubah stok suku cadang', SPARE_PART_REQUESTED: 'Minta suku cadang',
+  SPARE_PART_APPROVED: 'Setujui suku cadang', SPARE_PART_REJECTED: 'Tolak suku cadang', SPARE_PART_ISSUED: 'Serahkan suku cadang', SPARE_PART_USED: 'Catat pemakaian suku cadang',
   COMPLAINT_REJECTED: 'Tolak komplain', COMPLAINT_CANCELLED: 'Batalkan komplain', PAYMENT_CLAIM_SUBMITTED: 'Kirim bukti transfer iuran', PAYMENT_CLAIM_REJECTED: 'Tolak bukti transfer iuran',
   RESIDENT_INVITED: 'Undang penghuni ke aplikasi', RESIDENT_INVITATION_REVOKED: 'Cabut undangan aplikasi', RESIDENT_ACTIVATED: 'Aktivasi akun penghuni', RESIDENT_LINKED: 'Hubungkan akun penghuni',
   ANNOUNCEMENT_CREATED: 'Terbitkan pengumuman', ANNOUNCEMENT_CANCELLED: 'Tarik pengumuman', ANNOUNCEMENT_ENDED: 'Akhiri pengumuman',
@@ -35,12 +35,13 @@ export const ACTIONS: Record<string, string> = {
   SHIFT_HANDOVER_SUBMITTED: 'Serah terima shift', SHIFT_HANDOVER_ACKNOWLEDGED: 'Terima serah terima shift',
   UNIT_STATUS_CHANGED: 'Ubah status unit', UNIT_CREATED: 'Tambah unit', UNIT_UPDATED: 'Ubah unit', UNIT_TYPE_CREATED: 'Tambah tipe unit', UNIT_TYPE_UPDATED: 'Ubah tipe unit',
   UNIT_PRICE_CREATED: 'Atur harga unit', UNIT_PRICE_RESET: 'Reset harga unit', UNIT_TYPE_PRICE_CREATED: 'Atur harga tipe unit',
+  RENTAL_TYPE_CREATED: 'Tambah jenis sewa', RENTAL_TYPE_UPDATED: 'Ubah jenis sewa', RENTAL_TYPE_DELETED: 'Hapus jenis sewa',
   PROPERTY_CREATED: 'Tambah properti', PROPERTY_UPDATED: 'Ubah properti', TOWER_CREATED: 'Tambah tower', FLOOR_CREATED: 'Tambah lantai',
   AVAILABILITY_BLOCK_CREATED: 'Blok unit', AVAILABILITY_BLOCK_CANCELLED: 'Buka blok unit',
   SETTINGS_UPDATED: 'Ubah pengaturan', COMPANY_PROFILE_UPDATED: 'Ubah profil perusahaan',
 };
 export const ENTITY_TYPES: Record<string, string> = {
   booking: 'Booking', payment: 'Pembayaran', invoice: 'Invoice', deposit_entry: 'Deposit', guest: 'Penyewa', visitor: 'Tamu',
-  complaint: 'Komplain', parcel: 'Paket', shift: 'Serah terima', maintenance_ticket: 'Maintenance', unit: 'Unit', user: 'Pengguna', settings: 'Pengaturan',
+  complaint: 'Komplain', parcel: 'Paket', shift: 'Serah terima', maintenance_ticket: 'Maintenance', unit: 'Unit', unit_type: 'Tipe unit', rental_type: 'Jenis sewa', user: 'Pengguna', settings: 'Pengaturan',
 };
 export const actionLabel = (action: string) => ACTIONS[action] ?? action.toLowerCase().replaceAll('_', ' ');

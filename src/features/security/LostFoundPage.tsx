@@ -32,7 +32,7 @@ export function LostFoundPage() {
   }), ({ data }) => { toast(`${data.code} dicatat`); setCreating(false); setOpenId(data.id); });
 
   return <>
-    <PageHeader title="Barang temuan & kehilangan" subtitle="Catat barang yang ditemukan dan laporan kehilangan, lalu serahkan ke pemiliknya."
+    <PageHeader title="Barang hilang & temuan" subtitle="Catat barang yang ditemukan dan laporan kehilangan, lalu serahkan ke pemiliknya."
       actions={<>
         <button className="btn" onClick={() => { setKind('LOST'); setCreating(true); }}>Lapor kehilangan</button>
         <button className="btn p" onClick={() => { setKind('FOUND'); setCreating(true); }}><Plus size={17} aria-hidden />Catat barang temuan</button>

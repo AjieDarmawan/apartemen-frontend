@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { INVOICE_STATUS, INVOICE_TYPES, PAYMENT_METHODS, terbilang } from '@/features/finance/labels';
-import { RENT_TYPES, RENT_UNITS, type BookingDetail, type Company, type DepositEntry, type DetailInvoice, type DetailPayment } from '@/features/bookings/types';
+import { RENT_UNITS, rentName, type BookingDetail, type Company, type DepositEntry, type DetailInvoice, type DetailPayment } from '@/features/bookings/types';
 import { rp } from '@/lib/format';
 
 /** Tanggal (dan jam) dalam zona waktu company. Kolom DATE (YYYY-MM-DD…) ditampilkan apa adanya tanpa geser zona. */
@@ -38,7 +38,7 @@ const verified = (invoice: DetailInvoice) => invoice.payments.filter((payment) =
 
 function invoiceLines(booking: BookingDetail, invoice: DetailInvoice): [ReactNode, number][] {
   if (invoice.type === 'RENTAL') {
-    const lines: [ReactNode, number][] = [[<>Sewa {RENT_TYPES[booking.rentType]?.toLowerCase()} {booking.quantity} {RENT_UNITS[booking.rentType]}<br /><span className="muted">{unitLine(booking)}</span></>, booking.subtotal]];
+    const lines: [ReactNode, number][] = [[<>Sewa {rentName(booking).toLowerCase()} {booking.quantity} {RENT_UNITS[booking.rentType]}<br /><span className="muted">{unitLine(booking)}</span></>, booking.subtotal]];
     if (booking.discount) lines.push(['Diskon', -booking.discount]);
     if (booking.additionalCharges) lines.push(['Biaya tambahan', booking.additionalCharges]);
     // Bila rincian tidak cocok dengan total invoice (mis. data lama), tampilkan satu baris agar total tetap benar.
@@ -205,5 +205,56 @@ export function RefundDocument({ booking, entry, timeZone }: { booking: BookingD
         <p className="line">{paidBy || booking.company.name}</p>
       </div>
     </div>
+  </article>;
+}
+
+/** Satu baris isi kontrak: judul pasal, butir bernomor, atau paragraf biasa. */
+function ContractLine({ text }: { text: string }) {
+  if (/^Pasal\s+\d+/i.test(text)) {
+    const [head, title] = text.split(/\s+[—–-]\s+/, 2);
+    return <h3 className="pasal">{head}{title && <span>{title}</span>}</h3>;
+  }
+  const item = /^(\d+|[a-z])[.)]\s+(.*)$/.exec(text);
+  if (item) return <p className="item"><span>{item[1]}.</span><span>{item[2]}</span></p>;
+  return <p>{text}</p>;
+}
+
+/** Kontrak sewa A4: kop, isi perjanjian, kolom tanda tangan kedua pihak dengan tempat meterai. */
+export function ContractDocument({ booking, content, timeZone, signedBy, signedAt }: {
+  booking: BookingDetail; content: string; timeZone: string; signedBy?: string | null; signedAt?: string | null;
+}) {
+  const { company, guest } = booking;
+  const lines = content.split('\n').map((line) => line.trim()).filter(Boolean);
+  return <article className="doc contract">
+    <header className="head">
+      <CompanyBlock company={company} />
+      <div className="right">
+        <p className="muted">Nomor</p>
+        <p><b>{booking.code}</b></p>
+        <p className="muted">{unitLine(booking)}</p>
+      </div>
+    </header>
+    <h1 className="contract-title">Surat Perjanjian Sewa Unit</h1>
+    <div className="contract-body">{lines.map((line, index) => <ContractLine key={index} text={line} />)}</div>
+    <div className="contract-sign">
+      <p className="place">{[company.city, signedAt ? docDate(signedAt, timeZone) : '.......................... 20....'].filter(Boolean).join(', ')}</p>
+      <div className="parties">
+        <div>
+          <p className="role">PIHAK PERTAMA</p>
+          <p className="muted">{company.name}</p>
+          <div className="space" />
+          <p className="line">{company.picName ?? '(..................................)'}</p>
+          <p className="muted">Pengelola</p>
+        </div>
+        <div>
+          <p className="role">PIHAK KEDUA</p>
+          <p className="muted">Penyewa</p>
+          <div className="space"><span className="meterai">Meterai<br />10.000</span></div>
+          <p className="line">{signedBy || guest.fullName}</p>
+          <p className="muted">{guest.phone}</p>
+        </div>
+      </div>
+    </div>
+    <p className="foot">Kontrak {booking.code} · Dicetak {docDate(new Date().toISOString(), timeZone, true)}{signedAt && ` · Tanda tangan dicatat ${docDate(signedAt, timeZone, true)}`} · Dibuat dengan MKASIR Rent</p>
   </article>;
 }

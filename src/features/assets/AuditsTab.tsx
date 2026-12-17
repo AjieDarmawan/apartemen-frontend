@@ -18,15 +18,15 @@ export function AuditsTab() {
   const picker = usePropertyPicker();
   const list = useList<AuditRow>('/asset-audits');
   const [openId, setOpenId] = useState<string>();
-  const start = useWrite(async () => (await post<AssetAudit>('/asset-audits', { propertyId: picker.propertyId })).data, (audit) => { toast(`Opname ${audit.code} dimulai, ${audit.items.length} aset harus dicek`); setOpenId(audit.id); });
+  const start = useWrite(async () => (await post<AssetAudit>('/asset-audits', { propertyId: picker.propertyId })).data, (audit) => { toast(`Hitung fisik ${audit.code} dimulai, ${audit.items.length} aset harus dicek`); setOpenId(audit.id); });
   return <div className="space-y-4">
-    <Card title="Opname fisik" actions={can('asset.check') && <div className="flex flex-wrap items-end gap-3">{(picker.properties.data?.length ?? 0) > 1 && picker.select}
-      <button className="btn p" disabled={start.isPending || !picker.propertyId} onClick={() => start.mutate(undefined)}>Mulai opname</button></div>}>
-      <p className="note mb-3">Berkeliling dan pindai label QR setiap aset. Aset yang pindah tempat dikoreksi lokasinya, dan yang tidak ketemu tercatat saat opname ditutup.</p>
+    <Card title="Hitung fisik aset" actions={can('asset.check') && <div className="flex flex-wrap items-end gap-3">{(picker.properties.data?.length ?? 0) > 1 && picker.select}
+      <button className="btn p" disabled={start.isPending || !picker.propertyId} onClick={() => start.mutate(undefined)}>Mulai hitung fisik</button></div>}>
+      <p className="note mb-3">Berkeliling dan pindai label QR setiap aset. Aset yang pindah tempat dikoreksi lokasinya, dan yang tidak ketemu tercatat saat hitung fisik ditutup.</p>
       {Boolean(start.error) && <ErrorState error={start.error} />}
       <QueryState pending={list.result.isPending} error={list.result.error}>
-        <DataTable rows={list.result.data?.data ?? []} empty="Belum pernah opname" columns={[
-          { label: 'Opname', render: (row) => <><b>{row.code}</b><p className="text-xs text-muted">{row.startedByName} · {when(row.startedAt)}</p></> },
+        <DataTable rows={list.result.data?.data ?? []} empty="Belum pernah hitung fisik" columns={[
+          { label: 'Hitung fisik', render: (row) => <><b>{row.code}</b><p className="text-xs text-muted">{row.startedByName} · {when(row.startedAt)}</p></> },
           { label: 'Status', render: (row) => row.status === 'IN_PROGRESS' ? <Chip color="--blu">Berjalan</Chip> : <Chip color="--grn">Selesai</Chip> },
           { label: 'Dicek', render: (row) => `${row.total - row.pending - row.missing} / ${row.total}` },
           { label: 'Beda lokasi', render: (row) => row.misplaced || '—' },
@@ -35,7 +35,7 @@ export function AuditsTab() {
         ]} />{list.pages}
       </QueryState>
     </Card>
-    <Modal wide open={!!openId} title="Opname fisik" onClose={() => setOpenId(undefined)}>{openId && <AuditView id={openId} />}</Modal>
+    <Modal wide open={!!openId} title="Hitung fisik aset" onClose={() => setOpenId(undefined)}>{openId && <AuditView id={openId} />}</Modal>
   </div>;
 }
 
@@ -47,7 +47,7 @@ function AuditView({ id }: { id: string }) {
   const [moved, setMoved] = useState(false);
   const scan = useWrite((form: FormData) => post(`/asset-audits/${id}/scan`, { code, condition: Text(form, 'condition'), actualLocation: moved ? Text(form, 'actualLocation') : undefined, note: Text(form, 'note') || undefined }),
     () => { toast('Aset dicatat'); setCode(undefined); });
-  const finish = useWrite((form: FormData) => post(`/asset-audits/${id}/finish`, { notes: Text(form, 'notes') || undefined }), () => toast('Opname selesai'));
+  const finish = useWrite((form: FormData) => post(`/asset-audits/${id}/finish`, { notes: Text(form, 'notes') || undefined }), () => toast('Hitung fisik selesai'));
   const audit = detail.data;
   const pick = (value: string) => { scan.reset(); setMoved(false); setCode(value.toUpperCase()); };
   const running = audit?.status === 'IN_PROGRESS' && can('asset.check');
@@ -76,7 +76,7 @@ function AuditView({ id }: { id: string }) {
       { label: 'Dicek', render: (row) => row.checkedAt ? <>{when(row.checkedAt)}<p className="text-xs text-muted">{row.checkedByName}</p></> : running ? <button className="btn s" onClick={() => pick(row.asset.code)}>Catat</button> : '—' },
     ]} />
     {audit.notes && <p className="note">Catatan: {audit.notes}</p>}
-    {running && <div className="border-t pt-4"><Form onSubmit={(form) => finish.mutate(form)} pending={finish.isPending} error={finish.error} action="Tutup opname">
+    {running && <div className="border-t pt-4"><Form onSubmit={(form) => finish.mutate(form)} pending={finish.isPending} error={finish.error} action="Tutup hitung fisik">
       <label className="md:col-span-2">Catatan{pending > 0 && ` (wajib: ${pending} aset belum dicek dan akan tercatat tidak ditemukan)`}<input name="notes" maxLength={500} required={pending > 0} /></label>
     </Form></div>}
   </div>}</QueryState>;

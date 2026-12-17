@@ -20,7 +20,7 @@ export function ActivityPage() {
   const users = meta?.users ?? {};
 
   return <>
-    <PageHeader title="Log aktivitas" subtitle="Siapa melakukan apa dan kapan. Tidak bisa diubah atau dihapus." />
+    <PageHeader title="Riwayat aktivitas" subtitle="Siapa melakukan apa dan kapan. Tidak bisa diubah atau dihapus." />
     <Card>
       <div className="mb-3 max-w-xs">
         <label>Petugas<select value={userId} onChange={(event) => setUserId(event.target.value)}>

@@ -6,6 +6,7 @@ import { Car, Home, KeyRound, Plus, UserRound, Users } from 'lucide-react';
 import { Card, Chip, ErrorState, Kpi, Modal, PageHeader, useToast } from '@/components/ui';
 import { DataTable, Form, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
 import { ListFilters, useFilters } from '@/components/ListFilters';
+import { pageTitle } from '@/features/guide/intros';
 import { patch, post } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fd } from '@/lib/format';
@@ -30,7 +31,7 @@ interface Detail {
 }
 
 const when = (stamp: string) => new Date(stamp).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
-const TABS = [['', 'Penghuni', ''], ['kartu', 'Kartu akses', 'access.card.manage']] as const;
+const TABS = [['', 'Penghuni saat ini', ''], ['kartu', 'Kartu akses', 'access.card.manage']] as const;
 
 /** Menu Penghuni: siapa tinggal di unit mana (penyewa/pemilik), anggota hunian, dan kartu akses. */
 export function ResidentsPage() {
@@ -40,7 +41,7 @@ export function ResidentsPage() {
   const tabs = TABS.filter(([, , permission]) => !permission || can(permission));
   const tab = tabs.some(([value]) => value === requested) ? requested : '';
   return <>
-    <PageHeader title="Penghuni" subtitle="Siapa yang tinggal di tiap unit, anggota keluarganya, kendaraan, dan kartu akses yang dipegang." />
+    <PageHeader title={pageTitle('/penghuni', tab)} subtitle="Siapa yang tinggal di tiap unit, anggota keluarganya, kendaraan, dan kartu akses yang dipegang." />
     {tabs.length > 1 && <div className="tabs mb-4" role="tablist" aria-label="Tampilan penghuni">
       {tabs.map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value} className={tab === value ? 'on' : ''}
         onClick={() => router.replace(value ? `/penghuni?tab=${value}` : '/penghuni', { scroll: false })}>{label}</button>)}

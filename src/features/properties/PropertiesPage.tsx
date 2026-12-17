@@ -6,10 +6,8 @@ import { Card, Chip, Empty, Modal, PageHeader } from '@/components/ui';
 import { Form, NumberField, QueryState, Text, useResource, useWrite } from '@/components/Workspace';
 import { patch, post } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { fd, rp } from '@/lib/format';
 import { Attachments } from '@/components/Attachments';
 import { UnitFormDialog } from '@/features/units/UnitFormDialog';
-import { PriceDialog, type PriceTarget } from './PriceDialog';
 import type { Property, Tower, UnitType } from './types';
 
 type Action =
@@ -26,7 +24,6 @@ export function PropertiesPage() {
   const list = useResource<Property[]>('/properties');
   const [action, setAction] = useState<Action>();
   const [files, setFiles] = useState<Property>();
-  const [price, setPrice] = useState<PriceTarget>();
   const [unitFor, setUnitFor] = useState<string>();
   const write = useWrite(async (form: FormData) => {
     if (!action) return;
@@ -48,7 +45,7 @@ export function PropertiesPage() {
   const manageUnits = can('unit.manage');
   const manageProperty = can('property.manage');
 
-  return <><PageHeader title="Properti & unit" subtitle="Atur harga sewa, tipe unit, unit, tower, dan lantai."
+  return <><PageHeader title="Gedung & unit" subtitle="Atur tipe unit, unit, tower, dan lantai."
     actions={manageProperty && <button className="btn p" onClick={() => open({ kind: 'property' })}>Tambah properti</button>} />
     <QueryState pending={list.isPending} error={list.error}>
       {!list.data?.length && <Card><Empty>Belum ada properti. Mulai dari Tambah properti, lalu isi tower, lantai, tipe unit, harga, dan unitnya.</Empty></Card>}
@@ -60,21 +57,18 @@ export function PropertiesPage() {
             {manageProperty && <button className="btn s" onClick={() => open({ kind: 'property', property })}>Ubah properti</button>}
           </div>}>
           <div className="space-y-6">
-            <Section title="Harga per tipe unit" hint="Harga berlaku untuk semua unit bertipe sama. Harga khusus satu unit diatur dari detail unitnya."
-              action={manageUnits && <button className="btn s" onClick={() => open({ kind: 'type', property })}>Tambah tipe unit</button>}>
+            <Section title="Tipe unit" hint="Luas dan kapasitas bawaan untuk unit bertipe sama. Harganya diisi di menu Harga sewa."
+              action={manageUnits && <div className="flex flex-wrap gap-2"><Link className="btn s" href="/harga">Atur harga</Link><button className="btn s" onClick={() => open({ kind: 'type', property })}>Tambah tipe unit</button></div>}>
               {!property.unitTypes.length ? <Empty>Belum ada tipe unit, misalnya Studio atau 1BR.</Empty> : <div className="scroll"><table className="stack"><thead><tr>
-                <th>Tipe</th><th className="n">Per malam</th><th className="n">Per minggu</th><th className="n">Per bulan</th><th className="n">Deposit</th><th>Aksi</th>
+                <th>Tipe</th><th className="n">Luas</th><th className="n">Kapasitas</th><th className="n">Kamar tidur</th><th className="n">Kamar mandi</th><th className="n">Jumlah unit</th><th>Aksi</th>
               </tr></thead><tbody>{property.unitTypes.map((type) => <tr key={type.id}>
-                <td data-l="Tipe"><b>{type.name}</b><small className="block">{type.areaM2.toLocaleString('id-ID')} m² · {type.capacity} orang · {type.unitCount} unit</small></td>
-                {type.pricing ? (['daily', 'weekly', 'monthly', 'deposit'] as const).map((key, index) => <td key={key} data-l={['Per malam', 'Per minggu', 'Per bulan', 'Deposit'][index]} className="n">{rp(type.pricing![key])}</td>)
-                  : <td data-l="Harga" colSpan={4}><Chip color="--red">Harga belum berlaku</Chip> Unit tipe ini belum bisa dibooking.</td>}
-                <td data-l="Aksi">
-                  {manageUnits && <div className="flex flex-wrap gap-2">
-                    <button className="btn s p" onClick={() => setPrice({ path: `/unit-types/${type.id}/pricing`, title: `Harga ${type.name}`, current: type.upcoming.at(-1) ?? type.pricing, note: `Berlaku untuk ${type.unitCount} unit bertipe ${type.name}, kecuali yang punya harga khusus.` })}>{type.pricing ? 'Ubah harga' : 'Isi harga'}</button>
-                    <button className="btn s" onClick={() => open({ kind: 'type', property, type })}>Ubah tipe</button>
-                  </div>}
-                  {type.upcoming.map((row) => <small className="mt-1 block" key={row.effectiveFrom}>Mulai {fd(row.effectiveFrom, true)}: {rp(row.daily)}/malam, {rp(row.weekly)}/minggu, {rp(row.monthly)}/bulan</small>)}
-                </td>
+                <td data-l="Tipe"><b>{type.name}</b></td>
+                <td data-l="Luas" className="n">{type.areaM2.toLocaleString('id-ID')} m²</td>
+                <td data-l="Kapasitas" className="n">{type.capacity} orang</td>
+                <td data-l="Kamar tidur" className="n">{type.bedrooms}</td>
+                <td data-l="Kamar mandi" className="n">{type.bathrooms}</td>
+                <td data-l="Jumlah unit" className="n">{type.unitCount}</td>
+                <td data-l="Aksi">{manageUnits && <button className="btn s" onClick={() => open({ kind: 'type', property, type })}>Ubah tipe</button>}</td>
               </tr>)}</tbody></table></div>}
             </Section>
             <Section title="Tower, lantai, dan unit" hint={ready ? undefined : 'Tombol Tambah unit aktif setelah ada minimal satu lantai dan satu tipe unit.'}
@@ -103,7 +97,6 @@ export function PropertiesPage() {
           .map(([name, label, min, value]) => <label key={name}>{label}<input name={name} type="number" min={min} step={name === 'area' ? '0.01' : 1} required defaultValue={value} /></label>)}
       </Form>}
     </Modal>
-    {price && <PriceDialog target={price} onClose={() => setPrice(undefined)} />}
     {unitFor && <UnitFormDialog propertyId={unitFor} onClose={() => setUnitFor(undefined)} />}
     <Modal open={!!files} wide title={files ? `${files.name} · dokumen & foto` : ''} onClose={() => setFiles(undefined)}>
       {files && <Attachments ownerType="PROPERTY" ownerId={files.id} />}

@@ -6,6 +6,7 @@ import { Boxes, Plus, Printer, QrCode as QrIcon, ShieldCheck, TrendingDown, Tria
 import { Card, Chip, ErrorState, Kpi, Modal, PageHeader, useToast } from '@/components/ui';
 import { DataTable, QueryState, useList, useResource, useWrite } from '@/components/Workspace';
 import { ListFilters, useFilters } from '@/components/ListFilters';
+import { pageTitle } from '@/features/guide/intros';
 import { get } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fd, rp, rpShort } from '@/lib/format';
@@ -26,9 +27,9 @@ export function AssetsPage() {
   const router = useRouter();
   const tab = useSearchParams().get('tab') ?? '';
   return <>
-    <PageHeader title="Aset" subtitle="Semua barang dan peralatan gedung: lokasi, kondisi, nilai, garansi, dan riwayat perbaikannya." />
+    <PageHeader title={pageTitle('/aset', tab)} subtitle="Semua barang dan peralatan gedung: lokasi, kondisi, nilai, garansi, dan riwayat perbaikannya." />
     <div className="tabs mb-4" role="tablist" aria-label="Tampilan aset">
-      {[['', 'Daftar aset'], ['inspeksi', 'Inspeksi'], ['opname', 'Opname fisik']].map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value}
+      {[['', 'Daftar aset'], ['inspeksi', 'Hasil pemeriksaan'], ['opname', 'Hitung fisik aset']].map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value}
         className={tab === value ? 'on' : ''} onClick={() => router.replace(value ? `/aset?tab=${value}` : '/aset', { scroll: false })}>{label}</button>)}
     </div>
     {tab === 'opname' ? <AuditsTab /> : tab === 'inspeksi' ? <InspectionsTab /> : <AssetList />}

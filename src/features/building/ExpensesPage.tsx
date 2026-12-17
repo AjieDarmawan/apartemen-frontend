@@ -45,7 +45,7 @@ export function ExpensesPage() {
   const cancel = useWrite((form: FormData) => post(`/expenses/${voiding!.id}/void`, { reason: Text(form, 'reason') }), () => { toast('Pengeluaran dibatalkan'); setVoiding(undefined); });
 
   return <>
-    <PageHeader title="Pengeluaran" subtitle="Biaya operasional gedung: listrik PLN, gaji, kebersihan, keamanan, perbaikan, dan lainnya."
+    <PageHeader title="Pengeluaran gedung" subtitle="Biaya operasional gedung: listrik PLN, gaji, kebersihan, keamanan, perbaikan, dan lainnya."
       actions={<button className="btn p" onClick={() => setCreating(true)}><Plus size={17} aria-hidden />Catat pengeluaran</button>} />
     <div className="space-y-4">
       <Modal side open={creating} title="Catat pengeluaran" onClose={() => { if (!save.isPending) setCreating(false); }}>

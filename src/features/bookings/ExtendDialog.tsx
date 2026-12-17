@@ -5,7 +5,7 @@ import { ErrorState, Modal, useToast } from '@/components/ui';
 import { Form, NumberField, Text, useWrite } from '@/components/Workspace';
 import { api, post } from '@/lib/api';
 import { fd, rp } from '@/lib/format';
-import { RENT_TYPES, RENT_UNITS, type Booking } from './types';
+import { rentName, type Booking } from './types';
 
 export const EXTENDABLE_STATUSES = ['CONFIRMED', 'CHECKED_IN'];
 
@@ -33,7 +33,7 @@ export function ExtendDialog({ booking, onClose }: { booking: Booking & { rentTy
   return <Modal open title={`Perpanjang ${booking.code}`} onClose={() => { if (!busy) onClose(); }}>
     <div className="space-y-4" onChange={() => setPreview(undefined)}>
       <p className="text-sm text-muted">
-        Unit {booking.unit.number} · {booking.guest.fullName} · sewa {RENT_TYPES[booking.rentType]?.toLowerCase() ?? booking.rentType} saat ini berakhir <b>{fd(booking.endDate, true)}</b>.
+        Unit {booking.unit.number} · {booking.guest.fullName} · sewa {rentName(booking)} saat ini berakhir <b>{fd(booking.endDate, true)}</b>.
         Tarif mengikuti harga yang berlaku di tanggal mulai perpanjangan, tanpa deposit tambahan.
       </p>
       <Form pending={estimate.isPending} error={estimate.error} action="Hitung perpanjangan" onSubmit={(form) => estimate.mutate({
@@ -41,14 +41,14 @@ export function ExtendDialog({ booking, onClose }: { booking: Booking & { rentTy
         discount: NumberField(form, 'discount'), notes: Text(form, 'notes') || undefined,
       })}>
         {custom ? <label>Tanggal selesai baru<input name="endDate" type="date" min={booking.endDate} required /></label>
-          : <label>Tambah durasi ({RENT_UNITS[booking.rentType] ?? 'periode'})<input name="quantity" type="number" min={1} max={365} defaultValue={1} required /></label>}
+          : <label>Tambah berapa periode {rentName(booking)}<input name="quantity" type="number" min={1} max={365} defaultValue={1} required /></label>}
         <label>Diskon (Rp)<input name="discount" type="number" min={0} defaultValue={0} /></label>
         <label className="md:col-span-2">Catatan<textarea name="notes" maxLength={500} placeholder="Opsional, mis. permintaan penyewa via WhatsApp" /></label>
       </Form>
       {preview && <div className="space-y-3 rounded-panel border border-line p-4">
         <dl className="grid grid-cols-[1fr_auto] gap-2 text-sm">
           <dt>Periode perpanjangan</dt><dd className="m-0 text-right">{fd(preview.data.startDate, true)} – {fd(preview.data.endDate, true)}</dd>
-          <dt>{custom ? `${preview.data.nights} malam` : `${preview.data.quantity} ${RENT_UNITS[booking.rentType]}`} × {rp(preview.data.unitPrice)}</dt><dd className="m-0 text-right">{rp(preview.data.subtotal)}</dd>
+          <dt>{custom ? `${preview.data.nights} malam` : `${rentName(booking)} ${preview.data.quantity}`} × {rp(preview.data.unitPrice)}</dt><dd className="m-0 text-right">{rp(preview.data.subtotal)}</dd>
           {preview.data.discount > 0 && <><dt>Diskon</dt><dd className="m-0 text-right">− {rp(preview.data.discount)}</dd></>}
           <dt className="font-bold">Invoice perpanjangan</dt><dd className="m-0 text-right font-bold">{rp(preview.data.total)}</dd>
         </dl>

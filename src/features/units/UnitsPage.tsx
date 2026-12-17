@@ -2,13 +2,16 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, LayoutGrid, List, Plus, Search, Tag } from 'lucide-react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { ArrowUpRight, Check, LayoutGrid, List, Plus, Search, Tag } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useUnits } from './useUnits';
 import { StatusLegend, UnitBoard } from './UnitBoard';
 import { UnitFormDialog } from './UnitFormDialog';
 import { UnitDialog } from './UnitDialog';
-import { Card, Chip, Empty, ErrorState, Loading, PageHeader } from '../../components/ui';
+import { Card, Chip, Empty, ErrorState, Loading, PageHeader, useToast } from '../../components/ui';
+import { patch } from '../../lib/api';
+import type { UnitRow } from './types';
 import { useAuth } from '../../lib/auth';
 import { UNIT_STATUS, fd } from '../../lib/format';
 
@@ -45,7 +48,7 @@ export function UnitsPage() {
   const filtered = matchingLocation.filter((u) => !filters.status || u.status === filters.status);
 
   return <>
-    <PageHeader title="Unit" subtitle={q.data ? `${q.data.meta.total} unit · ${q.data.meta.counts.AVAILABLE ?? 0} kosong, siap disewa` : undefined}
+    <PageHeader title="Status unit" subtitle={q.data ? `${q.data.meta.total} unit · ${q.data.meta.counts.AVAILABLE ?? 0} kosong, siap disewa` : undefined}
       actions={<><div className="seg" role="group" aria-label="Tampilan unit">
         <button className={!list ? 'on' : ''} aria-pressed={!list} onClick={() => set('view', '')}><LayoutGrid size={16} aria-hidden /> Papan</button>
         <button className={list ? 'on' : ''} aria-pressed={list} onClick={() => set('view', 'list')}><List size={16} aria-hidden /> Daftar</button>
@@ -53,6 +56,7 @@ export function UnitsPage() {
         {can('property.manage') && <Link className="btn" href="/properti"><Tag size={16} aria-hidden />Atur harga</Link>}
         {can('unit.manage') && <button className="btn p" onClick={() => setAdding(true)}><Plus size={16} aria-hidden />Tambah unit</button>}
       </>} />
+    {can('unit.status.update') && <CleaningUnits units={units.filter((unit) => unit.operationalStatus === 'CLEANING')} />}
     <Card className="unit-controls">
       <div className="unit-filters">
         <label><span className="sr-only">Nomor unit</span>
@@ -98,4 +102,20 @@ export function UnitsPage() {
     {adding && <UnitFormDialog onClose={() => setAdding(false)} />}
     <UnitDialog id={open} onClose={() => setOpen(null)} />
   </>;
+}
+
+/** Unit yang kosong tapi belum bisa disewakan karena belum ditandai siap huni. Cukup satu klik setelah dicek. */
+function CleaningUnits({ units }: { units: UnitRow[] }) {
+  const toast = useToast();
+  const client = useQueryClient();
+  const ready = useMutation({
+    mutationFn: (unit: UnitRow) => patch(`/units/${unit.id}/status`, { status: 'READY' }),
+    onSuccess: (_, unit) => { toast(`Unit ${unit.number} siap huni`); return client.invalidateQueries(); },
+    onError: (error) => toast(error.message, true),
+  });
+  if (!units.length) return null;
+  return <Card title={`${units.length} unit menunggu dibersihkan`} subtitle="Belum bisa ditempati. Setelah bersih dan dicek, klik Tandai siap huni." className="mb-4">
+    <ul className="clean-list">{units.map((unit) => <li key={unit.id}><b>{unit.number}</b>
+      <button type="button" className="btn s p" aria-label={`Tandai unit ${unit.number} siap huni`} disabled={ready.isPending} onClick={() => ready.mutate(unit)}><Check size={15} aria-hidden />Tandai siap huni</button></li>)}</ul>
+  </Card>;
 }

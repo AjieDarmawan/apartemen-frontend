@@ -200,7 +200,7 @@ export function DashboardPage() {
   const finance = data?.finance;
   const growth = finance && finance.lastIncome ? Math.round((finance.income - finance.lastIncome) / finance.lastIncome * 100) : null;
   const quick = [
-    can('booking.create') && { href: '/booking/baru', label: 'Booking baru' },
+    can('booking.create') && { href: '/booking/baru', label: 'Buat booking' },
     can('visitor.manage') && { href: '/tamu', label: 'Registrasi tamu' },
     can('complaint.manage') && { href: '/komplain', label: 'Catat komplain' },
     can('maintenance.create') && { href: '/maintenance', label: 'Tiket maintenance' },
@@ -250,7 +250,7 @@ export function DashboardPage() {
     {ops && <RentalSection data={ops} canViewUnits={rental} />}
 
     {(fo || sec || mt) && <div className="dash-row dash-3">
-      {fo && <ModuleCard title="Front office" icon={ConciergeBell} color="--blu" href="/komplain" linkLabel="Komplain">
+      {fo && <ModuleCard title="Resepsionis" icon={ConciergeBell} color="--blu" href="/komplain" linkLabel="Komplain">
         <div className="metrics">
           <Metric label="Tamu hari ini" value={fo.visitorsToday} href="/tamu" />
           <Metric label="Tamu belum keluar" value={fo.visitorsInside} href="/tamu" />
@@ -288,7 +288,7 @@ export function DashboardPage() {
         </div>
       </ModuleCard>}
 
-      {mt && <ModuleCard title="Maintenance" icon={Wrench} color="--amb" href="/maintenance" linkLabel="Tiket">
+      {mt && <ModuleCard title="Perbaikan" icon={Wrench} color="--amb" href="/maintenance" linkLabel="Tiket">
         <div className="metrics">
           <Metric label="Pekerjaan belum selesai" value={mt.open} href="/maintenance" />
           <Metric label="Yang prioritas tinggi" value={mt.urgent} color={mt.urgent ? '--red' : undefined} />
@@ -311,7 +311,7 @@ export function DashboardPage() {
     {staff && <Card className="dash-staff" title="Kinerja petugas" subtitle="30 hari terakhir"
       actions={<Link className="btn s" href="/laporan/kinerja">Laporan lengkap <ArrowUpRight size={14} aria-hidden /></Link>}>
       <div className="leaders-grid">
-        <Leaders title="Front office" rows={staff.frontOffice} empty="Belum ada aktivitas."
+        <Leaders title="Resepsionis" rows={staff.frontOffice} empty="Belum ada aktivitas."
           describe={(row) => parts([[row.detail.checkIns, 'check-in'], [row.detail.checkOuts, 'check-out'], [row.detail.visitors, 'tamu'], [row.detail.parcels, 'paket'], [row.detail.payments, 'pembayaran'], [row.detail.complaints, 'komplain selesai']], row.detail.rating ? `★ ${row.detail.rating}` : '')} />
         <Leaders title="Teknisi" rows={staff.technicians} empty="Belum ada pekerjaan yang diselesaikan."
           describe={(row) => [`${row.detail.completed} pekerjaan selesai`, `${row.detail.open} belum selesai`, row.detail.hours !== null ? `rata-rata ${row.detail.hours} jam per pekerjaan` : ''].filter(Boolean).join(' · ')} />

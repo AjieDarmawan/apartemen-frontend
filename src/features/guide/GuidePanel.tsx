@@ -10,11 +10,12 @@ import { useAuth } from '@/lib/auth';
 import { GUIDES, guideFor, type GuideStep } from './guides';
 
 const MENU = [...allItems(TENANT_MENU), TENANT_SETTINGS, ...allItems(PLATFORM_MENU)];
-/** Panduan hanya ditawarkan untuk halaman yang boleh dibuka user. */
-function canOpen(path: string, can: (permission: string) => boolean) {
-  const anyOf = path === '/booking/baru' ? ['booking.create']
-    : MENU.find((item) => item.path === path || (path.startsWith('/booking/') && item.path === '/booking'))?.anyOf ?? [];
-  return !anyOf.length || anyOf.some((permission) => can(permission));
+/** Panduan dan tautan notifikasi hanya ditawarkan untuk halaman yang boleh dibuka user. */
+export function canOpen(path: string, can: (permission: string) => boolean) {
+  const page = path.startsWith('/booking/') && path !== '/booking/baru' ? '/booking' : path;
+  // Halaman bertab punya beberapa menu dengan izin berbeda (mis. /iuran dan /iuran?tab=meteran): cukup salah satu.
+  const items = MENU.filter((item) => item.path.split('?')[0] === page);
+  return !items.length || items.some((item) => !item.anyOf.length || item.anyOf.some((permission) => can(permission)));
 }
 
 const STORAGE_KEY = 'mkasir-guide-open';
@@ -37,7 +38,7 @@ export function useGuide(pathname: string) {
 }
 
 /** "[Simpan]" → Simpan (tebal). */
-const rich = (text: string) => text.split(/\[([^\]]+)\]/).map((part, index) => (index % 2 ? <b key={index}>{part}</b> : part));
+export const rich = (text: string) => text.split(/\[([^\]]+)\]/).map((part, index) => (index % 2 ? <b key={index}>{part}</b> : part));
 
 /** Panduan halaman yang sedang dibuka. Tidak memblokir halaman, jadi bisa dibaca sambil bekerja. */
 export function GuidePanel({ pathname, focus, onClose }: { pathname: string; focus: boolean; onClose: () => void }) {

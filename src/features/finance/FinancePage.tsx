@@ -38,7 +38,7 @@ export function FinancePage() {
   const [decision, setDecision] = useState<{ payment: Payment; action: 'verify' | 'reject' }>();
   const review = useWrite((reason: string) => post(`/payments/${decision!.payment.id}/${decision!.action}`, { reason }), () => setDecision(undefined));
   return <>
-    <PageHeader title="Invoice" subtitle="Catat uang yang diterima. Sisa tagihan langsung berkurang."
+    <PageHeader title="Tagihan & pembayaran" subtitle="Catat uang yang diterima. Sisa tagihan langsung berkurang."
       actions={can('penalty.create') && <button className="btn p" onClick={() => setCharging(true)}>Tagihan manual</button>} />
     <div className="space-y-4">
       <Card title="Invoice"><ListFilters filters={invoiceFilters} search="No. invoice, booking, atau penyewa" status={INVOICE_STATUS} kind={{ label: 'Jenis', options: INVOICE_TYPES }} periodLabel="Tanggal terbit" />
@@ -92,7 +92,7 @@ export function DepositPage() {
   const [task, setTask] = useState<RefundTask>();
   const open = (row: Deposit, action: 'approve' | 'reject' | 'mark-paid') => setTask({ action, id: row.id, amount: row.amount, code: row.booking.code });
   return <>
-    <PageHeader title="Deposit dan denda" subtitle="Deposit yang dipegang, potongan, dan pengembaliannya ke penyewa." />
+    <PageHeader title="Deposit & denda" subtitle="Deposit yang dipegang, potongan, dan pengembaliannya ke penyewa." />
     {summary && <div className="mb-4"><div className="kpis report-kpis">
       <Kpi label="Deposit masih dipegang" value={rp(summary.held)} sub="titipan penyewa" icon={Wallet} />
       <Kpi label="Menunggu persetujuan" value={rp(summary.waiting.amount)} sub={`${summary.waiting.count} pengembalian`} color="--amb" icon={Hourglass} />

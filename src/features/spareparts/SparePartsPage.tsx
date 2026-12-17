@@ -14,13 +14,13 @@ type Movement = { id: string; type: string; qty: number; reason: string | null; 
 const when = (stamp: string) => new Date(stamp).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
 const TABS = [['', 'Permintaan teknisi'], ['stok', 'Stok']] as const;
 
-/** Gudang spare part: permintaan dari aplikasi Teknisi, dan stok per properti (?tab=stok). */
+/** Gudang suku cadang: permintaan dari aplikasi Teknisi, dan stok per properti (?tab=stok). */
 export function SparePartsPage() {
   const router = useRouter();
   const tab = useSearchParams().get('tab') === 'stok' ? 'stok' : '';
   return <>
-    <PageHeader title="Spare part" subtitle="Permintaan teknisi disetujui dan diserahkan di sini. Stok berkurang saat barang diserahkan." />
-    <div className="tabs mb-4" role="tablist" aria-label="Tampilan spare part">
+    <PageHeader title="Suku cadang" subtitle="Permintaan teknisi disetujui dan diserahkan di sini. Stok berkurang saat barang diserahkan." />
+    <div className="tabs mb-4" role="tablist" aria-label="Tampilan suku cadang">
       {TABS.map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value} className={tab === value ? 'on' : ''}
         onClick={() => router.replace(value ? `/spare-part?tab=${value}` : '/spare-part', { scroll: false })}>{label}</button>)}
     </div>
@@ -93,16 +93,16 @@ function StockTab() {
   const [openId, setOpenId] = useState<string>();
   const create = useWrite((form: FormData) => post('/spare-parts', {
     propertyId: Text(form, 'propertyId'), sku: Text(form, 'sku'), name: Text(form, 'name'), unit: Text(form, 'unit'), stock: NumberField(form, 'stock'), minStock: NumberField(form, 'minStock'), unitCost: NumberField(form, 'unitCost'),
-  }), () => { toast('Spare part ditambahkan'); setCreating(false); });
+  }), () => { toast('Suku cadang ditambahkan'); setCreating(false); });
   const rows = list.result.data?.data ?? [];
   const open = rows.find((row) => row.id === openId);
-  return <Card title="Stok spare part" actions={<button className="btn p" onClick={() => { create.reset(); setCreating(true); }}><Plus size={16} aria-hidden />Tambah barang</button>}>
+  return <Card title="Stok suku cadang" actions={<button className="btn p" onClick={() => { create.reset(); setCreating(true); }}><Plus size={16} aria-hidden />Tambah barang</button>}>
     <div className="list-filters">
       <label>Cari<input value={q} onChange={(event) => setQ(event.target.value)} placeholder="Nama atau kode" /></label>
       <label className="flex items-center"><input type="checkbox" checked={low} onChange={(event) => setLow(event.target.checked)} />Stok menipis saja</label>
     </div>
     <QueryState pending={list.result.isPending} error={list.result.error}>
-      <DataTable rows={rows} empty="Belum ada spare part" columns={[
+      <DataTable rows={rows} empty="Belum ada suku cadang" columns={[
         { label: 'Barang', render: (row) => <><b>{row.name}</b><p className="text-xs text-muted">{row.sku} · {row.propertyName}</p></> },
         { label: 'Stok', render: (row) => <>{row.stockQty} {row.unit} {row.low && <Chip color="--red">Menipis</Chip>}</> },
         { label: 'Batas minimal', render: (row) => row.minStock },

@@ -7,6 +7,7 @@ import { Attachments } from '@/components/Attachments';
 import { Card, Chip, ErrorState, Modal, PageHeader, useToast } from '@/components/ui';
 import { DataTable, Form, NumberField, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
 import { ListFilters, useFilters } from '@/components/ListFilters';
+import { pageTitle } from '@/features/guide/intros';
 import { api, post } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fd, rp } from '@/lib/format';
@@ -34,9 +35,9 @@ export function MaintenancePage() {
   const router = useRouter();
   const schedules = useSearchParams().get('tab') === 'jadwal';
   return <>
-    <PageHeader title="Maintenance" subtitle="Perbaikan unit dan area bersama, serta perawatan berkala yang membuat tiket otomatis." />
+    <PageHeader title={pageTitle('/maintenance', schedules ? 'jadwal' : '')} subtitle="Perbaikan unit dan area bersama, serta perawatan berkala yang membuat tiket otomatis." />
     <div className="tabs mb-4" role="tablist" aria-label="Tampilan maintenance">
-      {[['', 'Tiket'], ['jadwal', 'Jadwal preventive']].map(([value, label]) => <button key={value} type="button" role="tab"
+      {[['', 'Daftar perbaikan'], ['jadwal', 'Jadwal perawatan rutin']].map(([value, label]) => <button key={value} type="button" role="tab"
         aria-selected={schedules === (value === 'jadwal')} className={schedules === (value === 'jadwal') ? 'on' : ''}
         onClick={() => router.replace(value ? `/maintenance?tab=${value}` : '/maintenance', { scroll: false })}>{label}</button>)}
     </div>
@@ -78,7 +79,7 @@ function TicketsTab() {
       </Form>
     </Modal>
     <Card title="Daftar tiket" actions={<div className="flex flex-wrap gap-2" role="group" aria-label="Sumber tiket">
-      {([['', 'Semua'], ['preventive', 'Preventive'], ['corrective', 'Perbaikan']] as const).map(([value, label]) =>
+      {([['', 'Semua'], ['preventive', 'Perawatan rutin'], ['corrective', 'Perbaikan']] as const).map(([value, label]) =>
         <button key={value} className={`btn s${source === value ? ' p' : ''}`} aria-pressed={source === value} onClick={() => setSource(value)}>{label}</button>)}
       {can('maintenance.create') && <><span className="actions-sep" aria-hidden /><button className="btn p" onClick={() => setCreating(true)}><Plus size={17} aria-hidden />Tiket baru</button></>}
     </div>}>
@@ -89,7 +90,7 @@ function TicketsTab() {
         <DataTable rows={rows} empty="Tidak ada tiket" columns={[
           { label: 'Lokasi', render: (row) => <><b>{place(row)}</b><p className="text-xs text-muted">{row.code && `${row.code} · `}{MAINTENANCE_CATEGORIES[row.category ?? 'GENERAL']}</p></> },
           { label: 'Pekerjaan', render: (row) => <div className="max-w-sm">{row.description}
-            {row.scheduleId && <p className="text-xs"><Chip color="--vio">Preventive</Chip> <span className={row.overdue ? 'text-[var(--red)]' : 'text-muted'}>
+            {row.scheduleId && <p className="text-xs"><Chip color="--vio">Perawatan rutin</Chip> <span className={row.overdue ? 'text-[var(--red)]' : 'text-muted'}>
               jatuh tempo {fd(row.scheduledFor!.slice(0, 10), true)}{row.overdue && ' · terlambat'}</span></p>}
             {row.checklist.length > 0 && <p className="text-xs text-muted">Checklist {row.checklist.filter((item) => item.done).length}/{row.checklist.length}</p>}</div> },
           { label: 'Dibuat', render: (row) => new Date(row.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) },
@@ -124,7 +125,7 @@ function TicketDialog({ ticket, users, onClose }: { ticket: Ticket; users: Recor
       <div className="flex flex-wrap items-center gap-2">
         <Chip color={TICKET_COLORS[ticket.status] ?? '--gry'}>{TICKET_STATUS[ticket.status]}</Chip>
         <Chip color={PRIORITY_COLORS[ticket.priority] ?? '--gry'}>{PRIORITIES[ticket.priority]}</Chip>
-        {ticket.scheduleId && <Chip color="--vio">Preventive · {ticket.scheduleTitle}</Chip>}
+        {ticket.scheduleId && <Chip color="--vio">Perawatan rutin · {ticket.scheduleTitle}</Chip>}
         {ticket.overdue && <Chip color="--red">Lewat jatuh tempo</Chip>}
       </div>
       <p>{ticket.description}</p>
@@ -167,7 +168,7 @@ function TicketDialog({ ticket, users, onClose }: { ticket: Ticket; users: Recor
             <h3 className="mb-2 font-bold">Tambah biaya</h3>
             <Form onSubmit={(form) => cost.mutate(form)} pending={cost.isPending} error={cost.error} action="Simpan biaya">
               <label>Jumlah (Rp)<input name="amount" required type="number" min={1} /></label>
-              <label>Keterangan<input name="reason" required minLength={3} maxLength={300} placeholder="Spare part, jasa vendor" /></label>
+              <label>Keterangan<input name="reason" required minLength={3} maxLength={300} placeholder="Suku cadang, jasa vendor" /></label>
             </Form>
           </div>}
         </section>

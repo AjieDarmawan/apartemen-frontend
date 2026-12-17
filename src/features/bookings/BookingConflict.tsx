@@ -34,9 +34,9 @@ export function BookingConflict({ reason, unitId, units, startDate, endDate, onA
     <div className="alert" role="alert">
       <TriangleAlert className="ic shrink-0" size={18} aria-hidden />
       <div>
-        <b>Unit {unit?.number} tidak tersedia {fd(startDate)} – {fd(endDate)}</b>
+        <b>Unit {unit?.number} tidak tersedia {fd(startDate)} – {fd(endDate, true)}</b>
         {code ? <p>Sudah dipakai booking {booking
-          ? <><Link href={`/booking/${booking.id}`} className="font-bold underline underline-offset-2">{code}</Link> atas nama {booking.guest.fullName}, {fd(booking.startDate)} – {fd(booking.endDate)} ({BOOKING_STATUS[booking.status] ?? booking.status}).</>
+          ? <><Link href={`/booking/${booking.id}`} className="font-bold underline underline-offset-2">{code}</Link> atas nama {booking.guest.fullName}, {fd(booking.startDate)} – {fd(booking.endDate, true)} ({BOOKING_STATUS[booking.status] ?? booking.status}).</>
           : `${code}.`}</p>
           : <p>{REASONS[reason ?? ''] ?? `${reason}.`}</p>}
         {booking && booking.endDate <= startDate && <p>Masa sewanya sudah habis, tapi penyewanya belum check-out. {can('checkout.process')

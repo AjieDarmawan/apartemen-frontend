@@ -1,4 +1,4 @@
-import type { Price } from '../properties/types';
+import type { Sheet } from '../pricing/types';
 
 export interface UnitRow {
   id: string; number: string; block: string | null; propertyId: string;
@@ -9,8 +9,8 @@ export interface UnitRow {
   nextBooking: { id: string; code: string; status: string; startDate: string; endDate: string } | null;
 }
 export interface UnitDetail extends UnitRow {
-  floorId: string; notes: string | null; ownPricing: boolean; upcoming: Price[];
-  pricing: { daily: number; weekly: number; monthly: number; deposit: number; source: string } | null;
+  floorId: string; notes: string | null; ownArea: number | null; ownPricing: boolean; upcoming: Sheet[];
+  pricing: Sheet | null;
   history: { id: string; code: string; status: string; rentType: string; startDate: string; endDate: string; guestName: string }[];
 }
 export interface UnitsMeta { today: string; total: number; counts: Record<string, number> }

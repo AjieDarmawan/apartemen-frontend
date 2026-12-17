@@ -26,14 +26,14 @@ const explainMeta = (meta: Record<string, { label: string; color: string }>, mea
 
 const bookingStatuses = explain(BOOKING_STATUS, BOOKING_COLORS, {
   DRAFT: 'Baru disimpan, unit belum ditahan.',
-  PENDING: 'Diskon di atas batas, menunggu disetujui.',
+  PENDING: 'Diskon di atas batas, menunggu disetujui. Unit ditahan sehari; kalau belum diputuskan, booking kedaluwarsa.',
   AWAITING_PAYMENT: 'Unit ditahan sampai batas hold, tagihan sudah terbit.',
   CONFIRMED: 'Syarat pembayaran terpenuhi, siap check-in.',
   CHECKED_IN: 'Penyewa sedang menempati unit.',
   CHECKED_OUT: 'Sudah keluar, masih ada tagihan atau deposit yang belum selesai.',
   COMPLETED: 'Tagihan lunas dan deposit sudah selesai.',
   CANCELLED: 'Dibatalkan petugas.',
-  EXPIRED: 'Batas hold lewat tanpa pembayaran.',
+  EXPIRED: 'Batas waktu lewat tanpa pembayaran atau persetujuan diskon.',
 });
 
 const appearance: GuideStep[] = [
@@ -47,13 +47,13 @@ export const GUIDES: Record<string, Guide> = {
     title: 'Dashboard',
     purpose: 'Melihat kondisi gedung hari ini, analisa, dan grafik semua laporan di satu tempat. Angka hari ini diperbarui otomatis setiap menit; bagian yang tampil mengikuti hak akses Anda.',
     steps: [
-      { text: 'Tombol di kartu sapaan membuka pekerjaan yang paling sering: [Booking baru], [Registrasi tamu], [Catat komplain], [Tiket maintenance].' },
+      { text: 'Tombol di kartu sapaan membuka pekerjaan yang paling sering: [Buat booking], [Registrasi tamu], [Catat komplain], [Tiket maintenance].' },
       { text: 'Baris angka utama: unit dihuni, unit kosong, jumlah penghuni, uang masuk dan biaya operasional bulan ini, serta iuran gedung yang belum dibayar. Klik kartunya untuk membuka detail.' },
       { text: 'Isi [Dari tanggal] dan [Sampai tanggal], lalu baca [Analisa]: hal yang perlu segera ditindak ada di atas. Klik barisnya untuk membuka laporannya.', need: ['report.financial', 'report.operational'] },
       { text: '[Grafik semua laporan] berisi satu grafik untuk tiap menu Laporan. Klik grafiknya, atau klik baris di [Analisa], untuk membuka rincian: grafik lengkap, tabel, pencarian, dan unduh Excel.', need: ['report.financial', 'report.operational'] },
       { text: 'Tab [Keuangan], [Sewa & unit], [Penyewa & layanan], [Maintenance & aset], [Keamanan & parkir], dan [Petugas] menampilkan grafik setiap laporan. Klik [Lihat tabel] untuk rinciannya.', need: ['report.financial', 'report.operational'] },
       { text: 'Grafik [Uang masuk dan keluar, 6 bulan terakhir] dan [Asal uang masuk] merangkum uang masuk dan keluar.', need: ['report.financial'] },
-      { text: 'Kartu [Front office], [Keamanan & parkir], dan [Maintenance] menunjukkan pekerjaan yang belum selesai: tamu belum keluar, paket, komplain lewat batas waktu, kejadian, dan maintenance.' },
+      { text: 'Kartu [Resepsionis], [Keamanan & parkir], dan [Perbaikan] menunjukkan pekerjaan yang belum selesai: tamu belum keluar, paket, komplain lewat batas waktu, kejadian, dan maintenance.' },
       { text: '[Kinerja petugas] menampilkan petugas paling aktif 30 hari terakhir; klik [Laporan lengkap] untuk angkanya per orang.', need: ['report.operational'] },
     ],
     tips: [
@@ -68,7 +68,7 @@ export const GUIDES: Record<string, Guide> = {
     steps: [
       { text: 'Pilih tab [Daftar booking] untuk tabel, atau [Kalender] untuk melihat unit yang terisi per tanggal (paling banyak 31 hari).' },
       { text: 'Cari booking lewat kode, nama penyewa, atau nomor unit. Persempit dengan [Status] dan [Tanggal mulai sewa].' },
-      { text: 'Klik [Booking baru] untuk membuat reservasi.', need: ['booking.create'] },
+      { text: 'Klik [Buat booking] untuk membuat reservasi.', need: ['booking.create'] },
       { text: 'Klik kode booking untuk melihat tagihan, pembayaran, dan riwayatnya.' },
       { text: 'Booking berstatus Draft: klik [Ajukan] supaya unit ditahan dan diproses.', need: ['booking.update'] },
       { text: 'Booking berstatus Butuh persetujuan: periksa diskonnya, lalu klik [Setujui].', need: ['booking.discount'] },
@@ -85,7 +85,7 @@ export const GUIDES: Record<string, Guide> = {
     next: ['/pembayaran', '/check-in', '/penyewa'],
   },
   '/booking/baru': {
-    title: 'Booking baru',
+    title: 'Buat booking',
     purpose: 'Membuat reservasi: pilih unit dan periode, cek tarif, lalu pilih penyewa.',
     steps: [
       { text: 'Penyewa belum terdaftar? Klik [Penyewa baru] di form ini. Foto KTP bisa sekalian diunggah (opsional).', need: ['guest.manage'] },
@@ -120,13 +120,13 @@ export const GUIDES: Record<string, Guide> = {
     next: ['/booking', '/pembayaran', '/check-in'],
   },
   '/unit': {
-    title: 'Unit',
+    title: 'Status unit',
     purpose: 'Melihat status semua unit dan mengubah kondisi fisiknya.',
     steps: [
       { text: 'Pilih tampilan [Papan] per lantai atau [Daftar] berbentuk tabel.' },
       { text: 'Cari nomor unit, atau saring menurut tower, tipe, dan status. Klik nama status untuk menyaring, klik lagi untuk melepas.' },
       { text: 'Klik unit untuk melihat harga, penghuni, booking berikutnya, foto, dan riwayat sewa.' },
-      { text: 'Setelah unit dibersihkan atau diperbaiki: buka unit, pilih [Ubah status operasional…] → Siap huni, lalu [Simpan].', need: ['unit.status.update'] },
+      { text: 'Unit yang selesai dibersihkan: klik [Tandai siap huni] di kotak paling atas. Untuk perubahan lain, buka unitnya, pilih [Ubah status operasional…], lalu [Simpan].', need: ['unit.status.update'] },
       { text: 'Untuk menutup unit sementara, isi tanggal dan alasan di [Blok ketersediaan], lalu klik [Blok periode].', need: ['unit.manage'] },
     ],
     statuses: explainMeta(UNIT_STATUS, {
@@ -139,13 +139,13 @@ export const GUIDES: Record<string, Guide> = {
       INACTIVE: 'Tidak disewakan.',
     }),
     tips: [
-      { text: 'Setelah check-out, unit tidak otomatis siap huni. Ubah sendiri setelah selesai dibersihkan.' },
+      { text: 'Unit tidak pernah siap huni sendiri. Setelah check-out atau perbaikan, petugas diberi tahu dan diingatkan tiap hari sampai unitnya ditandai.' },
       { text: 'Tekan tombol / di keyboard untuk langsung mencari nomor unit dari halaman mana pun.' },
     ],
     next: ['/maintenance', '/booking', '/properti'],
   },
   '/penyewa': {
-    title: 'Data penyewa',
+    title: 'Penyewa',
     purpose: 'Menyimpan identitas penyewa yang dipakai saat membuat booking.',
     steps: [
       { text: 'Cari nama atau nomor telepon dulu supaya data tidak dobel.' },
@@ -167,22 +167,51 @@ export const GUIDES: Record<string, Guide> = {
     next: ['/booking/baru', '/booking'],
   },
   '/properti': {
-    title: 'Properti & unit',
-    purpose: 'Menyiapkan gedung, lantai, tipe unit, tarif, dan unit. Biasanya dikerjakan sekali di awal.',
+    title: 'Gedung & unit',
+    purpose: 'Menyiapkan gedung, lantai, tipe unit, dan unit. Biasanya dikerjakan sekali di awal.',
     steps: [
       { text: 'Klik [Tambah properti], isi nama, kode, dan alamat.' },
       { text: 'Klik [Tambah tower], lalu [Tambah lantai] di dalam tower itu.' },
       { text: 'Klik [Tambah tipe unit] untuk jenis unit seperti Studio atau 1BR, lengkap dengan luas dan kapasitas.' },
-      { text: 'Klik [Isi harga] atau [Ubah harga] pada tipe unit: isi harga per malam, minggu, bulan, deposit, dan tanggal berlakunya.' },
       { text: 'Klik [Tambah unit], isi nomor, lalu pilih lantai dan tipenya.' },
       { text: 'Simpan surat dan gambar gedung lewat [Dokumen & foto].' },
     ],
     tips: [
       { text: 'Tombol [Tambah unit] baru aktif setelah ada minimal satu lantai dan satu tipe unit.' },
-      { text: 'Untuk satu unit yang harganya beda, buka menu Unit, klik unitnya, lalu [Pasang harga khusus]. Booking yang sudah dibuat tetap memakai harga lama.' },
+      { text: 'Harga tidak diisi di sini. Setelah unitnya ada, isi harganya di menu Harga sewa.' },
       { text: 'Jumlah unit dibatasi kuota paket langganan perusahaan.' },
     ],
     next: ['/unit', '/booking/baru'],
+  },
+  '/jenis-sewa': {
+    title: 'Jenis sewa',
+    purpose: 'Menentukan pilihan lama sewa yang ditawarkan, misalnya harian, bulanan, atau tahunan.',
+    steps: [
+      { text: 'Klik [Tambah jenis sewa], isi nama dan lama satu periodenya. Contoh: Tahunan diisi 12 bulan.' },
+      { text: 'Isi harga dan depositnya di menu Harga sewa. Tanpa harga, jenis ini belum bisa dipilih saat booking.' },
+      { text: 'Klik [Nonaktifkan] untuk jenis sewa yang tidak ditawarkan lagi.' },
+    ],
+    tips: [
+      { text: 'Lama periode tidak bisa diubah setelah dipakai booking. Buat jenis sewa baru.' },
+      { text: 'Periode khusus selalu tersedia saat booking dan dihitung per malam, jadi unitnya harus punya harga harian.' },
+    ],
+    next: ['/harga', '/booking/baru'],
+  },
+  '/harga': {
+    title: 'Harga sewa',
+    purpose: 'Mengisi harga dan deposit untuk tiap jenis sewa, per tipe unit, tower, lantai, atau unit.',
+    steps: [
+      { text: 'Di tab [Harga dasar], isi harga dan deposit tiap tipe unit. Harga ini berlaku di semua tower.' },
+      { text: 'Bila satu tower harganya beda, buka tab tower itu, lalu klik [Bedakan harga] di kartu paling atas.' },
+      { text: 'Untuk satu lantai atau satu unit, klik [Bedakan harga] di baris lantai atau unitnya.' },
+      { text: 'Klik [Hapus] untuk membuang harga khusus, sehingga kembali mengikuti harga di atasnya.' },
+    ],
+    tips: [
+      { text: 'Yang dipakai adalah harga paling khusus: unit dulu, lalu lantai, tower, dan terakhir harga dasar.' },
+      { text: 'Periode khusus memakai deposit dari jenis sewa terpanjang yang tercapai. Contoh: sewa 10 malam memakai deposit Mingguan.' },
+      { text: 'Booking yang sudah dibuat tetap memakai harga lama.' },
+    ],
+    next: ['/jenis-sewa', '/booking/baru'],
   },
   '/perusahaan': {
     title: 'Profil perusahaan',
@@ -200,7 +229,7 @@ export const GUIDES: Record<string, Guide> = {
     next: ['/pengaturan', '/pembayaran'],
   },
   '/pengguna': {
-    title: 'Pengguna & peran',
+    title: 'Akun & hak akses',
     purpose: 'Membuat akun petugas dan menentukan apa yang boleh mereka kerjakan.',
     steps: [
       { text: 'Lihat tabel [Hak akses per role] untuk memilih peran yang paling sesuai.' },
@@ -212,7 +241,7 @@ export const GUIDES: Record<string, Guide> = {
     ],
     tips: [
       { text: 'Buat satu akun untuk satu orang, supaya jelas siapa yang mencatat setiap pembayaran.' },
-      { text: 'Anda tidak bisa menonaktifkan atau mengganti role akun sendiri. Ganti password sendiri di menu Pengaturan.' },
+      { text: 'Anda tidak bisa menonaktifkan atau mengganti role akun sendiri. Ganti password sendiri di menu Pengaturan aplikasi.' },
       { text: 'Jumlah pengguna dibatasi kuota paket langganan perusahaan.' },
     ],
     next: ['/pengaturan'],
@@ -229,7 +258,7 @@ export const GUIDES: Record<string, Guide> = {
     ],
     tips: [
       { text: 'Satpam yang dinonaktifkan tapi masih ditunjuk di [Jadwal patroli] perlu diganti petugasnya di sana.' },
-      { text: 'Satpam lupa password? Reset lewat menu Pengguna & role.' },
+      { text: 'Satpam lupa password? Reset lewat menu Akun & hak akses.' },
     ],
     next: ['/pengguna', '/patroli'],
   },
@@ -240,7 +269,7 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Daftar awal berisi booking yang belum check-in. Persempit dengan [Jadwal check-in] bila perlu.' },
       { text: 'Klik [Proses] pada booking penyewa yang datang.' },
       { text: 'Cocokkan identitas asli dengan data penyewa. Unggah fotonya bila belum ada.' },
-      { text: 'Isi [Jumlah kunci] dan [Nomor kartu akses].' },
+      { text: 'Isi [Jumlah kunci] dan [Nomor kartu akses]. Kartunya otomatis masuk daftar Kartu akses; pisahkan dengan koma bila lebih dari satu.' },
       { text: 'Catat kondisi barang di unit sebagai pembanding saat check-out.' },
       { text: 'Centang [Identitas sudah diverifikasi], lalu klik [Selesaikan check-in].' },
     ],
@@ -248,7 +277,7 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Check-in ditolak bila tanggal sewa belum mulai, syarat pembayaran belum terpenuhi, unit belum siap huni, atau unit masih ditempati.' },
       { text: 'Bila perusahaan mewajibkan kontrak, kontrak harus ditandatangani lebih dulu.' },
       { text: 'Tamu datang lebih awal, kontrak atau pembayaran belum lengkap, atau unit belum ditandai siap? SPV/admin bisa meneruskan check-in dengan [Alasan pengecualian]; alasannya tercatat di audit log.', need: ['checkin.override'] },
-      { text: 'Unit masih Sedang dibersihkan? Ubah ke Siap huni di menu Unit setelah dicek.', need: ['unit.status.update'] },
+      { text: 'Unit masih Sedang dibersihkan? Ubah ke Siap huni di menu Status unit setelah dicek.', need: ['unit.status.update'] },
     ],
     next: ['/unit', '/pembayaran', '/check-out'],
   },
@@ -274,7 +303,7 @@ export const GUIDES: Record<string, Guide> = {
   },
   '/tamu': {
     title: 'Buku tamu',
-    purpose: 'Mencatat tamu yang berkunjung ke unit penyewa dan kapan keluar. Bukan untuk orang yang mau menyewa; itu lewat Booking baru.',
+    purpose: 'Mencatat tamu yang berkunjung ke unit penyewa dan kapan keluar. Bukan untuk orang yang mau menyewa; itu lewat menu Buat booking.',
     steps: [
       { text: 'Pilih [Unit] tujuan, lalu isi nama tamu dan keperluannya.' },
       { text: 'Isi [Nomor kendaraan], [No. HP], dan identitas bila perlu. Dari nomor identitas hanya 4 digit terakhir yang disimpan.' },
@@ -335,7 +364,7 @@ export const GUIDES: Record<string, Guide> = {
     next: ['/komplain', '/penghuni'],
   },
   '/paket': {
-    title: 'Paket & barang',
+    title: 'Paket titipan',
     purpose: 'Mencatat titipan kurir untuk penghuni dan siapa yang mengambilnya.',
     steps: [
       { text: 'Pilih [Unit tujuan]. Nama penerima terisi otomatis dari penghuni unit; isi sendiri bila berbeda.' },
@@ -344,7 +373,7 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Salah alamat atau penerima tidak dikenal? Klik [Kembalikan] dan tulis alasannya.' },
     ],
     statuses: [
-      { label: 'Menunggu diambil', color: '--amb', meaning: 'Paket masih di front office.' },
+      { label: 'Menunggu diambil', color: '--amb', meaning: 'Paket masih di meja resepsionis.' },
       { label: 'Sudah diambil', color: '--grn', meaning: 'Sudah diserahkan ke penerima.' },
       { label: 'Dikembalikan', color: '--gry', meaning: 'Dikembalikan ke kurir atau pengirim.' },
     ],
@@ -368,7 +397,7 @@ export const GUIDES: Record<string, Guide> = {
     next: ['/komplain', '/paket', '/tamu'],
   },
   '/aktivitas': {
-    title: 'Log aktivitas',
+    title: 'Riwayat aktivitas',
     purpose: 'Melihat jejak kerja petugas: siapa melakukan apa dan kapan.',
     steps: [
       { text: 'Pilih [Petugas] untuk melihat aktivitas satu orang.' },
@@ -379,14 +408,14 @@ export const GUIDES: Record<string, Guide> = {
     next: ['/pengguna', '/serah-terima'],
   },
   '/maintenance': {
-    title: 'Maintenance',
+    title: 'Perbaikan',
     purpose: 'Mencatat perbaikan unit dan area bersama, serta perawatan berkala yang membuat tiket otomatis.',
     steps: [
-      { text: 'Tab [Tiket]: pilih unit, aset terdaftar, atau area bersama, isi kategori dan masalahnya, lalu klik [Buat tiket].', need: ['maintenance.create'] },
+      { text: 'Tab [Daftar perbaikan]: pilih unit, aset terdaftar, atau area bersama, isi kategori dan masalahnya, lalu klik [Buat tiket].', need: ['maintenance.create'] },
       { text: 'Klik [Detail] pada tiket untuk menugaskan teknisi, mengubah status, mencentang checklist, mencatat biaya, dan mengunggah foto sebelum/sesudah.' },
       { text: 'Teknisi yang menolak tiket wajib menulis alasan, lalu tiketnya kembali ke Baru. Tiket yang belum dimulai bisa dipindah lewat [Alihkan].', need: ['maintenance.manage'] },
       { text: 'Pekerjaan selesai diperiksa dulu: klik [Verifikasi], atau [Kembalikan ke teknisi] dengan alasan.', need: ['maintenance.manage'] },
-      { text: 'Tab [Jadwal preventive]: klik [Tambah jadwal], isi pekerjaan, unit atau aset, frekuensi (mis. tiap 3 bulan), jatuh tempo pertama, dan checklist.', need: ['maintenance.manage'] },
+      { text: 'Tab [Jadwal perawatan rutin]: klik [Tambah jadwal], isi pekerjaan, unit atau aset, frekuensi (mis. tiap 3 bulan), jatuh tempo pertama, dan checklist.', need: ['maintenance.manage'] },
       { text: 'Saat jatuh tempo (atau H-lead time), sistem membuat tiket untuk setiap unit dan memberi tahu teknisi. Jadwal maju otomatis ke periode berikutnya.' },
       { text: 'Tiket dengan checklist hanya bisa ditandai Selesai dikerjakan setelah semua item dicentang.' },
     ],
@@ -395,15 +424,15 @@ export const GUIDES: Record<string, Guide> = {
       COMPLETED: 'Selesai dikerjakan, menunggu diperiksa.', VERIFIED: 'Hasil sudah diperiksa.', CLOSED: 'Tiket ditutup.',
     }),
     tips: [
-      { text: 'Tombol [Preventive] / [Perbaikan] di atas daftar menyaring sumber tiket.' },
+      { text: 'Tombol [Perawatan rutin] / [Perbaikan] di atas daftar menyaring sumber tiket.' },
       { text: '[Buat tiket sekarang] di jadwal menerbitkan tiket jatuh tempo berikutnya lebih awal.', need: ['maintenance.manage'] },
-      { text: 'Tiket tidak mengubah status unit. Ubah unit ke Maintenance, lalu kembali ke Siap huni, lewat menu Unit.', need: ['unit.status.update'] },
+      { text: 'Membuat tiket tidak mengubah status unit. Kalau unitnya tidak bisa dihuni, ubah ke Sedang diperbaiki di menu Status unit. Setelah semua tiketnya diverifikasi, unit otomatis pindah ke Sedang dibersihkan.', need: ['unit.status.update'] },
     ],
     next: ['/unit', '/komplain', '/laporan/maintenance'],
   },
 
   '/spare-part': {
-    title: 'Spare part',
+    title: 'Suku cadang',
     purpose: 'Menyetujui permintaan barang dari teknisi dan menjaga stok gudang.',
     steps: [
       { text: 'Daftarkan barang di tab [Stok] lewat [Tambah barang], lengkap dengan stok sekarang dan batas minimalnya.' },
@@ -415,7 +444,7 @@ export const GUIDES: Record<string, Guide> = {
     next: ['/maintenance', '/aset'],
   },
   '/aset': {
-    title: 'Aset',
+    title: 'Aset gedung',
     purpose: 'Mendata semua barang dan peralatan gedung: lokasi, kondisi, nilai, garansi, dan riwayat perbaikannya.',
     steps: [
       { text: 'Klik [Tambah aset], isi nama, kategori, lokasi, dan data pembeliannya. Nomor aset dan QR dibuat otomatis.', need: ['asset.manage'] },
@@ -423,8 +452,8 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Klik [Pindai label] (atau pindai dengan kamera HP) untuk langsung membuka detail aset.' },
       { text: 'Di detail aset, klik [Cek kondisi]. Kondisi kurang atau rusak bisa langsung dibuatkan tiket maintenance.', need: ['asset.check'] },
       { text: 'Pakai [Pindah lokasi] saat aset dipindahkan dan [Hapuskan] saat dijual, dibuang, hilang, atau dihibahkan. Riwayatnya tetap tersimpan.', need: ['asset.manage'] },
-      { text: 'Tab [Inspeksi] berisi laporan dari aplikasi Teknisi. Buka temuan, lalu klik [Buat tiket perbaikan]. Pertanyaannya diubah lewat [Atur pertanyaan].' },
-      { text: 'Di tab [Opname fisik], klik [Mulai opname], pindai label setiap aset, lalu [Tutup opname]. Aset yang tidak dipindai tercatat tidak ditemukan.', need: ['asset.check'] },
+      { text: 'Tab [Hasil pemeriksaan] berisi laporan dari aplikasi Teknisi. Buka temuan, lalu klik [Buat tiket perbaikan]. Pertanyaannya diubah lewat [Atur pertanyaan].' },
+      { text: 'Di tab [Hitung fisik aset], klik [Mulai hitung fisik], pindai label setiap aset, lalu [Tutup hitung fisik]. Aset yang tidak dipindai tercatat tidak ditemukan.', need: ['asset.check'] },
     ],
     statuses: [
       { label: 'Baik', color: '--grn', meaning: 'Berfungsi normal.' },
@@ -434,21 +463,21 @@ export const GUIDES: Record<string, Guide> = {
     ],
     tips: [
       { text: 'Nilai buku turun rata tiap bulan dari harga beli ke nilai sisa selama masa manfaat. Kosongkan masa manfaat bila tidak ingin disusutkan.' },
-      { text: 'Pilih Aset terdaftar saat membuat tiket atau jadwal preventive, supaya riwayat dan biayanya masuk ke aset itu.' },
+      { text: 'Pilih Aset terdaftar saat membuat tiket atau jadwal perawatan rutin, supaya riwayat dan biayanya masuk ke aset itu.' },
       { text: 'Sistem mengingatkan garansi yang akan habis dalam 30 hari.' },
     ],
     next: ['/maintenance', '/laporan/aset'],
   },
 
   '/fasilitas': {
-    title: 'Fasilitas',
+    title: 'Pesan fasilitas',
     purpose: 'Memesan kolam renang, gym, meeting room, ballroom, lapangan, dan fasilitas lain untuk penghuni atau tamu.',
     steps: [
       { text: 'Di [Jadwal harian], pilih tanggal lalu klik jam kosong pada fasilitas, atau klik [Pesan].' },
       { text: 'Pilih jam mulai dan selesai, unit penghuni (nama terisi otomatis dari penghuni), dan jumlah orang, lalu simpan.' },
       { text: 'Fasilitas yang perlu persetujuan masuk status Menunggu; SPV/admin mendapat notifikasi dan menyetujui dari [Detail].' },
       { text: 'Fasilitas berbayar: setelah terkonfirmasi, klik [Catat pembayaran]. Kwitansi bernomor otomatis.' },
-      { text: 'Admin mengatur jam buka, slot, kapasitas, tarif, dan penutupan sementara di tab [Data fasilitas].' },
+      { text: 'Admin mengatur jam buka, slot, kapasitas, tarif, dan penutupan sementara di tab [Daftar fasilitas].' },
     ],
     statuses: [
       { label: 'Menunggu persetujuan', color: '--amb', meaning: 'Belum disetujui; batal otomatis bila belum disetujui saat waktunya tiba.' },
@@ -503,12 +532,12 @@ export const GUIDES: Record<string, Guide> = {
     steps: [
       { text: 'Admin/SPV menambah titik patroli di tab [Titik patroli], lalu klik [Cetak semua QR] dan tempel QR di setiap titik.', need: ['security.manage'] },
       { text: 'Di [Titik patroli], klik [Atur lokasi] untuk menyimpan koordinat dan radius titik. Satpam yang memindai dari luar radius akan ditandai dan atasannya diberi tahu.', need: ['security.manage'] },
-      { text: 'Di tab [Jadwal], klik [Tambah jadwal]: isi jam patroli, hari, toleransi, dan petugasnya. Jam yang lewat batas tanpa ronde tercatat terlewat.', need: ['security.manage'] },
+      { text: 'Di tab [Jadwal patroli], klik [Tambah jadwal]: isi jam patroli, hari, toleransi, dan petugasnya. Jam yang lewat batas tanpa ronde tercatat terlewat.', need: ['security.manage'] },
       { text: 'Petugas memilih properti dan klik [Mulai patroli].', need: ['security.patrol'] },
       { text: 'Di setiap titik, pindai QR (atau ketik kodenya), pilih kondisi [Aman] atau [Ada masalah], lalu klik [Catat titik].', need: ['security.patrol'] },
       { text: 'Setelah semua titik, klik [Selesaikan ronde]. Titik yang terlewat wajib dijelaskan di catatan.', need: ['security.patrol'] },
       { text: 'Buka [Detail] ronde untuk melihat foto temuan. Temuan yang belum dilaporkan bisa dijadikan kejadian dengan [Buat laporan kejadian].', need: ['security.manage'] },
-      { text: 'Di tab [CCTV], klik [Cek] pada kamera dan catat kondisinya.' },
+      { text: 'Di tab [Cek CCTV], klik [Cek] pada kamera dan catat kondisinya.' },
       { text: 'Klik [Laporan patroli] untuk melihat titik mana yang aman, bermasalah, atau terlewat.', need: ['report.operational'] },
     ],
     tips: [
@@ -519,7 +548,7 @@ export const GUIDES: Record<string, Guide> = {
     next: ['/kejadian', '/maintenance', '/laporan/patroli'],
   },
   '/patroli/scan': {
-    title: 'Pindai patroli',
+    title: 'Mulai patroli',
     purpose: 'Mode patroli untuk HP satpam: pindai QR di setiap titik, catat kondisinya, dan selesaikan ronde.',
     steps: [
       { text: 'Datangi titik pertama, klik [Pindai QR titik], dan arahkan kamera ke QR yang tertempel. Bisa juga memakai aplikasi kamera HP biasa: tautan di QR langsung membuka halaman ini.' },
@@ -540,11 +569,11 @@ export const GUIDES: Record<string, Guide> = {
     purpose: 'Mencatat kendaraan masuk-keluar dengan tiket ber-QR, menagih biaya parkir otomatis, dan mengelola kendaraan serta langganan bulanan penghuni.',
     steps: [
       { text: 'Kendaraan masuk: di tab [Gerbang parkir] pilih [Mobil] atau [Motor], ketik plat, lalu klik [Catat masuk & cetak tiket]. Tiket ber-QR tercetak di printer thermal.', need: ['parking.operate'] },
-      { text: 'Kendaraan penghuni yang langganannya masih berlaku otomatis tercatat sebagai member: gratis dan tidak perlu tiket.', need: ['parking.operate'] },
+      { text: 'Kendaraan penghuni yang langganannya masih berlaku otomatis tercatat sebagai member: gratis dan tidak perlu tiket. Member membayar langganannya ke resepsionis, bukan di gerbang.', need: ['parking.operate'] },
       { text: 'Kendaraan keluar: pindai QR tiket atau ketik kode/plat, cek lama parkir dan biayanya, pilih metode bayar, lalu klik [Terima … & catat keluar]. Struk tercetak otomatis.', need: ['parking.operate'] },
       { text: 'Tiket hilang: cari dengan plat, centang [Tiket hilang]; denda ditambahkan ke biaya.', need: ['parking.operate'] },
-      { text: 'Daftarkan kendaraan penghuni beserta nomor stikernya di tab [Kendaraan penghuni], lalu klik [Langganan] untuk mengaktifkan langganan bulanan.', need: ['parking.manage'] },
-      { text: 'Perpanjang atau akhiri langganan di tab [Langganan bulanan]. Saring [Jatuh tempo ≤ 7 hari] untuk menagih yang hampir habis.', need: ['parking.manage'] },
+      { text: 'Daftarkan kendaraan penghuni beserta nomor stikernya di tab [Kendaraan penghuni], lalu klik [Langganan] untuk mengaktifkan langganan bulanan.', need: ['parking.member'] },
+      { text: 'Perpanjang atau akhiri langganan di tab [Langganan bulanan]. Saring [Jatuh tempo ≤ 7 hari] untuk menagih yang hampir habis.', need: ['parking.member'] },
       { text: 'Atur area, kapasitas, dan tarif di tab [Area & tarif].', need: ['parking.manage'] },
     ],
     tips: [
@@ -555,7 +584,7 @@ export const GUIDES: Record<string, Guide> = {
     next: ['/pos-jaga', '/serah-terima', '/laporan/parkir'],
   },
   '/barang-temuan': {
-    title: 'Barang temuan & kehilangan',
+    title: 'Barang hilang & temuan',
     purpose: 'Mencatat barang yang ditemukan di gedung dan laporan kehilangan dari penghuni atau tamu, sampai barang kembali ke pemiliknya.',
     steps: [
       { text: 'Pilih [Barang temuan] atau [Laporan kehilangan], isi kategori, ciri-ciri, lokasi, dan waktu, lalu simpan.' },
@@ -587,14 +616,14 @@ export const GUIDES: Record<string, Guide> = {
     next: ['/iuran'],
   },
   '/iuran': {
-    title: 'Iuran & utilitas',
+    title: 'Iuran gedung',
     purpose: 'Menagih IPL, service charge, sinking fund, listrik, dan air ke pemilik unit setiap bulan.',
     steps: [
       { text: 'Atur tarif sekali di tab [Tarif]: iuran per m² atau per unit; listrik/air per kWh/m³ plus abonemen.' },
-      { text: 'Tiap bulan, catat angka meteran di tab [Meteran]. Angka awal terisi dari angka akhir bulan lalu.' },
-      { text: 'Di tab Tagihan, klik [Terbitkan tagihan bulanan], pilih properti dan periode, periksa rinciannya, lalu terbitkan.' },
+      { text: 'Tiap bulan, catat angka meteran di tab [Catat meteran]. Angka awal terisi dari angka akhir bulan lalu.' },
+      { text: 'Di tab [Tagihan iuran], klik [Terbitkan tagihan bulanan], pilih properti dan periode, periksa rinciannya, lalu terbitkan.' },
       { text: 'Saat pemilik membayar, klik [Bayar / detail] dan catat pembayarannya. Kwitansi bernomor otomatis.' },
-      { text: 'Pemilik yang memakai aplikasi bisa mengirim bukti transfer. Cek di tab [Bukti transfer], lalu catat pembayarannya atau tolak dengan alasan.' },
+      { text: 'Pemilik yang memakai aplikasi bisa mengirim bukti transfer. Cek di tab [Cek bukti transfer], lalu catat pembayarannya atau tolak dengan alasan.' },
       { text: 'Biaya lain ke pemilik (mis. perbaikan yang dibebankan) lewat [Tagihan manual].' },
     ],
     statuses: [
@@ -610,7 +639,7 @@ export const GUIDES: Record<string, Guide> = {
     next: ['/pemilik', '/pengeluaran'],
   },
   '/pengeluaran': {
-    title: 'Pengeluaran',
+    title: 'Pengeluaran gedung',
     purpose: 'Mencatat uang keluar operasional gedung supaya arus kas dan laporan pengeluaran lengkap.',
     steps: [
       { text: 'Pilih kategori dan properti (atau Umum), isi keterangan, jumlah, tanggal, dan cara bayar.' },
@@ -624,7 +653,7 @@ export const GUIDES: Record<string, Guide> = {
     next: ['/laporan'],
   },
   '/pembayaran': {
-    title: 'Invoice',
+    title: 'Tagihan & pembayaran',
     purpose: 'Mencatat uang masuk dan memastikan setiap pembayaran benar-benar diterima.',
     steps: [
       { text: 'Cari tagihan di kartu [Invoice] lewat nomor invoice, kode booking, atau nama penyewa.' },
@@ -682,7 +711,7 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Kartu yang hilang tandai [Hilang] dengan alasannya; kartu yang diserahkan kembali tandai [Dikembalikan].', need: ['access.card.manage'] },
     ],
     tips: [
-      { text: 'Saat penyewa check-out, kartu akses penyewa dan anggotanya otomatis diblokir dan anggotanya dicatat pindah.' },
+      { text: 'Saat penyewa check-out, kartu dari check-in yang dicentang kembali dicatat Dikembalikan dan bisa dipakai lagi. Kartu lainnya otomatis diblokir, dan anggotanya dicatat pindah.' },
       { text: 'Kartu penyewa berlaku sampai akhir masa sewa bila tanggal berlaku dikosongkan.' },
       { text: 'Nomor identitas anggota hanya disimpan 4 digit terakhir.' },
     ],
@@ -715,12 +744,13 @@ export const GUIDES: Record<string, Guide> = {
     purpose: 'Membaca pengingat otomatis dari sistem.',
     steps: [
       { text: 'Pesan yang belum dibaca ditulis tebal. Saring dengan status [Belum dibaca] bila daftarnya panjang.' },
-      { text: 'Tindak lanjuti pesannya, lalu klik [Tandai dibaca].' },
+      { text: 'Klik pesannya untuk membuka halaman yang dimaksud. Pesan itu langsung tercatat sudah dibaca.' },
       { text: 'Klik [Tandai semua dibaca] bila semuanya sudah diperiksa.' },
     ],
     tips: [
-      { text: 'Admin dan Receptionist diingatkan 30, 7, 3, dan 1 hari sebelum sewa berakhir, serta pada hari terakhirnya.' },
-      { text: 'Pembuat booking diberi tahu bila batas hold booking-nya lewat.' },
+      { text: 'Admin dan Receptionist diingatkan 30, 7, 3, dan 1 hari sebelum sewa berakhir, serta pada hari terakhirnya. Kalau lewat dan belum check-out, diingatkan lagi tiap hari.' },
+      { text: 'Pembuat booking diberi tahu bila diskonnya disetujui atau batas waktu booking-nya lewat.' },
+      { text: 'Persetujuan diskon, pengembalian deposit, pembayaran yang perlu diperiksa, dan tiket tanpa teknisi dikirim ke petugas yang berwenang.' },
     ],
     next: ['/booking', '/check-out'],
   },

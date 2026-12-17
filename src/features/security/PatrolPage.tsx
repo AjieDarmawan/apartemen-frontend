@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Card, Chip, ErrorState, Modal, PageHeader, useToast } from '@/components/ui';
 import { DataTable, Form, NumberField, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
 import { ListFilters, useFilters } from '@/components/ListFilters';
+import { pageTitle } from '@/features/guide/intros';
 import { patch, post } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { usePrint } from '@/features/print/usePrint';
@@ -33,7 +34,7 @@ type Camera = {
   notes: string | null; isActive: boolean; ticket: { id: string; status: string } | null;
 };
 
-const TABS = [['', 'Ronde patroli', 'security.patrol'], ['jadwal', 'Jadwal', ''], ['cctv', 'CCTV', ''], ['titik', 'Titik patroli', 'security.manage']] as const;
+const TABS = [['', 'Hasil patroli', 'security.patrol'], ['jadwal', 'Jadwal patroli', ''], ['cctv', 'Cek CCTV', ''], ['titik', 'Titik patroli', 'security.manage']] as const;
 
 /** Patroli & CCTV: ronde (?tab=), jadwal (?tab=jadwal), cek kamera (?tab=cctv), kelola titik patroli + cetak QR (?tab=titik). */
 export function PatrolPage() {
@@ -44,7 +45,7 @@ export function PatrolPage() {
   const tab = tabs.some(([value]) => value === requested) ? requested : tabs[0]?.[0] ?? '';
   const [openRound, setOpenRound] = useState<string>();
   return <>
-    <PageHeader title="Patroli & CCTV" subtitle="Ronde patroli dengan pindai QR di setiap titik, dan pengecekan kamera CCTV." actions={can('report.operational') && <Link className="btn" href="/laporan/patroli">Laporan patroli</Link>} />
+    <PageHeader title={pageTitle('/patroli', tab)} subtitle="Ronde patroli dengan pindai QR di setiap titik, dan pengecekan kamera CCTV." actions={can('report.operational') && <Link className="btn" href="/laporan/patroli">Laporan patroli</Link>} />
     <div className="tabs mb-4" role="tablist" aria-label="Tampilan patroli">
       {tabs.map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value} className={tab === value ? 'on' : ''}
         onClick={() => router.replace(value ? `/patroli?tab=${value}` : '/patroli', { scroll: false })}>{label}</button>)}
@@ -237,7 +238,7 @@ function CheckpointsTab() {
     </Modal>
     <Card title="Titik patroli" actions={<div className="row">{active.length > 0 && <button className="btn" disabled={printing} onClick={() => void printSheet(active)}>Cetak semua QR</button>}<button className="btn p" onClick={() => setCreating(true)}><Plus size={17} aria-hidden />Tambah titik</button></div>}>
       {picker.properties.data && picker.properties.data.length > 1 && <div className="mb-4">{picker.select}</div>}
-      <p className="note mb-3">Tempel QR di setiap titik. Satpam memindainya dengan HP (tombol Pindai di menu Pindai patroli, atau kamera HP biasa) saat patroli; kodenya juga bisa diketik.</p>
+      <p className="note mb-3">Tempel QR di setiap titik. Satpam memindainya dengan HP (tombol Pindai di menu Mulai patroli, atau kamera HP biasa) saat patroli; kodenya juga bisa diketik.</p>
       {Boolean(toggle.error) && <ErrorState error={toggle.error} />}
       <QueryState pending={list.isPending && !!picker.propertyId} error={list.error}>
         <DataTable rows={list.data ?? []} empty="Belum ada titik patroli" columns={[

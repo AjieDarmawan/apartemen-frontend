@@ -80,7 +80,7 @@ export function StayPage({ direction }: { direction: 'in' | 'out' }) {
         ...(overridable && Text(form, 'overrideReason') ? { override: { reason: Text(form, 'overrideReason') } } : {}),
       })} action={overridable ? 'Check-in dengan pengecualian' : 'Selesaikan check-in'}>
         <label>Jumlah kunci<input name="keysCount" type="number" min={0} max={20} defaultValue={1} required /></label>
-        <label>Nomor kartu akses<input name="accessCard" maxLength={40} /></label>
+        <label>Nomor kartu akses<input name="accessCard" maxLength={40} placeholder="Pisahkan dengan koma bila lebih dari satu" /></label>
         <InspectionItems items={items} onChange={setItems} charges={false} />
         <label className="flex items-center"><input name="identityVerified" type="checkbox" required />Identitas sudah diverifikasi</label>
         {overridable && <label className="md:col-span-2">Alasan pengecualian (dicatat di audit log)
