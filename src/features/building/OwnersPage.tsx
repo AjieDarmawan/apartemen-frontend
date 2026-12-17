@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Attachments } from '@/components/Attachments';
+import { PhoneLink } from '@/components/PhoneLink';
 import { Card, Chip, Modal, PageHeader, useToast } from '@/components/ui';
 import { DataTable, Form, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
 import { ListFilters, useFilters } from '@/components/ListFilters';
@@ -102,7 +103,7 @@ function OwnerDialog({ id, onClose }: { id: string; onClose: () => void }) {
         {editing
           ? <Form onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error} action="Simpan perubahan"><OwnerFields owner={data} /></Form>
           : <dl className="grid grid-cols-[10rem_1fr] gap-x-4 gap-y-1 text-sm">
-            <dt className="text-muted">Telepon</dt><dd className="m-0">{data.phone}</dd>
+            <dt className="text-muted">Telepon</dt><dd className="m-0"><PhoneLink phone={data.phone} /></dd>
             <dt className="text-muted">Email</dt><dd className="m-0">{data.email ?? '—'}</dd>
             <dt className="text-muted">Alamat</dt><dd className="m-0">{data.address ?? '—'}</dd>
             <dt className="text-muted">NPWP</dt><dd className="m-0">{data.taxNumber ?? '—'}</dd>

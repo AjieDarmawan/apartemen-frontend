@@ -2,6 +2,7 @@
 
 import { GUEST_STATUS } from './labels';
 import { useState } from 'react';
+import { PhoneLink } from '@/components/PhoneLink';
 import { Card, Chip, Modal, PageHeader } from '@/components/ui';
 import { DataTable, Form, QueryState, Text, useList, useWrite } from '@/components/Workspace';
 import { patch, post } from '@/lib/api';
@@ -37,7 +38,7 @@ export function GuestsPage() {
       {duplicate && <p className="mb-3 text-sm text-muted" role="status">Data disimpan. Nomor telepon ini juga digunakan penyewa lain.</p>}
       <QueryState pending={result.isPending} error={result.error}>
         <DataTable rows={result.data?.data ?? []} columns={[
-          { label: 'Nama', render: (row) => <b>{row.fullName}</b> }, { label: 'Telepon', render: (row) => row.phone },
+          { label: 'Nama', render: (row) => <b>{row.fullName}</b> }, { label: 'Telepon', render: (row) => <PhoneLink phone={row.phone} /> },
           { label: 'Email', render: (row) => row.email ?? '—' }, { label: 'Status', render: (row) => <Chip color={GUEST_COLORS[row.status] ?? '--gry'}>{GUEST_STATUS[row.status] ?? row.status}</Chip> },
           { label: 'Aksi', render: (row) => can('guest.manage') && <button className="btn s" onClick={() => { write.reset(); setJustCreated(false); setEditing(row); }}>Ubah</button> },
         ]} />

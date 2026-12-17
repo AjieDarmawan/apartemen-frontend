@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { Attachments } from '@/components/Attachments';
+import { PhoneLink } from '@/components/PhoneLink';
 import { Card, Chip, Modal, PageHeader, useToast } from '@/components/ui';
 import { DataTable, Form, NumberField, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
 import { ListFilters, useFilters } from '@/components/ListFilters';
@@ -80,7 +81,7 @@ function BillsTab() {
       <QueryState pending={list.result.isPending} error={list.result.error}>
         <DataTable rows={list.result.data?.data ?? []} empty="Tidak ada tagihan" columns={[
           { label: 'Tagihan', render: (row) => <><b>{row.number}</b><p className="text-xs text-muted">Unit {row.unitNumber} · {row.period ? monthLabel(row.period) : 'Manual'}</p></> },
-          { label: 'Pemilik', render: (row) => <>{row.owner.name}<p className="text-xs text-muted">{row.owner.phone}</p></> },
+          { label: 'Pemilik', render: (row) => <>{row.owner.name}<p className="text-xs text-muted"><PhoneLink phone={row.owner.phone} /></p></> },
           { label: 'Jatuh tempo', render: (row) => fd(row.dueDate, true) },
           { label: 'Jumlah', render: (row) => <>{rp(row.total)}{row.paidAmount > 0 && row.status !== 'PAID' && <p className="text-xs text-muted">sisa {rp(row.total - row.paidAmount)}</p>}</> },
           { label: 'Status', render: (row) => <Chip color={FINANCE_COLORS[row.status] ?? '--gry'}>{BILL_STATUS[row.status] ?? row.status}</Chip> },
@@ -257,7 +258,7 @@ function BillDialog({ id, onClose }: { id: string; onClose: () => void }) {
           <Chip color={FINANCE_COLORS[data.status] ?? '--gry'}>{BILL_STATUS[data.status] ?? data.status}</Chip>
           <span className="text-sm text-muted">{data.propertyName} · {data.period ? `Periode ${monthLabel(data.period)}` : 'Tagihan manual'} · terbit {fd(data.issueDate, true)} oleh {data.createdByName} · jatuh tempo {fd(data.dueDate, true)}</span>
         </div>
-        <p className="text-sm">Ditagihkan ke <b>{data.owner.name}</b> ({data.owner.phone})</p>
+        <p className="text-sm">Ditagihkan ke <b>{data.owner.name}</b> (<PhoneLink phone={data.owner.phone} />)</p>
         {data.cancelReason && <p className="text-sm text-danger">Dibatalkan: {data.cancelReason}</p>}
         <DataTable rows={data.lines} columns={[
           { label: 'Jenis', render: (row) => FEE_KINDS[row.kind] ?? row.kind },

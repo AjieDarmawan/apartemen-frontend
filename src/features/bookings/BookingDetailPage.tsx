@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, BedDouble, CalendarClock, CalendarDays, CalendarPlus, Check, CircleDollarSign, FileText, KeyRound, LogOut, Paperclip, Printer, Receipt, Send, UserRound, Wallet, X } from 'lucide-react';
 import { Attachments } from '@/components/Attachments';
+import { PhoneLink } from '@/components/PhoneLink';
 import { Card, Chip, Empty, ErrorState, PageHeader, useToast } from '@/components/ui';
 import { QueryState, useResource, useWrite } from '@/components/Workspace';
 import { api, get } from '@/lib/api';
@@ -149,7 +150,7 @@ export function BookingDetailPage({ id }: { id: string }) {
               <PaymentProgress booking={booking} />
             </Card>
             <Card title="Penyewa" actions={<Link href="/penyewa" className="btn s">Data penyewa</Link>}>
-              <div className="guest-head"><span className="avatar">{initials(booking.guest.fullName)}</span><div><b>{booking.guest.fullName}</b><small>{booking.guest.phone}</small></div></div>
+              <div className="guest-head"><span className="avatar">{initials(booking.guest.fullName)}</span><div><b>{booking.guest.fullName}</b><small><PhoneLink phone={booking.guest.phone} /></small></div></div>
               <Facts rows={[
                 ['Email', booking.guest.email],
                 ['Identitas', booking.guest.idNumberLast4 && `${booking.guest.idType} ••••${booking.guest.idNumberLast4}`],

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Car, Home, KeyRound, Plus, UserRound, Users } from 'lucide-react';
+import { PhoneLink } from '@/components/PhoneLink';
 import { Card, Chip, ErrorState, Kpi, Modal, PageHeader, useToast } from '@/components/ui';
 import { DataTable, Form, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
 import { ListFilters, useFilters } from '@/components/ListFilters';
@@ -117,7 +118,7 @@ function HouseholdDialog({ unitId, onClose }: { unitId: string; onClose: () => v
             {household.type === 'OWNER' && can('resident.manage') && <button className="btn s" disabled={ownerLeaves.isPending} onClick={() => ownerLeaves.mutate(undefined)}>Pemilik tidak tinggal lagi</button>}
           </div>
           <dl>
-            <dt>Telepon</dt><dd>{household.phone ?? '—'}</dd>
+            <dt>Telepon</dt><dd><PhoneLink phone={household.phone} /></dd>
             <dt>Tinggal sejak</dt><dd>{fd(household.since, true)}{household.until && ` sampai ${fd(household.until, true)}`}{household.bookingCode && ` · ${household.bookingCode}`}</dd>
             {household.emergencyName && <><dt>Kontak darurat</dt><dd>{household.emergencyName} · {household.emergencyPhone}</dd></>}
           </dl>
@@ -136,7 +137,7 @@ function HouseholdDialog({ unitId, onClose }: { unitId: string; onClose: () => v
           </Form></div>}
           <DataTable rows={data.members} empty="Belum ada anggota tercatat" columns={[
             { label: 'Nama', render: (row) => <><b>{row.name}</b><p className="text-xs text-muted">{RELATIONS[row.relation]}{row.birthYear ? ` · lahir ${row.birthYear}` : ''}{row.idNumberLast4 ? ` · ID ••${row.idNumberLast4}` : ''}</p></> },
-            { label: 'Kontak', render: (row) => row.phone ?? '—' },
+            { label: 'Kontak', render: (row) => <PhoneLink phone={row.phone} /> },
             { label: 'Sejak', render: (row) => fd(row.movedIn, true) },
             { label: 'Aksi', render: (row) => <div className="flex flex-wrap gap-2">
               {can('access.card.manage') && <button className="btn s" onClick={() => { setCardFor(row); setMode('card'); }}>Beri kartu</button>}
@@ -145,12 +146,12 @@ function HouseholdDialog({ unitId, onClose }: { unitId: string; onClose: () => v
           ]} />
         </section>}
 
-        {household && can('resident.manage') && <AppAccess key={household.guestId ?? household.ownerId} name={household.headName} phone={household.phone}
+        {household && can('resident.manage') && <AppAccess key={household.guestId ?? household.ownerId} name={household.headName} phone={household.phone} unit={data.unit.number}
           person={household.guestId ? { guestId: household.guestId } : { ownerId: household.ownerId! }} />}
 
         {data.contacts.length > 0 && <section>
           <h3 className="mb-2">Kontak darurat dari aplikasi</h3>
-          <DataTable rows={data.contacts} columns={[{ label: 'Nama', render: (row) => <b>{row.name}</b> }, { label: 'Telepon', render: (row) => <a href={`tel:${row.phone}`}>{row.phone}</a> }]} />
+          <DataTable rows={data.contacts} columns={[{ label: 'Nama', render: (row) => <b>{row.name}</b> }, { label: 'Telepon', render: (row) => <PhoneLink phone={row.phone} /> }]} />
         </section>}
 
         <section>

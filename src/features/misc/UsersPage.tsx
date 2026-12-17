@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Check, Copy, Plus } from 'lucide-react';
+import { PhoneLink } from '@/components/PhoneLink';
 import { Card, Chip, ErrorState, Modal, PageHeader, useToast } from '@/components/ui';
 import { PagedTable, RowMenu } from '@/components/PagedTable';
 import { Form, QueryState, Text, useResource, useWrite } from '@/components/Workspace';
@@ -64,7 +65,7 @@ export function UsersPage() {
         <PagedTable rows={rows} filterKey={filters.params.toString()} empty={accounts.length ? 'Tidak ada pengguna yang cocok' : 'Belum ada pengguna'} columns={[
           { label: 'Pengguna', sort: (row) => row.name, render: (row) => <div className="who"><span className="av" aria-hidden>{initials(row.name)}</span><div><b>{row.name}</b>{row.id === user?.id && <span className="text-muted"> (Anda)</span>}<p>{row.email}</p></div></div> },
           { label: 'Role', sort: roleNames, render: roleNames },
-          { label: 'Nomor HP', render: (row) => row.phone?.replace('+62', '0') ?? '—' },
+          { label: 'Nomor HP', render: (row) => <PhoneLink phone={row.phone?.replace('+62', '0')} /> },
           { label: 'ID karyawan', sort: (row) => row.employeeNo ?? '', render: (row) => row.employeeNo ?? '—' },
           { label: 'Login terakhir', sort: (row) => row.lastLoginAt ? Date.parse(row.lastLoginAt) : 0, render: (row) => row.lastLoginAt ? when(row.lastLoginAt) : <span className="text-muted">Belum pernah</span> },
           { label: 'Status', sort: (row) => row.isActive ? 0 : 1, render: (row) => <Chip color={row.isActive ? '--grn' : '--gry'}>{row.isActive ? 'Aktif' : 'Nonaktif'}</Chip> },

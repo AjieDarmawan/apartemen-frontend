@@ -1,18 +1,46 @@
 'use client';
 
 import { useState } from 'react';
-import { Copy, Smartphone } from 'lucide-react';
+import { Copy, Printer, Smartphone } from 'lucide-react';
+import { whatsappNumber, whatsappUrl } from '@/components/PhoneLink';
 import { Chip, ErrorState, useToast } from '@/components/ui';
 import { Form, Text, useResource, useWrite } from '@/components/Workspace';
 import { post } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+import { usePrint } from '@/features/print/usePrint';
 
 type Invitation = { id: string; email: string; expiresAt: string; acceptedAt: string | null; revokedAt: string | null; createdAt: string };
 type Invited = { linked: boolean; code: string | null; email: string; name: string; expiresAt: string | null };
 const when = (stamp: string) => new Date(stamp).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
 
+/** Kode aktivasi untuk printer thermal 80mm, sama dengan struk di HP (mobile slips.dart). */
+function InviteSlip({ made, company, unit }: { made: Invited; company: string; unit?: string }) {
+  return <article className="doc thermal">
+    <p className="center"><b>{company}</b></p>
+    <p className="center">AKUN APLIKASI PENGHUNI</p>
+    <hr />
+    <div className="row"><span>Nama</span><span>{made.name}</span></div>
+    {unit && <div className="row"><span>Unit</span><span>{unit}</span></div>}
+    <div className="row"><span>Email</span><span>{made.email}</span></div>
+    <hr />
+    <p className="center">KODE AKTIVASI</p>
+    <p className="center" style={{ fontSize: '14pt', letterSpacing: '1pt' }}><b>{made.code}</b></p>
+    <hr />
+    <p>1. Buka aplikasi MKASIR Rent</p>
+    <p>2. Pilih &quot;Aktivasi akun&quot;</p>
+    <p>3. Masukkan kode di atas</p>
+    <p>4. Buat kata sandi</p>
+    <hr />
+    <p className="center">Berlaku sampai {when(made.expiresAt!)}</p>
+    <p className="center">Sekali pakai. Jangan berikan ke orang lain.</p>
+  </article>;
+}
+
 /** Akun aplikasi Penghuni untuk satu penyewa atau satu pemilik: buat kode aktivasi, lihat statusnya, atau cabut. */
-export function AppAccess({ person, name, email, phone }: { person: { guestId: string } | { ownerId: string }; name: string; email?: string | null; phone?: string | null }) {
+export function AppAccess({ person, name, email, phone, unit }: { person: { guestId: string } | { ownerId: string }; name: string; email?: string | null; phone?: string | null; unit?: string }) {
   const toast = useToast();
+  const { user } = useAuth();
+  const { print, printing, portal } = usePrint();
   const list = useResource<Invitation[]>(`/resident-invitations?${new URLSearchParams(person)}`);
   const [inviting, setInviting] = useState(false);
   // Kode hanya dikirim server sekali, saat dibuat.
@@ -25,7 +53,7 @@ export function AppAccess({ person, name, email, phone }: { person: { guestId: s
   const active = list.data?.find((row) => row.acceptedAt);
   const waiting = list.data?.find((row) => !row.acceptedAt && !row.revokedAt && new Date(row.expiresAt) > new Date());
   const message = made?.code ? `Halo ${name}, ini kode aktivasi aplikasi Penghuni: ${made.code}. Buka aplikasi MKASIR Rent, pilih Aktivasi akun, lalu masukkan kode ini. Berlaku sampai ${when(made.expiresAt!)}.` : '';
-  const whatsapp = (phone ?? '').replace(/\D/g, '').replace(/^0/, '62');
+  const whatsapp = whatsappNumber(phone) ?? '';
 
   return <section>
     <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -36,10 +64,11 @@ export function AppAccess({ person, name, email, phone }: { person: { guestId: s
     {made?.code ? <div className="rcpt space-y-2">
       <p>Kode aktivasi untuk <b>{made.email}</b></p>
       <p className="text-xl font-bold tracking-widest">{made.code}</p>
-      <p className="text-sm text-muted">Salin sekarang, kode tidak ditampilkan lagi. Berlaku sampai {when(made.expiresAt!)}.</p>
+      <p className="text-sm text-muted">Cetak atau salin sekarang, kode tidak ditampilkan lagi. Berlaku sampai {when(made.expiresAt!)}.</p>
       <div className="flex flex-wrap gap-2">
-        <button className="btn s p" onClick={() => { void navigator.clipboard.writeText(message).then(() => toast('Pesan undangan disalin'), () => toast('Tidak bisa menyalin. Salin kodenya manual.', true)); }}><Copy size={14} aria-hidden />Salin pesan</button>
-        <a className="btn s" target="_blank" rel="noopener noreferrer" href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}`}>Kirim WhatsApp</a>
+        <button className="btn s p" disabled={printing} onClick={() => print(<InviteSlip made={made} company={user?.company?.name ?? ''} unit={unit} />, 'THERMAL', `Undangan aplikasi ${made.name}`)}><Printer size={14} aria-hidden />Cetak kode</button>
+        <button className="btn s" onClick={() => { void navigator.clipboard.writeText(message).then(() => toast('Pesan undangan disalin'), () => toast('Tidak bisa menyalin. Salin kodenya manual.', true)); }}><Copy size={14} aria-hidden />Salin pesan</button>
+        <a className="btn s" target="_blank" rel="noopener noreferrer" href={whatsappUrl(whatsapp, message)}>Kirim WhatsApp</a>
       </div>
     </div>
       : active ? <p className="text-sm"><Chip color="--grn">Sudah aktif</Chip> {active.email} · sejak {when(active.acceptedAt!)}</p>
@@ -50,5 +79,6 @@ export function AppAccess({ person, name, email, phone }: { person: { guestId: s
       <label className="md:col-span-2">Email untuk masuk aplikasi<input name="email" type="email" required maxLength={160} defaultValue={waiting?.email ?? email ?? ''} /></label>
       {waiting && <p className="note md:col-span-2">Kode sebelumnya langsung tidak berlaku.</p>}
     </Form></div>}
+    {portal}
   </section>;
 }

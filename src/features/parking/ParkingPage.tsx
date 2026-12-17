@@ -5,15 +5,17 @@ import { Plus } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Card, Chip, ErrorState, Modal, PageHeader, useToast } from '@/components/ui';
 import { DataTable, Form, NumberField, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
+import { PhoneLink } from '@/components/PhoneLink';
 import { ListFilters, useFilters } from '@/components/ListFilters';
 import { pageTitle } from '@/features/guide/intros';
 import { get, patch, post, api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { shiftDate, todayIn } from '@/lib/period';
 import { fd, rp } from '@/lib/format';
-import type { Unit } from '@/features/bookings/types';
+import type { Company, Unit } from '@/features/bookings/types';
 import { PAYMENT_METHODS } from '@/features/finance/labels';
 import { usePropertyPicker } from '@/features/building/usePropertyPicker';
+import { SlipFooter } from '@/features/print/documents';
 import { usePrint } from '@/features/print/usePrint';
 import { CodeInput, qrDataUrl } from '@/features/security/QrCode';
 import { when } from '@/features/security/labels';
@@ -79,7 +81,7 @@ function TicketDocument({ ticket, company, qr }: { ticket: Ticket; company: stri
   </article>;
 }
 
-function ExitReceipt({ ticket, company }: { ticket: Ticket; company: string }) {
+function ExitReceipt({ ticket, company, footer }: { ticket: Ticket; company: string; footer?: string }) {
   return <article className="doc thermal">
     <p className="center"><b>{company}</b></p>
     <p className="center">STRUK PARKIR</p>
@@ -94,7 +96,7 @@ function ExitReceipt({ ticket, company }: { ticket: Ticket; company: string }) {
     <div className="row"><b>Total</b><b>{rp(ticket.fee)}</b></div>
     <div className="row"><span>Bayar</span><span>{PAYMENT_METHODS[ticket.paymentMethod ?? ''] ?? '-'}</span></div>
     <hr />
-    <p className="center">Terima kasih</p>
+    <SlipFooter text={footer} />
   </article>;
 }
 
@@ -113,6 +115,7 @@ function GateTab() {
   const [lookupError, setLookupError] = useState<unknown>();
   const { print, printing, portal } = usePrint();
   const company = user?.company?.name ?? '';
+  const profile = useResource<Company>('/company/profile');
 
   const printTicket = async (ticket: Ticket) => print(<TicketDocument ticket={ticket} company={company} qr={await qrDataUrl(ticket.code, 140)} />, 'THERMAL', `Tiket parkir ${ticket.code}`);
   const enter = useWrite((form: FormData) => post<Ticket>('/parking/tickets', {
@@ -135,7 +138,7 @@ function GateTab() {
   }), ({ data }) => {
     toast(data.fee ? `${data.plateNo} keluar · ${rp(data.fee)}` : `${data.plateNo} keluar`);
     setExit(undefined);
-    if (data.fee > 0) print(<ExitReceipt ticket={data} company={company} />, 'THERMAL', `Struk parkir ${data.code}`);
+    if (data.fee > 0) print(<ExitReceipt ticket={data} company={company} footer={profile.data?.receiptFooter} />, 'THERMAL', `Struk parkir ${data.code}`);
   });
 
   const typeAreas = (areas.data ?? []).filter((area) => area.vehicleType === type);
@@ -227,7 +230,7 @@ function VehiclesTab() {
       <QueryState pending={list.result.isPending} error={list.result.error}>
         <DataTable rows={list.result.data?.data ?? []} empty="Belum ada kendaraan" columns={[
           { label: 'Plat', render: (row) => <><b>{row.plateNo}</b><p className="text-xs text-muted">{VEHICLE_TYPES[row.vehicleType]}{row.brand && ` · ${row.brand}`}{row.color && ` · ${row.color}`}</p></> },
-          { label: 'Pemilik', render: (row) => <>{row.ownerName}<p className="text-xs text-muted">Unit {row.unitNumber}{row.phone && ` · ${row.phone}`}</p></> },
+          { label: 'Pemilik', render: (row) => <>{row.ownerName}<p className="text-xs text-muted">Unit {row.unitNumber}{row.phone && <> · <PhoneLink phone={row.phone} /></>}</p></> },
           { label: 'Stiker', render: (row) => row.stickerNo ?? '—' },
           { label: 'Langganan', render: (row) => row.subscription
             ? <><Chip color={row.subscription.valid ? '--grn' : '--red'}>{row.subscription.valid ? 'Berlaku' : 'Lewat jatuh tempo'}</Chip><p className="text-xs text-muted">s.d. {fd(row.subscription.paidUntil, true)}</p></>

@@ -7,7 +7,7 @@ import { Form, QueryState, Text, useResource, useWrite } from '@/components/Work
 import { patch } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import type { Company } from '@/features/bookings/types';
-import { CompanyBlock } from '@/features/print/documents';
+import { CompanyBlock, SlipFooter } from '@/features/print/documents';
 
 type Draft = Pick<Company, 'name' | 'address' | 'city' | 'phone' | 'email' | 'taxId' | 'paymentInstructions'>;
 
@@ -17,7 +17,9 @@ export function CompanyProfilePage() {
   const { user } = useAuth();
   const query = useResource<Company>('/company/profile');
   const [draft, setDraft] = useState<Partial<Draft>>({});
+  const [footer, setFooter] = useState<string>();
   const save = useWrite((input: Record<string, unknown>) => patch<Company>('/company/profile', input), () => { setDraft({}); toast('Profil perusahaan disimpan'); });
+  const saveFooter = useWrite((input: { receiptFooter: string }) => patch('/settings', input), () => { setFooter(undefined); toast('Tulisan bawah struk disimpan'); });
   const company = query.data;
   const preview = company && { ...company, ...draft };
   const field = (name: keyof Draft) => ({
@@ -46,13 +48,25 @@ export function CompanyProfilePage() {
               </label>
             </Form>
           </Card>
+          <Card title="Tulisan bawah struk" subtitle="Dicetak di akhir struk pembayaran, tagihan, dan parkir. Kosongkan untuk memakai &quot;Terima kasih&quot;.">
+            <Form pending={saveFooter.isPending} error={saveFooter.error} action="Simpan tulisan" onSubmit={(form) => saveFooter.mutate({ receiptFooter: Text(form, 'receiptFooter') })}>
+              <label className="md:col-span-2">Tulisan
+                <textarea name="receiptFooter" rows={3} maxLength={200} defaultValue={company.receiptFooter} onChange={(event) => setFooter(event.target.value)} placeholder={'Terima kasih sudah menginap\nInstagram @namausaha'} />
+              </label>
+            </Form>
+          </Card>
           {user?.company && <Card title="Logo" subtitle="PNG/JPG/WebP persegi atau melebar, latar terang. Mengganti logo menghapus logo lama.">
             <Attachments ownerType="COMPANY" ownerId={user.company.id} heading="Logo perusahaan" />
           </Card>}
         </div>
-        <Card title="Pratinjau kop" subtitle="Tampilan di dokumen cetak">
-          <div className="doc rounded-panel border border-line p-5"><CompanyBlock company={preview} /></div>
-        </Card>
+        <div className="space-y-4">
+          <Card title="Pratinjau kop" subtitle="Tampilan di dokumen cetak">
+            <div className="doc rounded-panel border border-line p-5"><CompanyBlock company={preview} /></div>
+          </Card>
+          <Card title="Pratinjau bawah struk">
+            <div className="doc thermal rounded-panel border border-line p-5"><SlipFooter text={footer ?? company.receiptFooter} /></div>
+          </Card>
+        </div>
       </div>}
     </QueryState>
   </>;

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
+import { PhoneLink } from '@/components/PhoneLink';
 import { Card, Chip, ErrorState, Modal, PageHeader, useToast } from '@/components/ui';
 import { DataTable, Form, QueryState, Text, useResource, useWrite } from '@/components/Workspace';
 import { ListFilters, useFilters } from '@/components/ListFilters';
@@ -53,7 +54,7 @@ function CrewPage({ crew }: { crew: Crew }) {
       <QueryState pending={staff.isPending} error={staff.error}>
         <DataTable rows={rows} empty={guards.length ? `Tidak ada ${noun} yang cocok` : `Belum ada data ${noun}`} columns={[
           { label: 'Nama', render: (row) => <><b>{row.name}</b>{row.employeeNo && <p className="text-xs text-muted">ID {row.employeeNo}</p>}</> },
-          { label: 'Nomor HP', render: (row) => row.phone ?? '—' },
+          { label: 'Nomor HP', render: (row) => <PhoneLink phone={row.phone} /> },
           { label: 'Email login', render: (row) => row.email },
           { label: 'Atasan', render: (row) => nameOf(row.supervisorId) },
           { label: 'Login terakhir', render: (row) => row.lastLoginAt ? when(row.lastLoginAt) : 'Belum pernah' },

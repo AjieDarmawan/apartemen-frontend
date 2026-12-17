@@ -61,6 +61,8 @@ export type StayRecord = {
 export type Company = {
   code: string; name: string; address: string | null; city: string | null; phone: string | null; email: string | null;
   picName: string | null; taxId: string | null; paymentInstructions: string | null; timezone: string; logoUrl: string | null;
+  /** Tulisan di bawah struk; kosong = "Terima kasih". */
+  receiptFooter: string;
 };
 
 export type BookingDetail = Booking & {

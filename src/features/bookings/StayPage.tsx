@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Card, Chip, ErrorState, Modal, PageHeader } from '@/components/ui';
-import { DataTable, Form, NumberField, QueryState, Text, useList, useWrite } from '@/components/Workspace';
+import { DataTable, Form, NumberField, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
 import { ApiError, post } from '@/lib/api';
 import { ListFilters, useFilters } from '@/components/ListFilters';
 import { useAuth } from '@/lib/auth';
@@ -12,7 +12,8 @@ import { daysBetween, todayIn } from '@/lib/period';
 import { fd, rp } from '@/lib/format';
 import { Attachments } from '@/components/Attachments';
 import { InspectionItems, inspectionPayload, type InspectionItem } from './InspectionItems';
-import type { Booking } from './types';
+import { AppAccess } from '@/features/residents/AppAccess';
+import type { Booking, BookingDetail } from './types';
 
 type Preview = { balance: number; penalty: number; refund: number; deduction: number; additionalInvoice: number; outstanding: number };
 
@@ -29,9 +30,24 @@ function stayState(booking: Booking, arriving: boolean, today: string) {
   return days === 0 ? { label: 'Check-out hari ini', color: '--amb' } : { label: `Menginap, sisa ${days} hari`, color: '--grn' };
 }
 
+/** Setelah check-in: buat kode aplikasi Penghuni, lalu cetak atau kirim ke penyewa. */
+function InviteAfterCheckIn({ booking, onClose }: { booking: Booking; onClose: () => void }) {
+  const detail = useResource<BookingDetail>(`/bookings/${booking.id}`);
+  const guest = detail.data?.guest;
+  return <Modal open title={`Check-in selesai · unit ${booking.unit.number}`} description="Buat kode aplikasi untuk penyewa. Di HP, penyewa tinggal memasukkan kode dan membuat kata sandi." onClose={onClose}>
+    <QueryState pending={detail.isPending} error={detail.error}>
+      {guest && <div className="space-y-4">
+        <AppAccess person={{ guestId: booking.guestId }} name={guest.fullName} email={guest.email} phone={guest.phone} unit={booking.unit.number} />
+        <button className="btn" onClick={onClose}>Selesai</button>
+      </div>}
+    </QueryState>
+  </Modal>;
+}
+
 export function StayPage({ direction }: { direction: 'in' | 'out' }) {
   const arriving = direction === 'in';
   const [selected, setSelected] = useState<Booking>();
+  const [invite, setInvite] = useState<Booking>();
   const [preview, setPreview] = useState<{ data: Preview; input: Record<string, unknown> }>();
   const [items, setItems] = useState<InspectionItem[]>([]);
   const changeItems = (next: InspectionItem[]) => { setItems(next); setPreview(undefined); };
@@ -43,7 +59,10 @@ export function StayPage({ direction }: { direction: 'in' | 'out' }) {
   // Yang belum diproses: jadwal terdekat/terlewat di atas. Riwayat: terbaru di atas.
   filters.params.set('sort', filters.values.status === pending ? 'asc' : 'desc');
   const { result, pages } = useList<Booking>(`/bookings?${filters.params}`);
-  const write = useWrite((input: Record<string, unknown>) => post(`/bookings/${selected!.id}/check-${direction}`, input), () => setSelected(undefined));
+  const write = useWrite((input: Record<string, unknown>) => post(`/bookings/${selected!.id}/check-${direction}`, input), () => {
+    if (arriving && can('resident.manage')) setInvite(selected);
+    setSelected(undefined);
+  });
   const estimate = useWrite(async (input: Record<string, unknown>) => ({
     input, data: (await post<Preview>(`/bookings/${selected!.id}/check-out/preview`, input)).data,
   }), setPreview);
@@ -111,5 +130,6 @@ export function StayPage({ direction }: { direction: 'in' | 'out' }) {
         </div>}
       </div>}
     </Modal>
+    {invite && <InviteAfterCheckIn booking={invite} onClose={() => setInvite(undefined)} />}
   </>;
 }

@@ -321,6 +321,7 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Isi [Jumlah kunci] dan [Nomor kartu akses]. Kartunya otomatis masuk daftar Kartu akses; pisahkan dengan koma bila lebih dari satu.' },
       { text: 'Catat kondisi barang di unit sebagai pembanding saat check-out.' },
       { text: 'Centang [Identitas sudah diverifikasi], lalu klik [Selesaikan check-in].' },
+      { text: 'Setelah selesai, klik [Undang ke aplikasi], isi email penyewa, lalu [Cetak kode]. Penyewa memasukkan kode itu di aplikasi MKASIR Rent dan membuat kata sandi sendiri.', need: ['resident.manage'] },
     ],
     tips: [
       { text: 'Check-in ditolak bila tanggal sewa belum mulai, syarat pembayaran belum terpenuhi, unit belum siap huni, atau unit masih ditempati.' },
@@ -760,7 +761,7 @@ export const GUIDES: Record<string, Guide> = {
     steps: [
       { text: 'Daftar hunian terisi otomatis dari penyewa yang sudah check-in. Untuk unit yang ditempati pemiliknya sendiri, klik [Catat pemilik tinggal].' },
       { text: 'Klik [Detail] pada unit untuk menambah anggota hunian (suami/istri, anak, ART) dan melihat kendaraan serta riwayat unit.', need: ['resident.manage'] },
-      { text: 'Di detail unit, klik [Undang ke aplikasi] untuk membuat kode aktivasi aplikasi Penghuni, lalu kirim kodenya lewat WhatsApp.', need: ['resident.manage'] },
+      { text: 'Di detail unit, klik [Undang ke aplikasi] untuk membuat kode aktivasi aplikasi Penghuni, lalu cetak kodenya atau kirim lewat WhatsApp.', need: ['resident.manage'] },
       { text: 'Terbitkan kartu akses dari detail unit (untuk penyewa atau anggota), atau dari tab [Kartu akses] untuk staf dan pihak lain.', need: ['access.card.manage'] },
       { text: 'Kartu yang hilang tandai [Hilang] dengan alasannya; kartu yang diserahkan kembali tandai [Dikembalikan].', need: ['access.card.manage'] },
     ],

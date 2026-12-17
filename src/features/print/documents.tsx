@@ -148,6 +148,11 @@ export function ReceiptDocument({ booking, invoice, payment, timeZone }: { booki
   </article>;
 }
 
+/** Tulisan penutup struk dari Profil perusahaan; barisnya mengikuti yang diketik. */
+export function SlipFooter({ text }: { text?: string }) {
+  return <p className="center" style={{ whiteSpace: 'pre-line' }}>{text?.trim() || 'Terima kasih'}</p>;
+}
+
 /** Struk thermal 80mm untuk pembayaran terverifikasi. */
 export function ThermalReceipt({ booking, invoice, payment, timeZone }: { booking: BookingDetail; invoice: DetailInvoice; payment: DetailPayment; timeZone: string }) {
   const facts = receiptFacts(booking, invoice, payment);
@@ -175,7 +180,7 @@ export function ThermalReceipt({ booking, invoice, payment, timeZone }: { bookin
     {row('Sisa tagihan', facts.remaining ? rp(facts.remaining) : 'LUNAS')}
     <hr />
     {facts.receivedBy && <p className="center">Diterima oleh {facts.receivedBy}</p>}
-    <p className="center">Terima kasih</p>
+    <SlipFooter text={booking.company.receiptFooter} />
     <p className="center muted">MKASIR Rent</p>
   </article>;
 }
