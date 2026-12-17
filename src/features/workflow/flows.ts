@@ -191,7 +191,7 @@ export interface ActorGuide { name: string; role: string;
   /** Warna tetap peran ini di diagram, kartu, dan daftar. */
   color: string; summary: string; app: string; daily: { when: string; tasks: Task[] }[]; limits: string[] }
 
-/** `role` = nama role di akun, seperti yang tampil di menu Akun & hak akses. */
+/** `role` = nama role di akun, seperti yang tampil di menu Pengguna & hak akses. */
 export const ACTORS: Record<Actor, ActorGuide> = {
   admin: { name: 'Admin', color: '--vio', role: 'Tenant Administrator', app: 'Web dan aplikasi HP', summary: 'Menyiapkan data, akun, dan aturan. Bisa membuka semua menu.', daily: [
     { when: 'Awal hari', tasks: [['Baca bagian Analisa, dahulukan yang merah', '/dasbor'], ['Cek komplain yang lewat batas waktu', '/komplain'], ['Verifikasi pembayaran yang menunggu', '/pembayaran'], ['Proses pengembalian deposit', '/deposit']] },

@@ -21,6 +21,7 @@ export const FEATURES: FeatureGroup[] = [
     '/parkir?tab=area': 'Mengatur area, kapasitas, dan tarif parkir.',
     '/patroli?tab=jenis': 'Mengatur kategori aktivitas (keamanan, kebersihan, dan lainnya), checklist bawaannya, dan siapa yang menjalankannya.',
     '/patroli?tab=titik': 'Mendata lokasi yang harus didatangi petugas patroli, checklist-nya, dan mencetak QR-nya.',
+    '/pengguna': 'Menambah, mengubah, menonaktifkan, dan menghapus akun, serta menentukan hak aksesnya.',
   }),
   menu('Sewa & penghuni', 'key', {
     '/unit': 'Melihat unit yang kosong, terisi, dibersihkan, atau diperbaiki.',
@@ -86,7 +87,6 @@ export const FEATURES: FeatureGroup[] = [
     '/parkir?tab=laporan': 'Jumlah kendaraan dan pendapatan parkir.',
   }),
   menu('Petugas & pengaturan', 'gear', {
-    '/pengguna': 'Membuat akun petugas dan menentukan hak aksesnya.',
     '/satpam': 'Menambah, mengubah, menonaktifkan, dan menghapus data satpam.',
     '/teknisi': 'Menambah, mengubah, menonaktifkan, dan menghapus data teknisi.',
     '/kebersihan': 'Menambah, mengubah, menonaktifkan, dan menghapus data petugas kebersihan.',

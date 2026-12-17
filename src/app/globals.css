@@ -1059,3 +1059,30 @@ button.shift:hover{border-color:var(--pri)}
 .picks label{display:flex;align-items:center;gap:8px;min-height:40px;margin:0;padding:6px 12px;border:1px solid var(--line2);border-radius:10px;color:var(--ink);cursor:pointer}
 .picks input{flex:none;width:18px;height:18px;min-height:0}
 .picks label:has(:checked){border-color:var(--pri);background:var(--tint)}
+
+/* Tabel berhalaman (PagedTable) */
+.paged td{white-space:nowrap}
+.paged tbody tr{transition:background .15s}
+.paged tbody tr:hover{background:var(--panel2)}
+.paged :is(th,td):last-child{width:1%;text-align:right}
+.paged th button{display:inline-flex;align-items:center;gap:5px;margin:-6px;padding:6px;border:0;border-radius:6px;background:none;font:inherit;color:inherit;cursor:pointer}
+.paged th button svg{opacity:.45}
+.paged th button:is(:hover,.on){color:var(--ink)}
+.paged th button.on svg{opacity:1;color:var(--pri)}
+.paged .who{display:flex;align-items:center;gap:11px}
+.paged .who .av{width:34px;height:34px;font-size:12px}
+.paged .who p{margin:0;font-size:12.5px;color:var(--mute)}
+.pager{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.pager label{display:flex;align-items:center;gap:8px;margin:0 auto 0 0;font-size:13px;font-weight:400;color:inherit}
+.pager select{width:auto;min-height:34px;padding-block:4px}
+.pager nav{display:flex;align-items:center;gap:6px}
+.pager .ib:disabled{opacity:.35;cursor:not-allowed}
+.row-menu{position:fixed;inset:auto;margin:0;min-width:176px;padding:5px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);box-shadow:var(--sh3)}
+.row-menu button{display:block;width:100%;min-height:38px;padding:8px 11px;border:0;border-radius:8px;background:none;font-size:13.5px;font-weight:550;color:inherit;text-align:left;cursor:pointer}
+.row-menu button:is(:hover,:focus-visible){background:var(--soft)}
+.row-menu button.danger{color:var(--red)}
+@media(pointer:coarse){.row-menu button{min-height:44px}}
+.paged :is(th,td):last-child{position:sticky;right:0;background:var(--panel)}
+.paged th:last-child,.paged tbody tr:hover td:last-child{background:var(--panel2)}
+.perm td svg{display:block;margin-inline:auto}
+.perm th:not(:first-child){white-space:normal;min-width:92px;vertical-align:bottom}

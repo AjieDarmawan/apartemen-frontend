@@ -157,7 +157,7 @@ export const INTROS: Record<string, Intro> = {
     'mencocokkan uang parkir yang diterima minggu ini.'),
 
   // Tim & pengaturan
-  '/pengguna': intro('Akun & hak akses', 'Tempat membuat akun petugas dan menentukan menu apa saja yang boleh mereka buka.',
+  '/pengguna': intro('Pengguna & hak akses', 'Tempat membuat akun petugas dan menentukan menu apa saja yang boleh mereka buka.',
     'ada resepsionis baru, atau petugas lupa password.'),
   '/aktivitas': intro('Riwayat aktivitas', 'Di sini Anda melihat siapa melakukan apa dan kapan. Catatannya otomatis dan tidak bisa diubah.',
     'ingin tahu siapa yang mencatat atau membatalkan sebuah pembayaran.'),

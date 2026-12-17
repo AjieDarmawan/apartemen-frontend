@@ -27,6 +27,7 @@ export const TENANT_MENU: MenuGroup[] = [
       { path: '/iuran?tab=tarif', label: 'Tarif iuran, listrik & air', icon: 'receipt', anyOf: ['building.billing'] },
       { path: '/fasilitas?tab=data', label: 'Daftar fasilitas', icon: 'spiral-calendar', anyOf: ['facility.manage'] },
       { path: '/parkir?tab=area', label: 'Area & tarif parkir', icon: 'key', anyOf: ['parking.manage'] },
+      { path: '/pengguna', label: 'Pengguna & hak akses', icon: 'shield', anyOf: ['user.manage'] },
     ] },
   ] },
   { label: 'Sewa & penghuni', items: [
@@ -116,8 +117,7 @@ export const TENANT_MENU: MenuGroup[] = [
     ] },
   ] },
   { label: 'Petugas & pengaturan', items: [
-    { label: 'Petugas & akses', icon: 'shield', glyph: UserCog, children: [
-      { path: '/pengguna', label: 'Akun & hak akses', icon: 'shield', anyOf: ['user.manage'] },
+    { label: 'Petugas', icon: 'shield', glyph: UserCog, children: [
       { path: '/kebersihan', label: 'Petugas kebersihan', icon: 'people-hugging', anyOf: ['user.manage'] },
       { path: '/laporan/kinerja', label: 'Kinerja petugas', icon: 'bar-chart', anyOf: ['report.operational'] },
       { path: '/aktivitas', label: 'Riwayat aktivitas', icon: 'magnifying-glass-tilted-left', anyOf: ['activity.view'] },
