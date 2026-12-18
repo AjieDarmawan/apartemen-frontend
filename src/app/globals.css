@@ -1086,3 +1086,10 @@ button.shift:hover{border-color:var(--pri)}
 .paged th:last-child,.paged tbody tr:hover td:last-child{background:var(--panel2)}
 .perm td svg{display:block;margin-inline:auto}
 .perm th:not(:first-child){white-space:normal;min-width:92px;vertical-align:bottom}
+
+/* Halaman publik: kebijakan privasi, syarat, hapus akun. */
+.legal{max-width:760px;margin:0 auto;padding:32px 20px 64px;line-height:1.65;font-size:15px;color:var(--ink)}
+.legal nav{font-size:13px;margin-bottom:24px}.legal nav a{color:var(--pri)}
+.legal h1{font-size:28px;font-weight:700;margin:0 0 4px}.legal .muted{color:var(--mute);font-size:13px;margin:0 0 20px}
+.legal h2{font-size:18px;font-weight:700;margin:28px 0 8px}.legal p{margin:0 0 12px}
+.legal ul,.legal ol{margin:0 0 12px;padding-left:22px}.legal ul{list-style:disc}.legal ol{list-style:decimal}.legal li{margin:4px 0}.legal a{color:var(--pri);text-decoration:underline}
