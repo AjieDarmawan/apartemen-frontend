@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Boxes, Building2, CalendarCheck, CalendarDays, Car, ConciergeBell, CreditCard, Database, Gauge, LayoutDashboard, Landmark, Receipt, ScrollText, Server, Settings, ShieldCheck, UserCog, Users, Wallet, Wrench } from 'lucide-react';
+import { BookOpen, Boxes, Building2, CalendarCheck, CalendarDays, Car, ConciergeBell, CreditCard, Database, Gauge, HandCoins, LayoutDashboard, Landmark, Receipt, ScrollText, Server, Settings, ShieldCheck, ShoppingCart, Sparkles, UserCog, Users, Wallet, Wrench } from 'lucide-react';
 import type { Icon3DName } from './Icon3D';
 
 export interface MenuItem {
@@ -64,12 +64,35 @@ export const TENANT_MENU: MenuGroup[] = [
       { path: '/iuran?tab=laporan', label: 'Laporan arus kas & iuran', icon: 'bar-chart', anyOf: ['report.financial'] },
     ] },
     { path: '/pengeluaran', label: 'Pengeluaran gedung', icon: 'money-bag', glyph: Wallet, anyOf: ['expense.manage'] },
+    { label: 'Pembelian', icon: 'package', glyph: ShoppingCart, children: [
+      { path: '/pembelian?tab=permintaan', label: 'Permintaan barang', icon: 'receipt', anyOf: ['purchase.request', 'purchase.order', 'purchase.approve'] },
+      { path: '/pembelian', label: 'PO & barang datang', icon: 'package', anyOf: ['purchase.order', 'purchase.approve', 'purchase.approve.high', 'purchase.receive', 'bill.manage', 'bill.pay', 'accounting.view'] },
+      { path: '/pembelian?tab=tagihan', label: 'Tagihan vendor', icon: 'receipt', anyOf: ['bill.manage', 'bill.pay', 'purchase.approve', 'purchase.approve.high', 'accounting.view'] },
+      { path: '/pembelian?tab=pembayaran', label: 'Pembayaran vendor', icon: 'credit-card', anyOf: ['bill.manage', 'bill.pay', 'accounting.view'] },
+      { path: '/pembelian?tab=umur-utang', label: 'Umur utang', icon: 'bar-chart', anyOf: ['bill.manage', 'bill.pay', 'accounting.view'] },
+      { path: '/pembelian?tab=vendor', label: 'Vendor', icon: 'people-hugging', anyOf: ['vendor.manage', 'purchase.order', 'bill.manage', 'accounting.view'] },
+      { path: '/pembelian?tab=pengaturan', label: 'Batas persetujuan', icon: 'gear', anyOf: ['settings.manage'] },
+    ] },
+    { path: '/kasbon', label: 'Kasbon & reimburse', icon: 'money-bag', glyph: HandCoins, anyOf: ['advance.request', 'advance.approve', 'advance.disburse', 'accounting.view'] },
+    { label: 'Akuntansi', icon: 'chart-increasing', glyph: BookOpen, children: [
+      { path: '/akuntansi', label: 'Jurnal', icon: 'receipt', anyOf: ['accounting.view'] },
+      { path: '/akuntansi?tab=kas', label: 'Kas & bank', icon: 'money-bag', anyOf: ['accounting.view'] },
+      { path: '/akuntansi?tab=akun', label: 'Bagan akun', icon: 'classical-building', anyOf: ['accounting.view'] },
+      { path: '/akuntansi?tab=buku-besar', label: 'Buku besar', icon: 'magnifying-glass-tilted-left', anyOf: ['accounting.view'] },
+      { path: '/akuntansi?tab=periode', label: 'Tutup buku', icon: 'calendar', anyOf: ['accounting.view'] },
+      { path: '/akuntansi?tab=pemetaan', label: 'Pemetaan akun', icon: 'gear', anyOf: ['accounting.view'] },
+      { path: '/akuntansi?tab=pengaturan', label: 'Pengaturan & saldo awal', icon: 'gear', anyOf: ['accounting.view', 'accounting.settings'] },
+      { path: '/laporan-keuangan', label: 'Laba rugi', icon: 'chart-increasing', anyOf: ['accounting.view', 'report.financial'] },
+      { path: '/laporan-keuangan?tab=neraca', label: 'Neraca', icon: 'bar-chart', anyOf: ['accounting.view', 'report.financial'] },
+      { path: '/laporan-keuangan?tab=arus-kas', label: 'Arus kas', icon: 'money-bag', anyOf: ['accounting.view', 'report.financial'] },
+      { path: '/laporan-keuangan?tab=neraca-saldo', label: 'Neraca saldo', icon: 'bar-chart', anyOf: ['accounting.view', 'report.financial'] },
+    ] },
   ] },
   { label: 'Layanan', items: [
     { label: 'Resepsionis', icon: 'identification-card', glyph: ConciergeBell, children: [
       { path: '/tamu', label: 'Buku tamu', icon: 'identification-card', anyOf: ['visitor.manage'] },
       { path: '/paket', label: 'Paket titipan', icon: 'package', anyOf: ['parcel.manage'] },
-      { path: '/komplain', label: 'Komplain', icon: 'bell', anyOf: ['complaint.manage'] },
+      { path: '/komplain', label: 'Komplain', icon: 'bell', anyOf: ['complaint.manage', 'complaint.department'] },
       { path: '/pengumuman', label: 'Pengumuman', icon: 'bell', anyOf: ['announcement.manage'] },
       { path: '/serah-terima', label: 'Serah terima shift', icon: 'receipt', anyOf: ['shift.handover'] },
       { path: '/tamu?tab=laporan', label: 'Laporan tamu', icon: 'bar-chart', anyOf: ['report.operational'] },
@@ -88,7 +111,9 @@ export const TENANT_MENU: MenuGroup[] = [
     { label: 'Perbaikan', icon: 'hammer-and-wrench', glyph: Wrench, children: [
       { path: '/maintenance', label: 'Daftar perbaikan', icon: 'hammer-and-wrench', anyOf: ['maintenance.create', 'maintenance.manage'] },
       { path: '/maintenance?tab=jadwal', label: 'Jadwal perawatan rutin', icon: 'spiral-calendar', anyOf: ['maintenance.manage'] },
-      { path: '/spare-part', label: 'Suku cadang', icon: 'package', anyOf: ['sparepart.manage'] },
+      { path: '/spare-part', label: 'Permintaan teknisi', icon: 'package', anyOf: ['sparepart.manage'] },
+      { path: '/spare-part?tab=stok', label: 'Stok gudang', icon: 'package', anyOf: ['sparepart.manage'] },
+      { path: '/spare-part?tab=amenities', label: 'Amenities per tipe unit', icon: 'package', anyOf: ['sparepart.manage'] },
       { path: '/teknisi', label: 'Data teknisi', icon: 'hammer-and-wrench', anyOf: ['user.manage'] },
       { path: '/maintenance?tab=laporan', label: 'Laporan perbaikan', icon: 'bar-chart', anyOf: ['report.operational'] },
     ] },
@@ -100,7 +125,6 @@ export const TENANT_MENU: MenuGroup[] = [
     ] },
     { label: 'Keamanan', icon: 'shield', glyph: ShieldCheck, children: [
       { path: '/satpam', label: 'Data satpam', icon: 'identification-card', anyOf: ['user.manage'] },
-      { path: '/jadwal-shift', label: 'Jadwal shift satpam', icon: 'calendar', anyOf: ['security.manage', 'security.patrol'] },
       // disembunyikan sementara
       // { path: '/pos-jaga', label: 'Pos jaga', icon: 'door', anyOf: ['gate.log'] },
       { path: '/patroli?tab=jenis', label: 'Kategori aktivitas', icon: 'shield', anyOf: ['security.manage'] },
@@ -116,10 +140,15 @@ export const TENANT_MENU: MenuGroup[] = [
       { path: '/kejadian?tab=laporan', label: 'Laporan kejadian', icon: 'bar-chart', anyOf: ['report.operational'] },
     ] },
   ] },
+  { label: 'Housekeeping', items: [
+    { path: '/tugas-kebersihan', label: 'Kamar & tugas kebersihan', icon: 'house', glyph: Sparkles, anyOf: ['housekeeping.manage', 'housekeeping.task'] },
+  ] },
   { label: 'Petugas & pengaturan', items: [
     { label: 'Petugas', icon: 'shield', glyph: UserCog, children: [
       { path: '/kebersihan', label: 'Petugas kebersihan', icon: 'people-hugging', anyOf: ['user.manage'] },
+      { path: '/jadwal-shift', label: 'Jadwal shift petugas', icon: 'calendar', anyOf: ['security.manage', 'security.patrol', 'housekeeping.manage', 'housekeeping.task'] },
       { path: '/laporan/kinerja', label: 'Kinerja petugas', icon: 'bar-chart', anyOf: ['report.operational'] },
+      { path: '/sla', label: 'SLA departemen', icon: 'bar-chart', anyOf: ['report.operational', 'housekeeping.manage', 'security.manage'] },
       { path: '/aktivitas', label: 'Riwayat aktivitas', icon: 'magnifying-glass-tilted-left', anyOf: ['activity.view'] },
     ] },
     { label: 'Pengaturan', icon: 'gear', glyph: Settings, children: [

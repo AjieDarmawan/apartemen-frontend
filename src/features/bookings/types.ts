@@ -19,6 +19,8 @@ export type Quote = {
   endDate: string;
   nights: number;
   subtotal: number;
+  discount: number;
+  additionalCharges: number;
   deposit: number;
   total: number;
   available: boolean;

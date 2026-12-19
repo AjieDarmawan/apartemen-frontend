@@ -11,11 +11,12 @@ import { useAuth } from '@/lib/auth';
 import { todayIn } from '@/lib/period';
 import { fd, rp } from '@/lib/format';
 import { PAYMENT_METHODS } from '@/features/finance/labels';
+import { useOptions } from '@/features/purchasing/shared';
 import { EXPENSE_CATEGORIES, EXPENSE_STATUS } from './labels';
 
 type Expense = {
   id: string; number: string; propertyName: string | null; category: string; description: string; vendor: string | null; amount: number; expenseDate: string;
-  method: string; reference: string | null; status: string; voidReason: string | null; createdByName: string | null; voidedByName: string | null;
+  method: string; cashAccountName: string | null; reference: string | null; status: string; voidReason: string | null; createdByName: string | null; voidedByName: string | null;
 };
 
 /** Catat uang keluar operasional gedung; masuk ke laporan pengeluaran dan arus kas. */
@@ -27,12 +28,19 @@ export function ExpensesPage() {
   const filters = useFilters({ status: 'POSTED', from: `${today.slice(0, 7)}-01`, to: today }, 'category');
   const list = useList<Expense>(`/expenses?${filters.params}`);
   const [creating, setCreating] = useState(false);
+  const [method, setMethod] = useState('BANK_TRANSFER');
+  // Kosong bila akuntansi belum aktif: pilihan rekening tidak ditampilkan.
+  const vendors = useResource<{ id: string; name: string }[]>('/vendors/options', creating);
+  const options = useOptions(creating);
+  const [book, setBook] = useState('');
+  const cash = useResource<{ id: string; name: string; kind: string }[]>('/accounting/cash-accounts/options', creating);
+  const sources = (cash.data ?? []).filter((row) => ['CASH', 'PETTY_CASH'].includes(row.kind) === (method === 'CASH'));
   const [open, setOpen] = useState<Expense>();
   const [voiding, setVoiding] = useState<Expense>();
   const save = useWrite(async (form: FormData) => {
     const { data } = await post<Expense>('/expenses', {
-      propertyId: Text(form, 'propertyId') || undefined, category: Text(form, 'category'), description: Text(form, 'description'), vendor: Text(form, 'vendor') || undefined,
-      amount: NumberField(form, 'amount'), expenseDate: Text(form, 'expenseDate'), method: Text(form, 'method'), reference: Text(form, 'reference') || undefined,
+      propertyId: Text(form, 'propertyId') || undefined, category: Text(form, 'category'), description: Text(form, 'description'), vendor: Text(form, 'vendor') || undefined, vendorId: vendors.data?.find((row) => row.name.toLowerCase() === Text(form, 'vendor').toLowerCase())?.id, book: book || undefined,
+      amount: NumberField(form, 'amount'), expenseDate: Text(form, 'expenseDate'), method, cashAccountId: Text(form, 'cashAccountId') || undefined, reference: Text(form, 'reference') || undefined,
     });
     const file = form.get('receipt');
     if (!(file instanceof File) || !file.size) return { data };
@@ -61,10 +69,15 @@ export function ExpensesPage() {
           <label className="md:col-span-2">Keterangan<input name="description" required minLength={3} maxLength={300} placeholder="Mis. tagihan PLN area bersama Desember" /></label>
           <label>Jumlah (Rp)<input name="amount" type="number" required min={1} /></label>
           <label>Tanggal<input name="expenseDate" type="date" required max={today} defaultValue={today} /></label>
-          <label>Dibayar dengan<select name="method" defaultValue="BANK_TRANSFER">
+          <label>Dibayar dengan<select value={method} onChange={(event) => setMethod(event.target.value)}>
             {Object.entries(PAYMENT_METHODS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select></label>
-          <label>Vendor / penerima<input name="vendor" maxLength={120} placeholder="PLN, CV Bersih Jaya, …" /></label>
+          {sources.length > 0 && <label>Dibayar dari<select key={method} name="cashAccountId" defaultValue="">
+            <option value="">Rekening bawaan</option>
+            {sources.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
+          </select></label>}
+          <label>Vendor / penerima<input name="vendor" list="daftar-vendor" maxLength={120} placeholder="PLN, CV Bersih Jaya, …" /><datalist id="daftar-vendor">{vendors.data?.map((row) => <option key={row.id} value={row.name} />)}</datalist></label>
+          {(options.data?.books.length ?? 0) > 1 && <label>Dicatat di buku<select value={book} onChange={(event) => setBook(event.target.value)}><option value="">Otomatis menurut kategori</option><option value="OPERATOR">Operator</option><option value="ESTATE">{options.data?.estateName || 'Pengelola gedung'}</option></select></label>}
           <label>No. referensi<input name="reference" maxLength={120} placeholder="No. transfer / nota" /></label>
           <label>Nota / kuitansi<input name="receipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" /></label>
         </Form>
@@ -75,7 +88,7 @@ export function ExpensesPage() {
           <DataTable rows={list.result.data?.data ?? []} empty="Belum ada pengeluaran" columns={[
             { label: 'Tanggal', render: (row) => <>{fd(row.expenseDate, true)}<p className="text-xs text-muted">{row.number}</p></> },
             { label: 'Keterangan', render: (row) => <>{row.description}<p className="text-xs text-muted">{[EXPENSE_CATEGORIES[row.category], row.vendor, row.propertyName].filter(Boolean).join(' · ')}</p></> },
-            { label: 'Jumlah', render: (row) => <><b className={row.status === 'VOIDED' ? 'line-through' : ''}>{rp(row.amount)}</b><p className="text-xs text-muted">{PAYMENT_METHODS[row.method]}{row.reference && ` · ${row.reference}`}</p></> },
+            { label: 'Jumlah', render: (row) => <><b className={row.status === 'VOIDED' ? 'line-through' : ''}>{rp(row.amount)}</b><p className="text-xs text-muted">{row.cashAccountName ?? PAYMENT_METHODS[row.method]}{row.reference && ` · ${row.reference}`}</p></> },
             { label: 'Status', render: (row) => <><Chip color={row.status === 'POSTED' ? '--grn' : '--gry'}>{EXPENSE_STATUS[row.status]}</Chip>
               <p className="text-xs text-muted">{row.status === 'VOIDED' ? `${row.voidReason} · ${row.voidedByName ?? ''}` : row.createdByName}</p></> },
             { label: 'Aksi', render: (row) => <div className="flex flex-wrap gap-2">

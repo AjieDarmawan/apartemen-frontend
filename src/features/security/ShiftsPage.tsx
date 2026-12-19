@@ -18,10 +18,10 @@ const PRESETS = [['Pagi', '07:00', '15:00'], ['Siang', '15:00', '23:00'], ['Mala
 const weekday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
 const monday = (date: string) => shiftDate(date, -((weekday(date) + 6) % 7));
 
-/** Jadwal shift satpam per minggu. Pengatur jadwal mengisi dan membatalkan; satpam hanya melihat jadwalnya sendiri. */
+/** Jadwal shift petugas per minggu. Kepala keamanan & lead housekeeping mengatur timnya; petugas hanya melihat jadwalnya sendiri. */
 export function ShiftsPage() {
   const { can, user } = useAuth();
-  const manage = can('security.manage');
+  const manage = can('security.manage') || can('housekeeping.manage');
   const timeZone = user?.company?.timezone ?? 'Asia/Jakarta';
   const today = todayIn(timeZone);
   const [week, setWeek] = useState(monday(today));
@@ -35,14 +35,14 @@ export function ShiftsPage() {
   const dateOf = (stamp: string) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(stamp));
   const clock = (stamp: string) => new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit' }).format(new Date(stamp));
   const rows = (shifts.data ?? []).filter((row) => days.includes(dateOf(row.startsAt)));
-  // Satpam yang sudah nonaktif tetap tampil selama masih punya shift di minggu ini.
+  // Petugas yang sudah nonaktif tetap tampil selama masih punya shift di minggu ini.
   const people = [...new Map([...(options.data?.staff ?? []).map((row) => [row.id, row.name] as const), ...rows.map((row) => [row.userId, row.userName ?? 'Petugas'] as const)])]
     .sort((a, b) => a[1].localeCompare(b[1], 'id'));
   const now = Date.now();
   const running = (row: Shift) => Date.parse(row.startsAt) <= now && Date.parse(row.endsAt) > now;
 
   return <>
-    <PageHeader title="Jadwal shift satpam" subtitle={manage ? undefined : 'Jadwal jaga Anda.'}
+    <PageHeader title="Jadwal shift petugas" subtitle={manage ? undefined : 'Jadwal jaga Anda.'}
       actions={manage && <button className="btn p" disabled={!options.data?.staff.length} onClick={() => setDraft({ from: week > today ? week : today, to: shiftDate(week, 6) < today ? today : shiftDate(week, 6) })}><Plus size={17} aria-hidden />Atur shift</button>} />
     <Card title={`${fd(week)} – ${fd(days[6]!, true)}`} subtitle={manage ? 'Klik kotak kosong untuk mengisi, klik shift untuk membatalkannya.' : undefined}
       actions={<div className="flex gap-2">
@@ -51,9 +51,9 @@ export function ShiftsPage() {
         <button className="btn s" aria-label="Minggu berikutnya" onClick={() => setWeek(shiftDate(week, 7))}><ChevronRight size={16} aria-hidden /></button>
       </div>}>
       <QueryState pending={shifts.isPending || (manage && options.isPending)} error={shifts.error ?? options.error}>
-        {!people.length ? <Empty>{manage ? 'Belum ada satpam aktif. Tambahkan dulu di menu Data satpam.' : 'Belum ada jadwal shift untuk Anda di minggu ini.'}</Empty>
+        {!people.length ? <Empty>{manage ? 'Belum ada petugas aktif di tim Anda. Tambahkan dulu di menu Data satpam atau Petugas kebersihan.' : 'Belum ada jadwal shift untuk Anda di minggu ini.'}</Empty>
           : <div className="overflow-x-auto"><table className="shift-grid">
-            <thead><tr><th scope="col">Satpam</th>{days.map((date) => {
+            <thead><tr><th scope="col">Petugas</th>{days.map((date) => {
               const count = rows.filter((row) => dateOf(row.startsAt) === date).length;
               return <th key={date} scope="col" className={date === today ? 'now' : ''}>{DAYS[weekday(date)]}, {fd(date)}
                 {manage && <small className={!count && date >= today ? 'none' : ''}>{count ? `${count} shift` : 'Belum ada'}</small>}</th>;
@@ -73,7 +73,7 @@ export function ShiftsPage() {
           </table></div>}
       </QueryState>
     </Card>
-    <Modal side open={!!draft} title="Atur shift" description="Satu kali simpan bisa untuk beberapa satpam dan beberapa hari." onClose={() => setDraft(undefined)}>
+    <Modal side open={!!draft} title="Atur shift" description="Satu kali simpan bisa untuk beberapa petugas dan beberapa hari." onClose={() => setDraft(undefined)}>
       {draft && options.data && <PlanForm draft={draft} options={options.data} today={today} onDone={() => setDraft(undefined)} />}
     </Modal>
     <CancelDialog shift={open} text={open && `${open.userName}, ${fd(dateOf(open.startsAt), true)} jam ${clock(open.startsAt)}–${clock(open.endsAt)}`} onClose={() => setOpen(undefined)} />
@@ -97,7 +97,7 @@ function PlanForm({ draft, options, today, onDone }: { draft: Draft; options: Op
   });
   const toggle = <T,>(list: T[], value: T) => list.includes(value) ? list.filter((row) => row !== value) : [...list, value];
   return <Form onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error} action="Simpan jadwal" disabled={!staff.length || !days.length}>
-    <fieldset className="picks md:col-span-2"><legend>Satpam</legend>{options.staff.map((row) => <label key={row.id}><input type="checkbox" checked={staff.includes(row.id)} onChange={() => setStaff(toggle(staff, row.id))} />{row.name}</label>)}</fieldset>
+    <fieldset className="picks md:col-span-2"><legend>Petugas</legend>{options.staff.map((row) => <label key={row.id}><input type="checkbox" checked={staff.includes(row.id)} onChange={() => setStaff(toggle(staff, row.id))} />{row.name}</label>)}</fieldset>
     <label>Dari tanggal<input type="date" required min={today} value={range.from} onChange={(event) => setRange({ from: event.target.value, to: range.to < event.target.value ? event.target.value : range.to })} /></label>
     <label>Sampai tanggal<input type="date" required min={range.from} value={range.to} onChange={(event) => setRange({ ...range, to: event.target.value })} /></label>
     {range.to > range.from && <fieldset className="picks md:col-span-2"><legend>Di hari</legend>{[1, 2, 3, 4, 5, 6, 0].map((day) => <label key={day}><input type="checkbox" checked={days.includes(day)} onChange={() => setDays(toggle(days, day))} />{DAYS[day]}</label>)}</fieldset>}
@@ -120,6 +120,6 @@ function CancelDialog({ shift, text, onClose }: { shift?: Shift; text?: string; 
     <button className="btn" onClick={close}>Kembali</button>
     <button className="btn d" disabled={cancel.isPending} aria-busy={cancel.isPending} onClick={() => cancel.mutate(shift.id)}>Batalkan shift</button>
   </>}>
-    {cancel.error ? <ErrorState error={cancel.error} /> : <p>{text}. Satpamnya langsung diberi tahu lewat aplikasi. Mau ganti jam? Batalkan dulu, lalu isi lagi.</p>}
+    {cancel.error ? <ErrorState error={cancel.error} /> : <p>{text}. Petugasnya langsung diberi tahu lewat aplikasi. Mau ganti jam? Batalkan dulu, lalu isi lagi.</p>}
   </Modal>;
 }

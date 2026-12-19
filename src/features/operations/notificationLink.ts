@@ -7,6 +7,8 @@ export function notificationHref(key: string, message: string): string | null {
 
   if (kind.startsWith('complaint-')) return find('/komplain');
   if (kind.startsWith('ticket-')) return find('/maintenance');
+  if (kind.startsWith('hk-')) return '/tugas-kebersihan';
+  if (kind === 'stay-checkin' || kind === 'stay-checkout') return `/booking/${id}`;
   switch (kind) {
     case 'reminder': case 'overstay': case 'rent-overdue': case 'no-show': case 'expired': case 'refund':
     case 'booking-approval': case 'booking-approved': case 'booking-rejected': return `/booking/${id}`;
@@ -18,7 +20,8 @@ export function notificationHref(key: string, message: string): string | null {
     case 'part-low': return '/spare-part?tab=stok';
     case 'part-request': return '/spare-part';
     case 'part-decided': case 'part-issued': return '/maintenance';
-    case 'incident': return find('/kejadian');
+    case 'incident':
+    case 'incident-late': return find('/kejadian');
     case 'cctv': return '/patroli?tab=cctv';
     case 'patrol-missed': return '/patroli?tab=jadwal';
     case 'patrol-due': return '/patroli/scan';

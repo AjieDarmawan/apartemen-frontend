@@ -1,30 +1,34 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Plus } from 'lucide-react';
 import { Card, Chip, ErrorState, Modal, PageHeader, useToast } from '@/components/ui';
 import { DataTable, Form, NumberField, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
-import { patch, post } from '@/lib/api';
+import { api, patch, post } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { rp } from '@/lib/format';
-import { itemText, MOVEMENTS, REQUEST_COLORS, REQUEST_STATUS, type PartRequest } from './labels';
+import { BookSelect, useOptions, type Options } from '@/features/purchasing/shared';
+import { itemText, MOVEMENTS, PART_KINDS, REQUEST_COLORS, REQUEST_STATUS, type PartRequest } from './labels';
 
-type Part = { id: string; propertyName: string | null; sku: string; name: string; unit: string; stockQty: number; minStock: number; unitCost: number; low: boolean; isActive: boolean };
-type Movement = { id: string; type: string; qty: number; reason: string | null; actorName: string | null; createdAt: string };
+type Part = { id: string; propertyId: string; propertyName: string | null; sku: string; name: string; unit: string; stockQty: number; minStock: number; unitCost: number; stockValue: number; kind: string; book: string; low: boolean; isActive: boolean };
+type Movement = { id: string; type: string; qty: number; value: number; reason: string | null; actorName: string | null; createdAt: string };
 const when = (stamp: string) => new Date(stamp).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
-const TABS = [['', 'Permintaan teknisi'], ['stok', 'Stok']] as const;
+const TABS = [['', 'Permintaan teknisi'], ['stok', 'Stok'], ['amenities', 'Amenities per tipe unit']] as const;
 
-/** Gudang suku cadang: permintaan dari aplikasi Teknisi, dan stok per properti (?tab=stok). */
+/** Gudang: permintaan dari aplikasi Teknisi, stok bernilai per properti (?tab=stok), dan amenities tiap tipe unit. */
 export function SparePartsPage() {
   const router = useRouter();
-  const tab = useSearchParams().get('tab') === 'stok' ? 'stok' : '';
+  const requested = useSearchParams().get('tab');
+  const tab = requested === 'stok' || requested === 'amenities' ? requested : '';
   return <>
-    <PageHeader title="Suku cadang" subtitle="Permintaan teknisi disetujui dan diserahkan di sini. Stok berkurang saat barang diserahkan." />
-    <div className="tabs mb-4" role="tablist" aria-label="Tampilan suku cadang">
+    <PageHeader title="Gudang" subtitle="Suku cadang, material, amenities, dan perlengkapan. Stok berkurang saat barang diserahkan atau dipakai." />
+    <div className="tabs mb-4" role="tablist" aria-label="Tampilan gudang">
       {TABS.map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value} className={tab === value ? 'on' : ''}
         onClick={() => router.replace(value ? `/spare-part?tab=${value}` : '/spare-part', { scroll: false })}>{label}</button>)}
     </div>
-    {tab ? <StockTab /> : <RequestsTab />}
+    {tab === 'stok' ? <StockTab /> : tab ? <AmenitiesTab /> : <RequestsTab />}
   </>;
 }
 
@@ -84,61 +88,70 @@ function RequestDialog({ row, onClose }: { row: PartRequest; onClose: () => void
 }
 
 function StockTab() {
+  const { can } = useAuth();
+  const options = useOptions();
+  const [kind, setKind] = useState('');
+  const [book, setBook] = useState('OPERATOR');
   const [q, setQ] = useState('');
   const [low, setLow] = useState(false);
-  const list = useList<Part>(`/spare-parts?${new URLSearchParams({ ...(q ? { q } : {}), ...(low ? { low: '1' } : {}) })}`);
-  const properties = useResource<{ id: string; name: string }[]>('/properties');
+  const list = useList<Part>(`/spare-parts?${new URLSearchParams({ ...(q ? { q } : {}), ...(low ? { low: '1' } : {}), ...(kind ? { kind } : {}) })}`);
   const toast = useToast();
   const [creating, setCreating] = useState(false);
   const [openId, setOpenId] = useState<string>();
   const create = useWrite((form: FormData) => post('/spare-parts', {
-    propertyId: Text(form, 'propertyId'), sku: Text(form, 'sku'), name: Text(form, 'name'), unit: Text(form, 'unit'), stock: NumberField(form, 'stock'), minStock: NumberField(form, 'minStock'), unitCost: NumberField(form, 'unitCost'),
-  }), () => { toast('Suku cadang ditambahkan'); setCreating(false); });
+    propertyId: Text(form, 'propertyId'), sku: Text(form, 'sku'), name: Text(form, 'name'), unit: Text(form, 'unit'), stock: NumberField(form, 'stock'), minStock: NumberField(form, 'minStock'), unitCost: NumberField(form, 'unitCost'), kind: Text(form, 'kind'), book,
+  }), () => { toast('Barang ditambahkan'); setCreating(false); });
   const rows = list.result.data?.data ?? [];
   const open = rows.find((row) => row.id === openId);
-  return <Card title="Stok suku cadang" actions={<button className="btn p" onClick={() => { create.reset(); setCreating(true); }}><Plus size={16} aria-hidden />Tambah barang</button>}>
+  return <Card title="Stok gudang" subtitle={`Nilai stok sesuai saringan: ${rp(Number(list.result.data?.meta?.value ?? 0))}`} actions={<div className="flex flex-wrap gap-2">{can('purchase.request') && <Link className="btn s" href="/pembelian?tab=permintaan&stok=menipis">Ajukan beli stok menipis</Link>}<button className="btn p" onClick={() => { create.reset(); setCreating(true); }}><Plus size={16} aria-hidden />Tambah barang</button></div>}>
     <div className="list-filters">
       <label>Cari<input value={q} onChange={(event) => setQ(event.target.value)} placeholder="Nama atau kode" /></label>
-      <label className="flex items-center"><input type="checkbox" checked={low} onChange={(event) => setLow(event.target.checked)} />Stok menipis saja</label>
+      <label>Jenis<select value={kind} onChange={(event) => setKind(event.target.value)}><option value="">Semua</option>{Object.entries(PART_KINDS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <label className="!flex items-center gap-2 self-center"><input type="checkbox" className="!min-h-0 !w-auto" checked={low} onChange={(event) => setLow(event.target.checked)} />Stok menipis saja</label>
     </div>
     <QueryState pending={list.result.isPending} error={list.result.error}>
-      <DataTable rows={rows} empty="Belum ada suku cadang" columns={[
-        { label: 'Barang', render: (row) => <><b>{row.name}</b><p className="text-xs text-muted">{row.sku} · {row.propertyName}</p></> },
+      <DataTable rows={rows} empty="Belum ada barang" columns={[
+        { label: 'Barang', render: (row) => <><b>{row.name}</b><p className="text-xs text-muted">{[row.sku, PART_KINDS[row.kind], row.propertyName].filter(Boolean).join(' · ')}</p></> },
         { label: 'Stok', render: (row) => <>{row.stockQty} {row.unit} {row.low && <Chip color="--red">Menipis</Chip>}</> },
         { label: 'Batas minimal', render: (row) => row.minStock },
-        { label: 'Harga satuan', render: (row) => rp(row.unitCost) },
+        { label: 'Harga rata-rata', render: (row) => rp(row.unitCost) },
+        { label: 'Nilai stok', render: (row) => <span className="tabular-nums">{rp(row.stockValue)}</span> },
         { label: 'Aksi', render: (row) => <button className="btn s" onClick={() => setOpenId(row.id)}>Ubah stok</button> },
       ]} />{list.pages}
     </QueryState>
     <Modal side open={creating} title="Tambah barang" onClose={() => setCreating(false)}>
-      <Form onSubmit={(form) => create.mutate(form)} pending={create.isPending} error={create.error ?? properties.error} action="Simpan">
-        <label className="md:col-span-2">Properti<select name="propertyId" required>{properties.data?.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
+      <Form onSubmit={(form) => create.mutate(form)} pending={create.isPending} error={create.error ?? options.error} action="Simpan">
+        <label className="md:col-span-2">Properti<select name="propertyId" required>{options.data?.properties.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
         <label>Nama<input name="name" required minLength={2} maxLength={120} placeholder="MCB 16A" /></label>
         <label>Kode<input name="sku" required maxLength={40} placeholder="MCB-16" /></label>
+        <label>Jenis<select name="kind" defaultValue="SPARE_PART">{Object.entries(PART_KINDS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        {options.data && <BookSelect options={options.data} value={book} onChange={setBook} />}
         <label>Satuan<input name="unit" required maxLength={20} placeholder="buah, meter, liter" /></label>
         <label>Harga satuan (Rp)<input name="unitCost" type="number" required min={0} defaultValue={0} /></label>
         <label>Stok sekarang<input name="stock" type="number" required min={0} step="0.01" defaultValue={0} /></label>
         <label>Ingatkan kalau tinggal<input name="minStock" type="number" required min={0} step="0.01" defaultValue={0} /></label>
       </Form>
     </Modal>
-    {open && <PartDialog key={open.id} part={open} onClose={() => setOpenId(undefined)} />}
+    {open && <PartDialog key={open.id} part={open} options={options.data} onClose={() => setOpenId(undefined)} />}
   </Card>;
 }
 
-function PartDialog({ part, onClose }: { part: Part; onClose: () => void }) {
+function PartDialog({ part, options, onClose }: { part: Part; options?: Options; onClose: () => void }) {
   const toast = useToast();
   const moves = useResource<Movement[]>(`/spare-parts/${part.id}/movements`);
-  const [type, setType] = useState<'IN' | 'ADJUSTMENT'>('IN');
-  const stock = useWrite((form: FormData) => post(`/spare-parts/${part.id}/stock`, type === 'IN' ? { type, qty: NumberField(form, 'qty'), reason: Text(form, 'reason') } : { type, counted: NumberField(form, 'qty'), reason: Text(form, 'reason') }), () => toast('Stok diperbarui'));
+  const [type, setType] = useState<'IN' | 'OUT' | 'ADJUSTMENT'>('IN');
+  const stock = useWrite((form: FormData) => post(`/spare-parts/${part.id}/stock`, type === 'IN' ? { type, qty: NumberField(form, 'qty'), unitCost: NumberField(form, 'unitCost'), reason: Text(form, 'reason') } : type === 'OUT' ? { type, qty: NumberField(form, 'qty'), unitId: Text(form, 'unitId') || undefined, reason: Text(form, 'reason') } : { type, counted: NumberField(form, 'qty'), reason: Text(form, 'reason') }), () => toast('Stok diperbarui'));
   const edit = useWrite((form: FormData) => patch(`/spare-parts/${part.id}`, { minStock: NumberField(form, 'minStock'), unitCost: NumberField(form, 'unitCost') }), () => toast('Data barang disimpan'));
   const retire = useWrite(() => patch(`/spare-parts/${part.id}`, { isActive: false }), () => { toast('Barang tidak ditawarkan lagi'); onClose(); });
   return <Modal open wide title={part.name} description={`${part.sku} · ${part.propertyName} · stok ${part.stockQty} ${part.unit}`} onClose={onClose}>
     <div className="grid gap-6 md:grid-cols-2">
       <section className="space-y-5">
         <Form key={`${type}-${part.stockQty}`} onSubmit={(form) => stock.mutate(form)} pending={stock.isPending} error={stock.error} action="Simpan stok">
-          <label className="md:col-span-2">Perubahan<select value={type} onChange={(event) => setType(event.target.value as typeof type)}><option value="IN">Barang masuk</option><option value="ADJUSTMENT">Koreksi hitung fisik</option></select></label>
-          <label>{type === 'IN' ? 'Jumlah masuk' : 'Jumlah hasil hitung'}<input name="qty" type="number" required min={type === 'IN' ? 0.01 : 0} step="0.01" /></label>
-          <label>Keterangan<input name="reason" required={type === 'ADJUSTMENT'} minLength={type === 'ADJUSTMENT' ? 3 : undefined} maxLength={200} placeholder={type === 'IN' ? 'Nomor nota' : 'Alasan selisih'} /></label>
+          <label className="md:col-span-2">Perubahan<select value={type} onChange={(event) => setType(event.target.value as typeof type)}><option value="IN">Barang masuk tanpa PO</option><option value="OUT">Dipakai di unit / area</option><option value="ADJUSTMENT">Koreksi hitung fisik</option></select></label>
+          <label>{type === 'IN' ? 'Jumlah masuk' : type === 'OUT' ? 'Jumlah dipakai' : 'Jumlah hasil hitung'}<input name="qty" type="number" required min={type === 'ADJUSTMENT' ? 0 : 0.01} max={type === 'OUT' ? part.stockQty : undefined} step="0.01" /></label>
+          {type === 'IN' && <label>Harga satuan (Rp)<input name="unitCost" type="number" required min={0} defaultValue={part.unitCost} /></label>}
+          {type === 'OUT' && <label>Untuk unit<select name="unitId" defaultValue=""><option value="">Area umum</option>{options?.units.filter((unit) => unit.propertyId === part.propertyId).map((unit) => <option key={unit.id} value={unit.id}>{unit.number}</option>)}</select></label>}
+          <label>Keterangan<input name="reason" required={type !== 'IN'} minLength={type === 'IN' ? undefined : 3} maxLength={200} placeholder={type === 'IN' ? 'Nomor nota' : type === 'OUT' ? 'Mis. ganti lampu koridor' : 'Alasan selisih'} /></label>
         </Form>
         <Form onSubmit={(form) => edit.mutate(form)} pending={edit.isPending} error={edit.error ?? retire.error} action="Simpan data">
           <label>Ingatkan kalau tinggal<input name="minStock" type="number" required min={0} step="0.01" defaultValue={part.minStock} /></label>
@@ -152,10 +165,35 @@ function PartDialog({ part, onClose }: { part: Part; onClose: () => void }) {
           <DataTable rows={moves.data ?? []} empty="Belum ada perubahan stok" columns={[
             { label: 'Waktu', render: (row) => when(row.createdAt) },
             { label: 'Perubahan', render: (row) => <>{MOVEMENTS[row.type] ?? row.type}<p className="text-xs text-muted">{[row.reason, row.actorName].filter(Boolean).join(' · ')}</p></> },
-            { label: 'Jumlah', render: (row) => <b>{row.qty > 0 ? `+${row.qty}` : row.qty}</b> },
+            { label: 'Jumlah', render: (row) => <><b>{row.qty > 0 ? `+${row.qty}` : row.qty || '–'}</b>{row.value !== 0 && <p className="text-xs text-muted">{rp(row.value)}</p>}</> },
           ]} />
         </QueryState>
       </section>
     </div>
   </Modal>;
+}
+
+/** Barang yang otomatis keluar dari gudang tiap kamar selesai dibersihkan setelah check-out. */
+function AmenitiesTab() {
+  const options = useOptions();
+  const [picked, setPicked] = useState('');
+  const typeId = picked || options.data?.unitTypes[0]?.id || '';
+  const template = useResource<{ sparePartId: string; qty: number }[]>(`/amenity-templates/${typeId}`, !!typeId);
+  const type = options.data?.unitTypes.find((row) => row.id === typeId);
+  return <Card title="Amenities per tipe unit" subtitle="Keluar dari stok otomatis saat pembersihan setelah check-out selesai.">
+    <QueryState pending={options.isPending} error={options.error}>{options.data && (type ? <div className="space-y-4">
+      <label className="block max-w-sm">Tipe unit<select value={typeId} onChange={(event) => setPicked(event.target.value)}>{options.data.unitTypes.map((row) => <option key={row.id} value={row.id}>{row.name} · {options.data!.properties.find((property) => property.id === row.propertyId)?.name}</option>)}</select></label>
+      <QueryState pending={template.isPending} error={template.error}>{template.data && <AmenitiesForm key={typeId + JSON.stringify(template.data)} typeId={typeId} rows={template.data} options={options.data} propertyId={type.propertyId} />}</QueryState>
+    </div> : <p className="note">Belum ada tipe unit.</p>)}</QueryState>
+  </Card>;
+}
+
+function AmenitiesForm({ typeId, rows, options, propertyId }: { typeId: string; rows: { sparePartId: string; qty: number }[]; options: Options; propertyId: string }) {
+  const toast = useToast();
+  const parts = options.parts.filter((part) => part.propertyId === propertyId && ['AMENITY', 'LINEN'].includes(part.kind));
+  const save = useWrite((form: FormData) => api(`/amenity-templates/${typeId}`, { method: 'PUT', body: JSON.stringify({ items: parts.map((part) => ({ sparePartId: part.id, qty: NumberField(form, part.id) })).filter((item) => item.qty > 0) }) }), () => toast('Amenities disimpan'));
+  if (!parts.length) return <p className="note">Belum ada barang berjenis Amenities atau Linen di properti ini. Tambahkan dulu di tab Stok.</p>;
+  return <Form onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error} action="Simpan">
+    {parts.map((part) => <label key={part.id}>{part.name} ({part.unit} per kamar)<input name={part.id} type="number" min={0} step="0.01" defaultValue={rows.find((row) => row.sparePartId === part.id)?.qty ?? 0} /></label>)}
+  </Form>;
 }

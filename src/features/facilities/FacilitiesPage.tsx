@@ -12,6 +12,7 @@ import { todayIn } from '@/lib/period';
 import { fd, rp } from '@/lib/format';
 import type { Unit } from '@/features/bookings/types';
 import { PAYMENT_METHODS } from '@/features/finance/labels';
+import { useReceiveMethods } from '@/features/finance/useStaffSettings';
 import { FacilitiesTab, type Facility } from './FacilitiesTab';
 import { FACILITY_KINDS, hhmm, minutes, RESERVATION_COLORS, RESERVATION_STATUS } from './labels';
 
@@ -191,7 +192,8 @@ function ReservationDialog({ reservation: row, onClose }: { reservation: Reserva
   const { can } = useAuth();
   const toast = useToast();
   const [task, setTask] = useState<'approve' | 'reject' | 'pay' | 'cancel'>();
-  const [method, setMethod] = useState('CASH');
+  const [picked, setMethod] = useState('CASH');
+  const { methods, method } = useReceiveMethods(picked);
   const act = useWrite((form: FormData) => {
     if (task === 'pay') return post(`/facility-reservations/${row.id}/pay`, { method, reference: Text(form, 'reference') || undefined });
     if (task === 'cancel') return post(`/facility-reservations/${row.id}/cancel`, { reason: Text(form, 'reason'), refundMethod: Text(form, 'refund') || undefined });
@@ -228,7 +230,7 @@ function ReservationDialog({ reservation: row, onClose }: { reservation: Reserva
         {task === 'reject' && <label className="md:col-span-2">Alasan ditolak<input name="note" required minLength={3} maxLength={300} /></label>}
         {task === 'pay' && <>
           <fieldset className="pay-methods md:col-span-2"><legend>Metode pembayaran</legend>
-            {Object.entries(PAYMENT_METHODS).map(([value, label]) => <label key={value} className={method === value ? 'on' : ''}>
+            {methods.map(([value, label]) => <label key={value} className={method === value ? 'on' : ''}>
               <input type="radio" name="method" value={value} checked={method === value} onChange={() => setMethod(value)} />{label}
             </label>)}
           </fieldset>

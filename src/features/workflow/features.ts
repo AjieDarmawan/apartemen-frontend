@@ -41,6 +41,13 @@ export const FEATURES: FeatureGroup[] = [
     '/iuran?tab=meteran': 'Mencatat angka meteran listrik dan air tiap unit.',
     '/iuran?tab=bukti': 'Memeriksa bukti transfer iuran dari aplikasi HP pemilik.',
     '/pengeluaran': 'Mencatat biaya operasional gedung beserta notanya.',
+    '/pembelian?tab=permintaan': 'Meminta barang yang perlu dibeli dan menyetujuinya.',
+    '/pembelian': 'Memesan ke vendor, menyetujui PO, dan mencatat barang datang atau diretur.',
+    '/pembelian?tab=tagihan': 'Mencatat tagihan vendor, potongan PPh dan retensi, lalu membayarnya.',
+    '/pembelian?tab=vendor': 'Mendata pemasok dan kontraktor beserta utangnya.',
+    '/kasbon': 'Mengatur kasbon karyawan, nota belanja, dan reimburse.',
+    '/akuntansi': 'Jurnal, kas & bank, bagan akun, buku besar, dan tutup buku bulanan.',
+    '/laporan-keuangan': 'Laba rugi, neraca, dan neraca saldo dari jurnal.',
   }),
   menu('Resepsionis & fasilitas', 'bell', {
     '/tamu': 'Mencatat tamu yang berkunjung dan mencetak kartu tamu.',
@@ -53,7 +60,8 @@ export const FEATURES: FeatureGroup[] = [
   menu('Perbaikan & aset', 'hammer-and-wrench', {
     '/maintenance': 'Mencatat kerusakan, menugaskan teknisi, dan memeriksa hasilnya.',
     '/maintenance?tab=jadwal': 'Mengatur perawatan rutin. Tiketnya terbit otomatis saat jatuh tempo.',
-    '/spare-part': 'Mengelola stok suku cadang dan permintaan dari teknisi.',
+    '/spare-part': 'Menyetujui dan menyerahkan barang yang diminta teknisi.',
+    '/spare-part?tab=stok': 'Mengelola stok dan nilai barang gudang: suku cadang, material, dan amenities.',
     '/maintenance?tab=laporan': 'Tiket perbaikan, lama pengerjaan, dan biayanya.',
     '/aset': 'Mendata barang gedung, kondisi, nilai, dan label QR-nya.',
     '/aset?tab=inspeksi': 'Melihat hasil pemeriksaan aset dari teknisi.',

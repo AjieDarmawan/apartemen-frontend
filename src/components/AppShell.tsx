@@ -16,6 +16,7 @@ import { GuidePanel, useGuide } from '../features/guide/GuidePanel';
 import { introKey } from '../features/guide/intros';
 import { PageIntro } from '../features/guide/PageIntro';
 import { ProfileAvatar, ProfilePhoto } from '../features/settings/ProfilePhoto';
+import { NotificationPopups } from './NotificationPopups';
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, logout, can, saveAppearance, appearanceSaving } = useAuth();
@@ -116,6 +117,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {guide.open && <GuidePanel pathname={pathname} focus={guide.toggled.current} onClose={() => { guide.change(false); document.getElementById('guide-toggle')?.focus(); }} />}
       </div>
       <ProfilePhoto open={profileOpen} onClose={() => setProfileOpen(false)} />
+      {!platform && can('dashboard.view') && <NotificationPopups />}
     </div>
   );
 }

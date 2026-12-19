@@ -202,7 +202,7 @@ export function DashboardPage() {
   const quick = [
     can('booking.create') && { href: '/booking/baru', label: 'Buat booking' },
     can('visitor.manage') && { href: '/tamu', label: 'Registrasi tamu' },
-    can('complaint.manage') && { href: '/komplain', label: 'Catat komplain' },
+    (can('complaint.manage') || can('complaint.department')) && { href: '/komplain', label: 'Catat komplain' },
     can('maintenance.create') && { href: '/maintenance', label: 'Tiket maintenance' },
   ].filter(Boolean) as { href: string; label: string }[];
 

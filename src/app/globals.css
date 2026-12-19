@@ -1093,3 +1093,11 @@ button.shift:hover{border-color:var(--pri)}
 .legal h1{font-size:28px;font-weight:700;margin:0 0 4px}.legal .muted{color:var(--mute);font-size:13px;margin:0 0 20px}
 .legal h2{font-size:18px;font-weight:700;margin:28px 0 8px}.legal p{margin:0 0 12px}
 .legal ul,.legal ol{margin:0 0 12px;padding-left:22px}.legal ul{list-style:disc}.legal ol{list-style:decimal}.legal li{margin:4px 0}.legal a{color:var(--pri);text-decoration:underline}
+
+/* Pop-up notifikasi baru di pojok kanan atas (toast tetap di bawah) */
+.note-pops{position:fixed;right:22px;top:72px;z-index:98;display:flex;flex-direction:column;align-items:flex-end;gap:8px;width:min(380px,calc(100vw - 44px))}
+.note-pop{display:flex;gap:10px;align-items:flex-start;width:100%;padding:12px 10px 12px 14px;border:1px solid var(--line2);border-left:4px solid var(--blu);border-radius:12px;background:var(--panel);color:var(--ink);box-shadow:var(--sh3);animation:tin .35s var(--ease)}
+.note-pop .ic{flex:none;margin-top:2px;color:var(--blu)}
+.note-pop-body{flex:1;display:grid;gap:3px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.note-pop-body small{color:var(--mute);font-size:12px}
+.note-pops-clear{box-shadow:var(--sh3)}

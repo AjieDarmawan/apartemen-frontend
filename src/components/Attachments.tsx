@@ -7,7 +7,7 @@ import { useAuth } from '@/lib/auth';
 import { ErrorState, useToast } from './ui';
 import { useResource, useWrite } from './Workspace';
 
-export type OwnerType = 'GUEST' | 'PROPERTY' | 'UNIT' | 'PAYMENT' | 'COMPANY' | 'COMPLAINT' | 'MAINTENANCE_TICKET' | 'EXPENSE' | 'UNIT_OWNER' | 'INCIDENT' | 'LOST_FOUND' | 'PATROL_SCAN' | 'ASSET' | 'FACILITY' | 'PAYMENT_CLAIM' | 'INSPECTION' | 'STAY';
+export type OwnerType = 'GUEST' | 'PROPERTY' | 'UNIT' | 'PAYMENT' | 'COMPANY' | 'COMPLAINT' | 'MAINTENANCE_TICKET' | 'EXPENSE' | 'UNIT_OWNER' | 'INCIDENT' | 'LOST_FOUND' | 'PATROL_SCAN' | 'ASSET' | 'FACILITY' | 'PAYMENT_CLAIM' | 'INSPECTION' | 'STAY' | 'ADVANCE' | 'GOODS_RECEIPT' | 'VENDOR_BILL';
 type StoredFile = { id: string; category: string; title: string | null; fileName: string; contentType: string; size: number; createdAt: string; previewUrl: string | null };
 
 const CATEGORY_LABEL: Record<string, string> = {
@@ -20,13 +20,14 @@ const MAX_SIZE = 10 * 1024 * 1024;
 const IMAGE_ONLY = ['PHOTO', 'LOGO', 'BEFORE', 'AFTER'];
 
 /** Aturan tampilan per pemilik, mengikuti permission backend. */
-const RULES: Record<OwnerType, { categories: string[]; manage: string; open: string; title: string }> = {
+/** Cukup salah satu izin bila berupa daftar. */
+const RULES: Record<OwnerType, { categories: string[]; manage: string | string[]; open: string | string[]; title: string }> = {
   GUEST: { categories: ['KTP', 'PASSPORT', 'SIM', 'KK', 'OTHER'], manage: 'guest.manage', open: 'guest.document.view', title: 'Dokumen identitas' },
   PROPERTY: { categories: ['DOCUMENT', 'PHOTO'], manage: 'property.manage', open: 'property.manage', title: 'Dokumen & foto properti' },
   UNIT: { categories: ['PHOTO'], manage: 'unit.manage', open: 'unit.view', title: 'Foto unit' },
   PAYMENT: { categories: ['PROOF'], manage: 'payment.record', open: 'invoice.view', title: 'Bukti pembayaran' },
   COMPANY: { categories: ['LOGO'], manage: 'settings.manage', open: 'dashboard.view', title: 'Logo perusahaan' },
-  COMPLAINT: { categories: ['PHOTO', 'DOCUMENT'], manage: 'complaint.manage', open: 'complaint.manage', title: 'Foto & dokumen komplain' },
+  COMPLAINT: { categories: ['PHOTO', 'DOCUMENT'], manage: ['complaint.manage', 'complaint.department'], open: ['complaint.manage', 'complaint.department'], title: 'Foto & dokumen komplain' },
   EXPENSE: { categories: ['RECEIPT'], manage: 'expense.manage', open: 'expense.manage', title: 'Nota / kuitansi' },
   UNIT_OWNER: { categories: ['OWNERSHIP', 'ID_CARD', 'OTHER'], manage: 'owner.manage', open: 'owner.manage', title: 'Dokumen pemilik' },
   INCIDENT: { categories: ['PHOTO', 'DOCUMENT'], manage: 'incident.report', open: 'incident.report', title: 'Foto & dokumen kejadian' },
@@ -37,6 +38,9 @@ const RULES: Record<OwnerType, { categories: string[]; manage: string; open: str
   STAY: { categories: ['PHOTO'], manage: 'checkin.process', open: 'booking.view', title: 'Foto kondisi unit' },
   FACILITY: { categories: ['PHOTO'], manage: 'facility.manage', open: 'facility.book', title: 'Foto fasilitas' },
   PAYMENT_CLAIM: { categories: ['PROOF'], manage: 'building.billing', open: 'building.billing', title: 'Bukti transfer' },
+  ADVANCE: { categories: ['RECEIPT'], manage: 'advance.request', open: ['advance.request', 'advance.approve', 'advance.disburse', 'accounting.view'], title: 'Foto nota' },
+  GOODS_RECEIPT: { categories: ['PHOTO', 'DOCUMENT'], manage: 'purchase.receive', open: ['purchase.receive', 'purchase.order', 'bill.manage'], title: 'Foto barang & surat jalan' },
+  VENDOR_BILL: { categories: ['DOCUMENT'], manage: 'bill.manage', open: ['bill.manage', 'bill.pay', 'purchase.approve', 'accounting.view'], title: 'Tagihan vendor' },
   MAINTENANCE_TICKET: { categories: ['BEFORE', 'AFTER'], manage: 'maintenance.create', open: 'maintenance.create', title: 'Foto sebelum & sesudah perbaikan' },
 };
 
@@ -61,6 +65,7 @@ const kb = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} M
  */
 export function Attachments({ ownerType, ownerId, readOnly = false, addOnly = false, heading }: { ownerType: OwnerType; ownerId: string; readOnly?: boolean; /** Boleh menambah, tidak boleh menghapus. */ addOnly?: boolean; heading?: string }) {
   const { can } = useAuth();
+  const canAny = (permission: string | string[]) => [permission].flat().some((key) => can(key));
   const toast = useToast();
   const rule = RULES[ownerType];
   const list = useResource<StoredFile[]>(`/files?ownerType=${ownerType}&ownerId=${ownerId}`);
@@ -108,7 +113,7 @@ export function Attachments({ ownerType, ownerId, readOnly = false, addOnly = fa
           </button>
           <figcaption className="flex items-center justify-between gap-2 text-sm">
             <span className="truncate">{f.title ?? f.fileName}</span>
-            {!readOnly && !addOnly && can(rule.manage) && <button type="button" className="ib" aria-label={`Hapus ${f.fileName}`} disabled={remove.isPending} onClick={() => confirm(`Hapus ${f.fileName}?`) && remove.mutate(f.id)}><Trash2 size={14} /></button>}
+            {!readOnly && !addOnly && canAny(rule.manage) && <button type="button" className="ib" aria-label={`Hapus ${f.fileName}`} disabled={remove.isPending} onClick={() => confirm(`Hapus ${f.fileName}?`) && remove.mutate(f.id)}><Trash2 size={14} /></button>}
           </figcaption>
         </figure>)}
       </div>}
@@ -120,16 +125,16 @@ export function Attachments({ ownerType, ownerId, readOnly = false, addOnly = fa
             <b>{CATEGORY_LABEL[f.category] ?? f.category}</b>{f.title && <> · {f.title}</>}
             <div className="sub truncate">{f.fileName} · {kb(f.size)} · {new Date(f.createdAt).toLocaleDateString('id-ID', { dateStyle: 'medium' })}</div>
           </div>
-          {can(rule.open) && <>
+          {canAny(rule.open) && <>
             <button type="button" className="btn s" onClick={() => open(f)}><Eye size={14} />Lihat</button>
             <button type="button" className="btn s" onClick={() => open(f, true)} aria-label={`Unduh ${f.fileName}`}><Download size={14} /></button>
           </>}
-          {!readOnly && !addOnly && can(rule.manage) && <button type="button" className="btn s d" disabled={remove.isPending} onClick={() => confirm(`Hapus ${f.fileName}?`) && remove.mutate(f.id)}><Trash2 size={14} /></button>}
+          {!readOnly && !addOnly && canAny(rule.manage) && <button type="button" className="btn s d" disabled={remove.isPending} onClick={() => confirm(`Hapus ${f.fileName}?`) && remove.mutate(f.id)}><Trash2 size={14} /></button>}
         </li>)}
       </ul>}
-      {ownerType === 'GUEST' && !can(rule.open) && others.length > 0 && <p className="note">Anda tidak memiliki izin membuka dokumen identitas.</p>}
+      {ownerType === 'GUEST' && !canAny(rule.open) && others.length > 0 && <p className="note">Anda tidak memiliki izin membuka dokumen identitas.</p>}
 
-      {!readOnly && can(rule.manage) && <div className="flex flex-wrap items-end gap-3">
+      {!readOnly && canAny(rule.manage) && <div className="flex flex-wrap items-end gap-3">
         {rule.categories.length > 1 && <label>Jenis<select value={category} onChange={(e) => setCategory(e.target.value)}>
           {rule.categories.map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}
         </select></label>}

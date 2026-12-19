@@ -205,6 +205,8 @@ export function BookingCreatePage() {
             <p>{estimate.data.nights} malam · Check-out {fd(estimate.data.endDate, true)}</p>
             <dl className="grid grid-cols-[1fr_auto] gap-2">
               <dt>Sewa</dt><dd>{rupiah(estimate.data.subtotal)}</dd>
+              {estimate.data.discount > 0 && <><dt>Diskon</dt><dd>−{rupiah(estimate.data.discount)}</dd></>}
+              {estimate.data.additionalCharges > 0 && <><dt>Biaya tambahan</dt><dd>{rupiah(estimate.data.additionalCharges)}</dd></>}
               <dt>Deposit</dt><dd>{rupiah(estimate.data.deposit)}</dd>
               <dt className="font-bold">Total</dt><dd className="font-bold">{rupiah(estimate.data.total)}</dd>
               {estimate.data.downPayment > 0 && <><dt>DP minimal</dt><dd>{rupiah(estimate.data.downPayment)}</dd></>}

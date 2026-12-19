@@ -10,11 +10,13 @@ import { patch, post } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { ChangePassword } from '@/features/settings/ChangePassword';
 import { SlaSettings } from '@/features/frontoffice/SlaSettings';
+import { HousekeepingSettings } from '@/features/housekeeping/HousekeepingSettings';
 import { BuildingSettings } from '@/features/building/BuildingSettings';
 import { AppearanceSettings } from '@/features/settings/AppearanceSettings';
 import { canOpen } from '@/features/guide/GuidePanel';
 import { notificationHref } from './notificationLink';
 import { fd } from '@/lib/format';
+import { PAYMENT_METHODS } from '@/features/finance/labels';
 import type { Unit } from '@/features/bookings/types';
 import { VisitorPassButton, type PassVisitor } from '@/features/security/VisitorPass';
 import { ID_TYPES } from '@/features/security/labels';
@@ -25,6 +27,7 @@ type DownPaymentType = 'NONE' | 'PERCENT_TOTAL' | 'PERCENT_RENT' | 'FIXED';
 type Settings = {
   contractRequired: boolean; holdMinutes: number; maxDiscountPct: number; lateHourlyRate: number; maintenanceLookaheadDays: number; paymentVerification: boolean; allowAdminSelfVerification: boolean; autoVerifyCash: boolean;
   downPaymentType: DownPaymentType; downPaymentValue: number; checkinPaymentRule: 'FULL' | 'DOWN_PAYMENT'; cancelPaidPolicy: 'BLOCK' | 'FORFEIT' | 'REFUND' | 'CHOOSE';
+  paymentMethods: string[]; stayNotices: boolean; webPopup: boolean;
 };
 
 
@@ -115,6 +118,7 @@ export function SettingsPage() {
       <ChangePassword />
       {can('settings.manage') && <CompanySettings />}
       {can('settings.manage') && <SlaSettings />}
+      {can('settings.manage') && <HousekeepingSettings />}
       {can('settings.manage') && <BuildingSettings />}
     </div>
   </>;
@@ -131,6 +135,7 @@ function CompanySettings() {
     ...(form.has('paymentVerification') && { allowAdminSelfVerification: form.has('allowAdminSelfVerification'), autoVerifyCash: form.has('autoVerifyCash') }),
     downPaymentType: Text(form, 'downPaymentType'), downPaymentValue: Text(form, 'downPaymentType') === 'NONE' ? 0 : NumberField(form, 'downPaymentValue'),
     checkinPaymentRule: Text(form, 'checkinPaymentRule'), cancelPaidPolicy: Text(form, 'cancelPaidPolicy'),
+    paymentMethods: form.getAll('paymentMethods').map(String), stayNotices: form.has('stayNotices'), webPopup: form.has('webPopup'),
   }));
   const [dpType, setDpType] = useState<DownPaymentType>();
   const [verifyChoice, setVerifyChoice] = useState<boolean>();
@@ -147,6 +152,15 @@ function CompanySettings() {
         <label className="md:col-span-2 flex items-center"><input name="paymentVerification" type="checkbox" checked={verification} onChange={(event) => setVerifyChoice(event.target.checked)} />Pembayaran harus diperiksa petugas kedua sebelum invoice lunas</label>
         {verification && <><label className="md:col-span-2 ml-6 flex items-center"><input name="allowAdminSelfVerification" type="checkbox" defaultChecked={data.allowAdminSelfVerification} />Izinkan Admin verifikasi pembayaran yang dicatat sendiri</label>
         <label className="md:col-span-2 ml-6 flex items-center"><input name="autoVerifyCash" type="checkbox" defaultChecked={data.autoVerifyCash} />Pembayaran tunai langsung lunas, tanpa diperiksa petugas kedua</label></>}
+        <fieldset className="md:col-span-2"><legend className="mb-1">Metode pembayaran yang diterima (sewa, iuran, fasilitas)</legend>
+          <div className="flex flex-wrap gap-x-5 gap-y-1">{Object.entries(PAYMENT_METHODS).map(([value, label]) => <label key={value} className="flex items-center">
+            <input name="paymentMethods" type="checkbox" value={value} defaultChecked={data.paymentMethods.includes(value)} />{label}
+          </label>)}</div>
+          <p className="text-sm text-muted">Yang tidak dicentang tidak muncul saat mencatat pembayaran. Parkir di gerbang dan pengembalian uang tidak terpengaruh.</p>
+        </fieldset>
+        <h3 className="md:col-span-2 mt-2 border-t border-line pt-4 text-base font-semibold">Notifikasi</h3>
+        <label className="md:col-span-2 flex items-center"><input name="stayNotices" type="checkbox" defaultChecked={data.stayNotices} />Kabari resepsionis lain dan lead housekeeping setiap ada check-in dan check-out</label>
+        <label className="md:col-span-2 flex items-center"><input name="webPopup" type="checkbox" defaultChecked={data.webPopup} />Tampilkan notifikasi baru sebagai pop-up di halaman web petugas</label>
         <h3 className="md:col-span-2 mt-2 border-t border-line pt-4 text-base font-semibold">Uang muka (DP)</h3>
         <label>Jenis DP<select name="downPaymentType" value={type} onChange={(event) => setDpType(event.target.value as DownPaymentType)}>
           <option value="NONE">Tanpa DP (harus lunas)</option>

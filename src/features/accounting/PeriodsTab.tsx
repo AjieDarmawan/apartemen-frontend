@@ -1,0 +1,85 @@
+'use client';
+
+import { useState } from 'react';
+import { Card, Chip, ErrorState, Modal, useToast } from '@/components/ui';
+import { DataTable, Form, QueryState, Text, useResource, useWrite } from '@/components/Workspace';
+import { post } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+import { fd, rp } from '@/lib/format';
+import { amount, bookLabel, monthName, type Book, type Profile } from './shared';
+
+type Period = {
+  period: string; status: 'OPEN' | 'CLOSED'; beforeStart: boolean; closedAt: string | null; reopenedAt: string | null; reopenReason: string | null;
+  journals: number; pending: number;
+};
+
+/** Tutup buku per bulan secara berurutan. Bulan tertutup tidak bisa diisi jurnal manual; jurnal otomatis digeser ke bulan terbuka. */
+export function PeriodsTab({ profile, book, bookSelect }: { profile: Profile; book: Book; bookSelect: React.ReactNode }) {
+  const { can } = useAuth();
+  const toast = useToast();
+  const [year, setYear] = useState(Number(profile.today.slice(0, 4)));
+  const periods = useResource<Period[]>(`/accounting/periods?year=${year}&book=${book}`);
+  const rows = (periods.data ?? []).map((row) => ({ ...row, id: row.period }));
+  const firstOpen = rows.find((row) => !row.beforeStart && row.status === 'OPEN');
+  const lastClosed = [...rows].reverse().find((row) => row.status === 'CLOSED');
+  const [reopening, setReopening] = useState<Period>();
+  const close = useWrite((period: string) => post('/accounting/periods/close', { book, period }), () => toast('Periode ditutup'));
+  const reopen = useWrite((form: FormData) => post('/accounting/periods/reopen', { book, period: reopening!.period, reason: Text(form, 'reason') }),
+    () => { toast('Periode dibuka kembali'); setReopening(undefined); });
+  const startYear = Number(profile.startDate?.slice(0, 4) ?? year);
+  const years = Array.from({ length: Number(profile.today.slice(0, 4)) - startYear + 2 }, (_, i) => startYear + i);
+  return <div className="space-y-4"><Card title={`Periode akuntansi${profile.bookMode === 'SEPARATE' ? ` · ${bookLabel(book, profile)}` : ''}`}
+    subtitle="Tutup bulan setelah semua transaksinya lengkap dan dicek. Bulan harus ditutup berurutan; yang dibuka kembali hanya bulan tertutup terakhir.">
+    <div className="list-filters">
+      <label>Tahun<select value={year} onChange={(event) => setYear(Number(event.target.value))}>{years.map((y) => <option key={y} value={y}>{y}</option>)}</select></label>
+      {bookSelect}
+    </div>
+    {Boolean(close.error) && <ErrorState error={close.error} />}
+    <QueryState pending={periods.isPending} error={periods.error}>
+      <DataTable rows={rows} columns={[
+        { label: 'Bulan', render: (row) => <b>{monthName(row.period)}</b> },
+        { label: 'Jurnal', render: (row) => <>{row.journals}{row.pending > 0 && <p className="text-xs" style={{ color: 'var(--amb)' }}>{row.pending} menunggu persetujuan</p>}</> },
+        { label: 'Status', render: (row) => row.beforeStart ? <span className="text-sm text-muted">Sebelum tanggal mulai</span> : <>
+          <Chip color={row.status === 'CLOSED' ? '--gry' : '--grn'}>{row.status === 'CLOSED' ? 'Ditutup' : 'Terbuka'}</Chip>
+          {row.closedAt && row.status === 'CLOSED' && <p className="text-xs text-muted">Ditutup {fd(row.closedAt, true)}</p>}
+          {row.reopenReason && row.status === 'OPEN' && <p className="text-xs text-muted">Dibuka kembali: {row.reopenReason}</p>}</> },
+        { label: 'Aksi', render: (row) => !can('accounting.close') || row.beforeStart ? null : <div className="flex gap-2">
+          {row.period === firstOpen?.period && row.period < profile.today.slice(0, 7) + '-01' &&
+            <button className="btn s" disabled={close.isPending || row.pending > 0} title={row.pending ? 'Selesaikan dulu jurnal yang menunggu persetujuan' : undefined}
+              onClick={() => close.mutate(row.period)}>Tutup bulan</button>}
+          {row.period === lastClosed?.period && <button className="btn s d" onClick={() => { reopen.reset(); setReopening(row); }}>Buka kembali</button>}
+        </div> },
+      ]} />
+    </QueryState>
+    <Modal open={!!reopening} title={reopening && `Buka kembali ${monthName(reopening.period)}`} onClose={() => { if (!reopen.isPending) setReopening(undefined); }}>
+      {reopening && <Form onSubmit={(form) => reopen.mutate(form)} pending={reopen.isPending} error={reopen.error} action="Buka kembali periode">
+        <p className="text-sm text-muted md:col-span-2">Laporan bulan ini bisa berubah setelah dibuka. Alasannya dicatat di riwayat aktivitas.</p>
+        <label className="md:col-span-2">Alasan<input name="reason" required minLength={3} maxLength={300} placeholder="Mis. nota PLN November baru diterima" /></label>
+      </Form>}
+    </Modal>
+  </Card><CheckCard profile={profile} /></div>;
+}
+
+type Check = { key: string; label: string; book: string; ledger: number; subledger: number; difference: number };
+
+/** Buku pembantu (data operasional) dibandingkan dengan buku besar, dan pengakuan pendapatan sewa manual. */
+function CheckCard({ profile }: { profile: Profile }) {
+  const { can } = useAuth();
+  const toast = useToast();
+  const checks = useResource<Check[]>('/accounting/reconciliation');
+  const recognize = useWrite((asOf: string) => post<{ asOf: string; bookings: number; amount: number }>('/accounting/recognize-rent', { asOf }),
+    ({ data }) => toast(data.bookings ? `Pendapatan sewa ${rp(data.amount)} dari ${data.bookings} booking diakui s.d. ${fd(data.asOf, true)}` : 'Tidak ada pendapatan sewa baru yang perlu diakui'));
+  return <Card title="Cek sebelum tutup buku" subtitle="Angka di data operasional harus sama dengan buku besar. Pendapatan sewa diakui otomatis tiap akhir bulan."
+    actions={can('accounting.close') && <button className="btn s" aria-busy={recognize.isPending} disabled={recognize.isPending} onClick={() => recognize.mutate(profile.today)}>Akui sewa s.d. hari ini</button>}>
+    {Boolean(recognize.error) && <ErrorState error={recognize.error} />}
+    <QueryState pending={checks.isPending} error={checks.error}>
+      <DataTable rows={(checks.data ?? []).map((row) => ({ ...row, id: row.key }))} columns={[
+        { label: 'Pengecekan', render: (row) => <>{row.label}{profile.bookMode === 'SEPARATE' && <p className="text-xs text-muted">{bookLabel(row.book, profile)}</p>}</> },
+        { label: 'Data operasional', render: (row) => <span className="tabular-nums">{amount(row.subledger)}</span> },
+        { label: 'Buku besar', render: (row) => <span className="tabular-nums">{amount(row.ledger)}</span> },
+        { label: 'Hasil', render: (row) => row.difference === 0 ? <Chip color="--grn">Cocok</Chip> : <Chip color="--red">Selisih {amount(row.difference)}</Chip> },
+      ]} />
+    </QueryState>
+    {checks.data?.some((row) => row.difference !== 0) && <p className="mt-2 text-sm text-muted">Selisih biasanya karena saldo awal belum lengkap, atau tagihan lama (sebelum tanggal mulai) berubah setelah akuntansi aktif.</p>}
+  </Card>;
+}

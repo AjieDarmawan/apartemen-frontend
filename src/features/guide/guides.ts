@@ -485,16 +485,20 @@ export const GUIDES: Record<string, Guide> = {
   },
 
   '/spare-part': {
-    title: 'Suku cadang',
-    purpose: 'Menyetujui permintaan barang dari teknisi dan menjaga stok gudang.',
+    title: 'Gudang',
+    purpose: 'Menyetujui permintaan barang dari teknisi dan menjaga stok beserta nilainya.',
     steps: [
       { text: 'Daftarkan barang di tab [Stok] lewat [Tambah barang], lengkap dengan stok sekarang dan batas minimalnya.' },
       { text: 'Permintaan dari aplikasi Teknisi masuk ke tab [Permintaan teknisi]. Klik [Periksa], ubah jumlah kalau perlu, lalu [Setujui] atau [Tolak].' },
       { text: 'Saat teknisi mengambil barang, klik [Serahkan] lalu [Barang sudah diserahkan]. Stok berkurang di langkah ini.' },
       { text: 'Setelah selesai, teknisi mencatat yang dipakai. Sisanya kembali ke stok otomatis.' },
     ],
-    tips: [{ text: 'Jumlah fisik berbeda dengan catatan? Pakai [Ubah stok], pilih Koreksi hitung fisik, dan tulis alasannya.' }],
-    next: ['/maintenance', '/aset'],
+    tips: [
+      { text: 'Jumlah fisik berbeda dengan catatan? Pakai [Ubah stok], pilih Koreksi hitung fisik, dan tulis alasannya.' },
+      { text: 'Barang yang dibeli lewat PO masuk stok otomatis saat barang datang dicatat; tidak perlu dimasukkan lagi di sini.' },
+      { text: 'Barang dipakai tanpa permintaan teknisi? Pakai [Ubah stok], pilih Dipakai di unit / area.' },
+    ],
+    next: ['/pembelian', '/maintenance', '/aset'],
   },
   '/aset': {
     title: 'Aset gedung',
@@ -693,19 +697,75 @@ export const GUIDES: Record<string, Guide> = {
     ],
     next: ['/pemilik', '/pengeluaran'],
   },
+  '/pembelian': {
+    title: 'Pembelian',
+    purpose: 'Belanja lewat vendor dengan persetujuan, dari permintaan barang sampai tagihannya lunas.',
+    steps: [
+      { text: 'Pertama kali: daftarkan pemasok di tab [Vendor] dan atur [Batas persetujuan].', need: ['vendor.manage', 'settings.manage'] },
+      { text: 'Butuh barang? Buka tab [Permintaan], klik [Ajukan permintaan], dan tulis alasannya.', need: ['purchase.request'] },
+      { text: 'Permintaan yang disetujui dijadikan PO lewat [Buat PO]. PO di atas batas menunggu disetujui orang lain.', need: ['purchase.order'] },
+      { text: 'Barang datang? Buka PO-nya, klik [Barang datang], isi jumlah yang benar-benar diterima, dan lampirkan foto.', need: ['purchase.receive'] },
+      { text: 'Tagihan vendor dicatat dari PO lewat [Catat tagihan]. Jasa dan utilitas tanpa PO dicatat di tab [Tagihan vendor].', need: ['bill.manage'] },
+      { text: 'Di tab [Tagihan vendor], centang tagihan dari vendor yang sama lalu klik [Bayar].', need: ['bill.pay'] },
+    ],
+    tips: [
+      { text: 'Barang cacat? Buka PO-nya dan klik [Retur] pada penerimaannya. Yang sudah ditagih menjadi nota kredit, centang bersama tagihan lain saat membayar.' },
+      { text: 'Harga PO ditulis termasuk PPN, sesuai uang yang dibayar.' },
+      { text: 'Tagihan yang lebih mahal dari PO melewati toleransi harus disetujui dulu sebelum bisa dibayar.' },
+      { text: 'Salah catat dibatalkan dari belakang: pembayaran dulu, lalu tagihan, lalu penerimaan barang.' },
+    ],
+    next: ['/spare-part', '/kasbon', '/aset'],
+  },
+  '/kasbon': {
+    title: 'Kasbon & reimburse',
+    purpose: 'Mengatur uang belanja yang dipegang karyawan dan mengganti belanja memakai uang sendiri.',
+    steps: [
+      { text: 'Klik [Ajukan kasbon], isi keperluan dan jumlahnya.', need: ['advance.request'] },
+      { text: 'Atasan membuka [Periksa], lalu [Setujui] atau [Tolak]. Kasbon sendiri tidak bisa disetujui sendiri.', need: ['advance.approve'] },
+      { text: 'Finance klik [Cairkan] dan pilih rekening atau kas kecilnya.', need: ['advance.disburse'] },
+      { text: 'Setelah belanja, klik [Kirim nota], isi barangnya, dan lampirkan foto nota.', need: ['advance.request'] },
+      { text: 'Nota diperiksa di tab [Nota & reimburse]. Kelebihan belanja dibayar lewat [Bayar]; sisa uang dicatat lewat [Terima sisa uang].', need: ['advance.approve', 'advance.disburse'] },
+    ],
+    tips: [
+      { text: 'Belanja memakai uang sendiri? Pakai [Ajukan reimburse] di tab [Nota & reimburse].' },
+      { text: 'Kasbon yang lewat batas menahan pengajuan kasbon berikutnya.' },
+    ],
+    next: ['/pembelian', '/pengeluaran'],
+  },
   '/pengeluaran': {
     title: 'Pengeluaran gedung',
     purpose: 'Mencatat uang keluar operasional gedung supaya arus kas dan laporan pengeluaran lengkap.',
     steps: [
-      { text: 'Pilih kategori dan properti (atau Umum), isi keterangan, jumlah, tanggal, dan cara bayar.' },
+      { text: 'Pilih kategori dan properti (atau Umum), isi keterangan, jumlah, tanggal, dan cara bayar. Untuk belanja dari kas kecil, pilih rekeningnya di [Dibayar dari].' },
       { text: 'Lampirkan foto nota bila ada, lalu klik [Simpan pengeluaran].' },
       { text: 'Salah catat? Klik [Batalkan] dan tulis alasannya. Nomornya tetap tercatat untuk jejak audit.' },
     ],
     tips: [
-      { text: 'Pengeluaran tunai ikut mengurangi kas tunai seharusnya di serah terima shift petugas yang mencatatnya.' },
+      { text: 'Pengeluaran di sini langsung lunas. Untuk barang yang dibayar belakangan atau perlu persetujuan, pakai menu Pembelian.' },
+      { text: 'Pengeluaran tunai ikut mengurangi kas tunai seharusnya di serah terima shift petugas yang mencatatnya, kecuali yang dibayar dari kas kecil.' },
       { text: 'Lihat ringkasannya di Laporan › Arus kas & iuran.' },
     ],
     next: ['/pembayaran?tab=pendapatan'],
+  },
+  '/akuntansi': {
+    title: 'Akuntansi',
+    purpose: 'Pembukuan gedung dalam jurnal debit-kredit. Transaksi harian dijurnal otomatis; di sini Anda memeriksa, mengoreksi, dan menutup bulan.',
+    steps: [
+      { text: 'Pertama kali: buka [Pengaturan & saldo awal], pilih tanggal mulai dan mode pembukuan, lalu klik [Aktifkan akuntansi]. Transaksi sejak tanggal itu langsung dijurnal, dan tanggalnya tidak bisa diubah lagi.', need: ['accounting.settings'] },
+      { text: 'Klik [Isi saldo awal], lalu [Isi dari data yang ada] untuk piutang dan deposit. Isi kas, bank, aset, dan modal sesuai saldo pada tanggal mulai.', need: ['accounting.close'] },
+      { text: 'Di [Kas & bank], klik [Transfer] untuk setoran kas ke bank atau pindah rekening. Untuk kas kecil klik [Isi ulang]; jumlahnya terisi sampai plafon.', need: ['accounting.journal'] },
+      { text: 'Di [Pemetaan akun], atur rekening untuk tiap cara bayar dan akun untuk tiap kategori pengeluaran bila bawaannya tidak cocok.', need: ['accounting.settings'] },
+      { text: 'Di tab [Jurnal], klik [Detail] untuk melihat baris debit-kredit. Pakai [Jurnal manual] hanya untuk koreksi di luar transaksi harian.', need: ['accounting.journal'] },
+      { text: 'Jurnal manual bernilai besar menunggu persetujuan orang lain: buka [Detail], lalu [Setujui & posting] atau [Tolak].', need: ['accounting.approve'] },
+      { text: 'Akhir bulan: di tab [Periode], pastikan semua baris [Cek sebelum tutup buku] berstatus Cocok, lalu klik [Tutup bulan].', need: ['accounting.close'] },
+    ],
+    tips: [
+      { text: 'Jurnal dari tagihan, pembayaran, atau pengeluaran dikoreksi lewat dokumen asalnya. Batalkan di sana, jurnal pembaliknya dibuat otomatis.' },
+      { text: 'Selisih kas dicatat otomatis saat serah terima shift diterima petugas berikutnya.' },
+      { text: 'Pembukuan dipisah: uang yang diterima atau dibayar lewat rekening buku lain tercatat sebagai utang-piutang antar-buku. Selesaikan dengan [Transfer] antar rekening kedua buku.' },
+      { text: 'Notifikasi "Cek buku besar" muncul bila data operasional tidak sama dengan buku besar.', need: ['accounting.close'] },
+    ],
+    next: ['/laporan-keuangan', '/pengeluaran'],
   },
   '/pembayaran': {
     title: 'Tagihan & pembayaran',

@@ -6,7 +6,8 @@ import { Form, Text, useWrite } from '@/components/Workspace';
 import { uploadAttachment } from '@/components/Attachments';
 import { api } from '@/lib/api';
 import { rp } from '@/lib/format';
-import { INVOICE_TYPES, PAYMENT_METHODS } from './labels';
+import { INVOICE_TYPES } from './labels';
+import { useReceiveMethods } from './useStaffSettings';
 
 export interface PayableInvoice {
   id: string; number: string; type: string; description?: string | null; status: string; total: number; paidAmount: number;
@@ -28,7 +29,8 @@ const REFERENCE_HINT: Record<string, string> = {
 /** Catat satu penerimaan uang untuk satu atau beberapa invoice dari booking yang sama (mis. sewa + deposit). */
 export function RecordPaymentDialog({ invoices, onClose }: { invoices: PayableInvoice[]; onClose: () => void }) {
   const toast = useToast();
-  const [method, setMethod] = useState('BANK_TRANSFER');
+  const [picked, setMethod] = useState('BANK_TRANSFER');
+  const { methods, method } = useReceiveMethods(picked);
   const [amounts, setAmounts] = useState<Record<string, number>>(() => Object.fromEntries(invoices.map((row) => [row.id, payableAmount(row)])));
   const attempt = useRef<{ encoding: string; key: string } | undefined>(undefined);
   const items = invoices.filter((row) => row.id in amounts).map((row) => ({ invoiceId: row.id, amount: amounts[row.id]! }));
@@ -75,7 +77,7 @@ export function RecordPaymentDialog({ invoices, onClose }: { invoices: PayableIn
         <p className="pay-total"><span>Total diterima</span><b>{rp(total)}</b></p>
       </div>
       <fieldset className="pay-methods md:col-span-2"><legend>Metode pembayaran</legend>
-        {Object.entries(PAYMENT_METHODS).map(([value, label]) => <label key={value} className={method === value ? 'on' : ''}>
+        {methods.map(([value, label]) => <label key={value} className={method === value ? 'on' : ''}>
           <input type="radio" name="method" value={value} checked={method === value} onChange={() => setMethod(value)} />{label}
         </label>)}
       </fieldset>

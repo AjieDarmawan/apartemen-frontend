@@ -45,8 +45,18 @@ function SlaChip({ row }: { row: Complaint }) {
   return <span className="text-xs text-muted">{row.respondedAt ? `Selesai ${untilText(row.resolveDueAt)}` : `Respons ${untilText(row.respondDueAt)}`}</span>;
 }
 
+/** Lead departemen hanya mencatat & menangani kategori departemennya (sama dengan aturan server). */
+const DEPARTMENTS: [string, string[]][] = [['housekeeping.manage', ['CLEANLINESS']], ['security.manage', ['SECURITY', 'NOISE']]];
+function useCategories() {
+  const { can } = useAuth();
+  if (can('complaint.manage')) return Object.entries(COMPLAINT_CATEGORIES);
+  const allowed = DEPARTMENTS.filter(([permission]) => can(permission)).flatMap(([, categories]) => categories);
+  return Object.entries(COMPLAINT_CATEGORIES).filter(([value]) => allowed.includes(value));
+}
+
 export function ComplaintsPage() {
   const toast = useToast();
+  const categories = useCategories();
   const units = useResource<Unit[]>('/units');
   const summary = useResource<Summary>('/complaints/summary').data;
   const filters = useFilters({ status: 'OPEN,IN_PROGRESS' }, 'category');
@@ -77,7 +87,7 @@ export function ComplaintsPage() {
         <Form onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error ?? units.error} action="Simpan komplain">
           <label>Unit<select name="unitId"><option value="">Area umum / tanpa unit</option>{units.data?.map((unit) => <option key={unit.id} value={unit.id}>{unit.number}</option>)}</select></label>
           <label>Nama pelapor<input name="reporterName" maxLength={120} placeholder="Kosongkan bila pelapor penghuni unit" /></label>
-          <label>Kategori<select name="category" required defaultValue="FACILITY">{Object.entries(COMPLAINT_CATEGORIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <label>Kategori<select name="category" required defaultValue={categories.some(([value]) => value === 'FACILITY') ? 'FACILITY' : categories[0]?.[0]}>{categories.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           <label>Prioritas<select name="priority" defaultValue="NORMAL">{Object.entries(PRIORITIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           <label>Diterima lewat<select name="channel" defaultValue="WALK_IN">{Object.entries(CHANNELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           <label className="md:col-span-2">Keluhan<textarea name="description" required minLength={3} maxLength={1000} placeholder="Apa masalahnya, sejak kapan, di mana" /></label>
@@ -113,8 +123,8 @@ function ComplaintDialog({ id, onClose }: { id: string; onClose: () => void }) {
   const { can, user } = useAuth();
   const toast = useToast();
   const query = useResource<Detail>(`/complaints/${id}`);
-  const staff = useResource<{ id: string; name: string }[]>('/complaints/staff');
   const complaint = query.data;
+  const staff = useResource<{ id: string; name: string }[]>(`/complaints/staff?category=${complaint?.category}`, !!complaint);
   const [mode, setMode] = useState<'' | 'assign' | 'note' | 'resolve' | 'reject' | 'reopen' | 'rate'>('');
   const act = useWrite(({ path, body }: { path: string; body?: Record<string, unknown> }) => post(`/complaints/${id}/${path}`, body ?? {}), () => {
     toast(mode === 'resolve' ? 'Komplain diselesaikan' : mode === 'reject' ? 'Komplain ditolak' : mode === 'reopen' ? 'Komplain dibuka ulang' : 'Tersimpan');

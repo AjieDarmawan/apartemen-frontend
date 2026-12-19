@@ -14,6 +14,7 @@ import { useAuth } from '@/lib/auth';
 import { todayIn } from '@/lib/period';
 import { fd, rp } from '@/lib/format';
 import { FINANCE_COLORS, PAYMENT_METHODS } from '@/features/finance/labels';
+import { useReceiveMethods } from '@/features/finance/useStaffSettings';
 import { BILL_STATUS, DRAFT_STATE, FEE_KINDS, monthLabel, shiftMonth } from './labels';
 import { MetersTab } from './MetersTab';
 import { RatesTab } from './RatesTab';
@@ -233,7 +234,8 @@ function BillDialog({ id, onClose }: { id: string; onClose: () => void }) {
   const toast = useToast();
   const bill = useResource<BillDetail>(`/building-invoices/${id}`);
   const today = todayIn(user?.company?.timezone);
-  const [method, setMethod] = useState('BANK_TRANSFER');
+  const [picked, setMethod] = useState('BANK_TRANSFER');
+  const { methods, method } = useReceiveMethods(picked);
   const [task, setTask] = useState<{ kind: 'cancel' } | { kind: 'void'; paymentId: string; receipt: string }>();
   const attempt = useRef<{ encoding: string; key: string } | undefined>(undefined);
   const pay = useWrite((form: FormData) => {
@@ -291,7 +293,7 @@ function BillDialog({ id, onClose }: { id: string; onClose: () => void }) {
             <label>Jumlah (Rp)<input name="amount" type="number" required min={1} max={remaining} defaultValue={remaining} /></label>
             <label>Tanggal bayar<input name="paidAt" type="date" required max={today} min={data.issueDate} defaultValue={today} /></label>
             <fieldset className="pay-methods md:col-span-2"><legend>Metode pembayaran</legend>
-              {Object.entries(PAYMENT_METHODS).map(([value, label]) => <label key={value} className={method === value ? 'on' : ''}>
+              {methods.map(([value, label]) => <label key={value} className={method === value ? 'on' : ''}>
                 <input type="radio" name="method" value={value} checked={method === value} onChange={() => setMethod(value)} />{label}
               </label>)}
             </fieldset>
