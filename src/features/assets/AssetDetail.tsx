@@ -11,8 +11,11 @@ import type { Unit } from '@/features/bookings/types';
 import { INTERVAL_UNITS, TICKET_COLORS, TICKET_STATUS } from '@/features/operations/labels';
 import { QrCode } from '@/features/security/QrCode';
 import { when } from '@/features/security/labels';
+import { PAYMENT_METHODS } from '@/features/finance/labels';
+import { FUNDS } from '@/features/purchasing/shared';
+import { monthName } from '@/features/accounting/shared';
 import { AssetForm, PlaceFields, placeOf } from './AssetForm';
-import { ASSET_CATEGORIES, CONDITION_COLORS, CONDITIONS, DISPOSAL, EVENTS, WARRANTY, WARRANTY_COLORS } from './labels';
+import { ASSET_CATEGORIES, ASSET_SOURCES, CONDITION_COLORS, CONDITIONS, DISPOSAL, EVENTS, WARRANTY, WARRANTY_COLORS } from './labels';
 import type { AssetDetail } from './types';
 
 type Action = 'check' | 'move' | 'edit' | 'dispose';
@@ -29,18 +32,22 @@ function Body({ asset, onPrint }: { asset: AssetDetail; onPrint: (asset: AssetDe
   const [action, setAction] = useState<Action>();
   const [condition, setCondition] = useState(asset.condition);
   const units = useResource<Unit[]>(`/units?propertyId=${asset.propertyId}`, action === 'move');
+  const [method, setMethod] = useState('SOLD');
+  const [payBy, setPayBy] = useState('BANK_TRANSFER');
+  const cash = useResource<{ id: string; name: string; kind: string }[]>('/accounting/cash-accounts/options', action === 'dispose' && (can('expense.manage') || can('accounting.view')));
+  const sources = (cash.data ?? []).filter((row) => ['CASH', 'PETTY_CASH'].includes(row.kind) === (payBy === 'CASH'));
   const bad = ['POOR', 'BROKEN'].includes(condition);
   const run = useWrite((form: FormData) => {
     if (action === 'check') return post(`/assets/${asset.id}/check`, { condition, note: Text(form, 'note') || undefined, createTicket: form.get('createTicket') === 'on' });
     if (action === 'move') return post(`/assets/${asset.id}/move`, { ...placeOf(form), note: Text(form, 'note') || undefined, custodian: Text(form, 'custodian') || undefined });
-    return post(`/assets/${asset.id}/dispose`, { method: Text(form, 'method'), value: NumberField(form, 'value') || 0, reason: Text(form, 'reason') });
+    return post(`/assets/${asset.id}/dispose`, { method, ...(method === 'SOLD' ? { value: NumberField(form, 'value') || 0, paymentMethod: payBy, cashAccountId: Text(form, 'cashAccountId') || undefined } : {}), reason: Text(form, 'reason') });
   }, () => { toast(action === 'check' ? 'Kondisi aset dicatat' : action === 'move' ? 'Lokasi aset diperbarui' : 'Aset dihapuskan dari daftar'); setAction(undefined); });
   const choose = (next: Action) => { run.reset(); setCondition(asset.condition); setAction(action === next ? undefined : next); };
   const openTicket = asset.tickets.some((row) => !['COMPLETED', 'VERIFIED', 'CLOSED'].includes(row.status));
   const active = asset.status === 'ACTIVE';
   const facts: [string, React.ReactNode][] = [
     ['Lokasi', asset.location], ['Penanggung jawab', asset.custodian], ['Merek / model', [asset.brand, asset.model].filter(Boolean).join(' · ')], ['Nomor seri', asset.serialNo],
-    ['Tanggal beli', asset.purchaseDate && fd(asset.purchaseDate, true)], ['Vendor', asset.vendor], ['Harga beli', rp(asset.purchasePrice)],
+    ['Tanggal beli', asset.purchaseDate && fd(asset.purchaseDate, true)], ['Vendor', asset.vendor], ['Asal', ASSET_SOURCES[asset.source]], ['Dibiayai dari', asset.fundedBy === 'SINKING_FUND' && FUNDS.SINKING_FUND], ['Harga beli', rp(asset.purchasePrice)],
     ['Nilai buku', <>{rp(asset.bookValue)}{asset.usefulLifeMonths ? <span className="text-muted"> · disusutkan {(asset.usefulLifeMonths / 12).toLocaleString('id-ID')} tahun</span> : <span className="text-muted"> · tidak disusutkan</span>}</>],
     ['Garansi', asset.warrantyUntil && <><Chip color={WARRANTY_COLORS[asset.warranty]}>{WARRANTY[asset.warranty]}</Chip> {fd(asset.warrantyUntil, true)}</>],
     ['Total biaya perbaikan', rp(asset.maintenanceCost)], ['Terakhir dicek', asset.lastCheckedAt && `${when(asset.lastCheckedAt)} · ${asset.lastCheckedByName ?? '—'}`], ['Catatan', asset.notes],
@@ -79,10 +86,14 @@ function Body({ asset, onPrint }: { asset: AssetDetail; onPrint: (asset: AssetDe
           <label>Alasan<input name="note" maxLength={300} /></label>
         </>}
         {action === 'dispose' && <>
-          <label>Cara<select name="method">{Object.entries(DISPOSAL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <label>Nilai yang diterima (Rp)<input name="value" type="number" min={0} placeholder="0" /></label>
+          <label>Cara<select value={method} onChange={(event) => setMethod(event.target.value)}>{Object.entries(DISPOSAL).filter(([value]) => value !== 'RETURNED').map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          {method === 'SOLD' && <>
+            <label>Uang yang diterima (Rp)<input name="value" type="number" required min={0} /></label>
+            <label>Diterima lewat<select value={payBy} onChange={(event) => setPayBy(event.target.value)}>{Object.entries(PAYMENT_METHODS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+            {sources.length > 0 && <label>Masuk ke rekening<select key={payBy} name="cashAccountId" defaultValue=""><option value="">Rekening bawaan</option>{sources.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>}
+          </>}
           <label className="md:col-span-2">Alasan<input name="reason" required minLength={3} maxLength={300} /></label>
-          <p className="note md:col-span-2">Riwayatnya tetap tersimpan. Aset yang sudah dihapuskan tidak bisa diaktifkan lagi. Uang hasil penjualan tidak otomatis masuk arus kas.</p>
+          <p className="note md:col-span-2">Riwayatnya tetap tersimpan. Aset yang sudah dihapuskan tidak bisa diaktifkan lagi. Bila akuntansi aktif, nilai buku yang tersisa, uang penjualan, dan laba atau ruginya langsung dijurnal.</p>
         </>}
       </Form>
     </section>}
@@ -95,7 +106,7 @@ function Body({ asset, onPrint }: { asset: AssetDetail; onPrint: (asset: AssetDe
       <section>
         <h3 className="mb-2 font-bold">Riwayat aset</h3>
         <ul className="space-y-2 text-sm">{asset.events.map((row) => <li key={row.id}>
-          <b>{EVENTS[row.type]}</b>{row.type === 'MOVED' ? ` · ${row.fromValue} → ${row.toValue}` : row.type === 'CONDITION' ? ` · ${CONDITIONS[row.fromValue ?? '']} → ${CONDITIONS[row.toValue ?? '']}` : row.type === 'REGISTERED' ? ` · ${row.toValue}` : ''}
+          <b>{EVENTS[row.type]}</b>{row.type === 'MOVED' ? ` · ${row.fromValue} → ${row.toValue}` : row.type === 'CONDITION' ? ` · ${CONDITIONS[row.fromValue ?? '']} → ${CONDITIONS[row.toValue ?? '']}` : row.type === 'REGISTERED' ? ` · ${row.toValue}` : row.type === 'REVALUED' ? ` · ${rp(Number(row.fromValue))} → ${rp(Number(row.toValue))}` : ''}
           <p className="text-xs text-muted">{[when(row.createdAt), row.createdByName, row.note].filter(Boolean).join(' · ')}</p>
         </li>)}</ul>
       </section>
@@ -106,6 +117,11 @@ function Body({ asset, onPrint }: { asset: AssetDetail; onPrint: (asset: AssetDe
           <p className="text-xs text-muted">{when(row.createdAt)}{row.cost > 0 && ` · ${rp(row.cost)}`}</p></li>)}</ul> : <p className="text-sm text-muted">Belum pernah ada tiket untuk aset ini.</p>}
       </section>
     </div>
+    {asset.depreciation.length > 0 && <details className="rounded-panel border border-line p-4">
+      <summary className="cursor-pointer font-bold">Penyusutan per bulan ({asset.depreciation.length} bulan tercatat)</summary>
+      <div className="mt-3 max-h-72 overflow-auto"><table className="w-full text-left text-sm"><thead><tr><th scope="col">Bulan</th><th scope="col" className="text-right">Penyusutan</th><th scope="col" className="text-right">Akumulasi</th><th scope="col" className="text-right">Nilai buku</th></tr></thead>
+        <tbody>{asset.depreciation.map((row) => <tr key={row.period}><td>{monthName(row.period)}</td><td className="text-right tabular-nums">{rp(row.amount)}</td><td className="text-right tabular-nums">{rp(row.accumulated)}</td><td className="text-right tabular-nums">{rp(row.bookValue)}</td></tr>)}</tbody></table></div>
+    </details>}
     <Attachments ownerType="ASSET" ownerId={asset.id} />
   </div>;
 }

@@ -11,14 +11,16 @@ import { EXPENSE_CATEGORIES } from '@/features/building/labels';
 import { PAYMENT_METHODS } from '@/features/finance/labels';
 
 export interface Part { id: string; name: string; sku: string; unit: string; kind: string; book: string; propertyId: string; unitCost: number; stockQty: number; minStock: number }
+export interface ProjectOption { id: string; number: string; name: string; propertyId: string; unitId: string | null; book: string; fundedBy: string; contractorVendorId: string | null; retentionPct: number; maintenanceDays: number; plannedEnd: string; actualEnd: string | null; status: string }
 export interface Options {
   today: string; estateName: string | null; books: string[]; properties: { id: string; name: string }[]; units: { id: string; number: string; propertyId: string }[];
-  unitTypes: { id: string; name: string; propertyId: string }[]; parts: Part[]; cash: { id: string; name: string; kind: string }[];
+  unitTypes: { id: string; name: string; propertyId: string }[]; parts: Part[]; cash: { id: string; name: string; kind: string; restrictedFor: string | null }[]; projects: ProjectOption[]; assets: { capitalizeAbove: number; usefulLife: Record<string, number> };
   purchasing: { approvalAbove: number; highAbove: number; billTolerancePct: number; advanceDueDays: number; receiptAbove: number };
 }
 export const useOptions = (enabled = true) => useResource<Options>('/purchasing/options', enabled);
 
-export const ITEM_KINDS: Record<string, string> = { INVENTORY: 'Barang gudang', ASSET: 'Aset / furnitur', EXPENSE: 'Jasa / biaya' };
+export const ITEM_KINDS: Record<string, string> = { INVENTORY: 'Barang gudang', ASSET: 'Aset / furnitur', EXPENSE: 'Jasa / biaya', PROJECT: 'Belanja proyek' };
+export const FUNDS: Record<string, string> = { OPERATING: 'Operasional', SINKING_FUND: 'Dana cadangan (sinking fund)' };
 export const REQUEST_STATUS: Record<string, string> = { SUBMITTED: 'Menunggu persetujuan', APPROVED: 'Disetujui', ORDERED: 'Sudah dipesan', REJECTED: 'Ditolak', CANCELLED: 'Dibatalkan' };
 export const ORDER_STATUS: Record<string, string> = { PENDING_APPROVAL: 'Menunggu persetujuan', APPROVED: 'Menunggu barang', PARTIALLY_RECEIVED: 'Datang sebagian', RECEIVED: 'Sudah datang semua', CLOSED: 'Ditutup', REJECTED: 'Ditolak', CANCELLED: 'Dibatalkan' };
 export const BILL_STATUS: Record<string, string> = { PENDING_APPROVAL: 'Menunggu persetujuan', POSTED: 'Belum dibayar', PARTIALLY_PAID: 'Dibayar sebagian', PAID: 'Lunas', VOIDED: 'Dibatalkan' };
@@ -30,25 +32,30 @@ export const COLORS: Record<string, string> = {
   POSTED: '--amb', PARTIALLY_PAID: '--blu', PAID: '--grn', DISBURSED: '--blu', SETTLED: '--grn', REJECTED: '--red', CANCELLED: '--gry', VOIDED: '--gry',
 };
 
-export interface Line { key: number; itemKind: string; sparePartId: string; assetCategory: string; expenseCategory: string; unitId: string; description: string; qty: string; price: string }
+export interface Line { key: number; itemKind: string; sparePartId: string; assetCategory: string; expenseCategory: string; unitId: string; projectId: string; fundedBy: string; description: string; qty: string; price: string }
 let seq = 0;
-export const newLine = (data: Partial<Line> = {}): Line => ({ key: ++seq, itemKind: 'INVENTORY', sparePartId: '', assetCategory: '', expenseCategory: '', unitId: '', description: '', qty: '1', price: '', ...data });
+export const newLine = (data: Partial<Line> = {}): Line => ({ key: ++seq, itemKind: 'INVENTORY', sparePartId: '', assetCategory: '', expenseCategory: '', unitId: '', projectId: '', fundedBy: 'OPERATING', description: '', qty: '1', price: '', ...data });
 /** Nilai baris. `total` = harga yang diisi adalah jumlah nota, bukan harga satuan. */
 export const lineTotal = (line: Line, total = false) => Math.round(Number(line.price || 0) * (total ? 1 : Number(line.qty || 0)));
 /** Baris untuk API; isian jenis lain tidak dikirim. */
 export const lineBody = (line: Line, parts: Part[]) => ({
-  itemKind: line.itemKind, unitId: line.itemKind !== 'INVENTORY' && line.unitId || undefined, qty: Number(line.qty),
-  ...(line.itemKind === 'INVENTORY' ? { sparePartId: line.sparePartId } : line.itemKind === 'ASSET' ? { assetCategory: line.assetCategory } : { expenseCategory: line.expenseCategory }),
+  itemKind: line.itemKind, unitId: ['ASSET', 'EXPENSE'].includes(line.itemKind) && line.unitId || undefined, qty: Number(line.qty),
+  projectId: ['ASSET', 'PROJECT'].includes(line.itemKind) && line.projectId || undefined, fundedBy: line.itemKind === 'EXPENSE' || (line.itemKind === 'ASSET' && !line.projectId) ? line.fundedBy : 'OPERATING',
+  ...(line.itemKind === 'INVENTORY' ? { sparePartId: line.sparePartId } : line.itemKind === 'ASSET' ? { assetCategory: line.assetCategory } : line.itemKind === 'EXPENSE' ? { expenseCategory: line.expenseCategory } : {}),
   description: line.description.trim() || parts.find((part) => part.id === line.sparePartId)?.name || '',
 });
 
 /** Daftar barang/jasa yang dibeli. `kinds` membatasi jenisnya, `total` = kolom harga berisi jumlah nota. */
-export function LinesEditor({ lines, onChange, options, propertyId, book, kinds = ['INVENTORY', 'ASSET', 'EXPENSE'], total = false }: {
+export function LinesEditor({ lines, onChange, options, propertyId, book, kinds: allowed = ['INVENTORY', 'ASSET', 'EXPENSE', 'PROJECT'], total = false }: {
   lines: Line[]; onChange: (lines: Line[]) => void; options: Options; propertyId: string; book: string; kinds?: string[]; total?: boolean;
 }) {
   const set = (key: number, change: Partial<Line>) => onChange(lines.map((line) => (line.key === key ? { ...line, ...change } : line)));
   const parts = options.parts.filter((part) => part.propertyId === propertyId && part.book === book);
   const units = options.units.filter((unit) => !propertyId || unit.propertyId === propertyId);
+  const projects = options.projects.filter((project) => (!propertyId || project.propertyId === propertyId) && project.book === book);
+  const kinds = allowed.filter((kind) => kind !== 'PROJECT' || projects.length > 0);
+  // Dana cadangan milik penghuni: pada pembukuan terpisah hanya dicatat di buku Pengelola gedung.
+  const fund = options.books.length < 2 || book === 'ESTATE';
   return <div className="space-y-3 md:col-span-2">
     {lines.map((line, index) => <div key={line.key} className="grid gap-3 rounded-panel border border-line p-3 md:grid-cols-2">
       <div className="flex items-center justify-between md:col-span-2"><b>Baris {index + 1}</b>
@@ -69,14 +76,21 @@ export function LinesEditor({ lines, onChange, options, propertyId, book, kinds 
       {line.itemKind === 'EXPENSE' && <label>Kategori biaya<select required value={line.expenseCategory} onChange={(event) => set(line.key, { expenseCategory: event.target.value })}>
         <option value="" disabled>Pilih kategori</option>{Object.entries(EXPENSE_CATEGORIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select></label>}
+      {(line.itemKind === 'PROJECT' || (line.itemKind === 'ASSET' && allowed.includes('PROJECT') && projects.length > 0)) && <label>Proyek<select required={line.itemKind === 'PROJECT'} value={line.projectId} onChange={(event) => set(line.key, { projectId: event.target.value })}>
+        <option value="" disabled={line.itemKind === 'PROJECT'}>{line.itemKind === 'PROJECT' ? 'Pilih proyek' : 'Bukan untuk proyek'}</option>{projects.map((project) => <option key={project.id} value={project.id}>{project.number} · {project.name}</option>)}
+      </select></label>}
       {line.itemKind !== 'INVENTORY' && <>
-        <label className="md:col-span-2">{line.itemKind === 'ASSET' ? 'Nama barang' : 'Keterangan'}<input required minLength={2} maxLength={200} value={line.description} onChange={(event) => set(line.key, { description: event.target.value })} placeholder={line.itemKind === 'ASSET' ? 'Mis. Sofa lobi 3 dudukan' : 'Mis. Jasa cuci AC'} /></label>
-        <label>Untuk unit<select value={line.unitId} onChange={(event) => set(line.key, { unitId: event.target.value })}>
+        <label className="md:col-span-2">{line.itemKind === 'ASSET' ? 'Nama barang' : 'Keterangan'}<input required minLength={2} maxLength={200} value={line.description} onChange={(event) => set(line.key, { description: event.target.value })} placeholder={line.itemKind === 'ASSET' ? 'Mis. Sofa lobi 3 dudukan' : line.itemKind === 'PROJECT' ? 'Mis. Termin 1 borongan' : 'Mis. Jasa cuci AC'} /></label>
+        {line.itemKind !== 'PROJECT' && <label>Untuk unit<select value={line.unitId} onChange={(event) => set(line.key, { unitId: event.target.value })}>
           <option value="">Area umum / tidak khusus</option>{units.map((unit) => <option key={unit.id} value={unit.id}>{unit.number}</option>)}
-        </select></label>
+        </select></label>}
+        {fund && line.itemKind !== 'PROJECT' && !line.projectId && <label>Dibiayai dari<select value={line.fundedBy} onChange={(event) => set(line.key, { fundedBy: event.target.value })}>
+          {Object.entries(FUNDS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select></label>}
       </>}
-      {!(total && line.itemKind === 'EXPENSE') && <label>Jumlah<input type="number" required min={line.itemKind === 'ASSET' ? 1 : 0.01} step={line.itemKind === 'ASSET' ? 1 : 0.01} value={line.qty} onChange={(event) => set(line.key, { qty: event.target.value })} /></label>}
+      {!(total && ['EXPENSE', 'PROJECT'].includes(line.itemKind)) && <label>Jumlah<input type="number" required min={line.itemKind === 'ASSET' ? 1 : 0.01} step={line.itemKind === 'ASSET' ? 1 : 0.01} value={line.qty} onChange={(event) => set(line.key, { qty: event.target.value })} /></label>}
       <label>{total ? 'Total harga (Rp)' : 'Harga satuan (Rp)'}<input type="number" required min={total ? 1 : 0} value={line.price} onChange={(event) => set(line.key, { price: event.target.value })} /></label>
+      {line.itemKind === 'EXPENSE' && allowed.includes('ASSET') && ['SUPPLIES', 'OTHER'].includes(line.expenseCategory) && Number(line.price) >= options.assets.capitalizeAbove && <p className="text-sm text-muted md:col-span-2">Kalau barangnya dipakai lebih dari setahun, pilih jenis Aset / furnitur supaya punya kartu dan disusutkan.</p>}
     </div>)}
     <div className="flex flex-wrap items-center justify-between gap-3">
       <button type="button" className="btn s" onClick={() => onChange([...lines, newLine({ itemKind: lines.at(-1)?.itemKind ?? kinds[0]! })])}><Plus size={15} aria-hidden />Tambah baris</button>
@@ -102,7 +116,7 @@ export function PayFields({ options, defaultMethod = 'BANK_TRANSFER' }: { option
     <label>Cara bayar<select name="method" value={method} onChange={(event) => setMethod(event.target.value)}>
       {Object.entries(PAYMENT_METHODS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
     </select></label>
-    {sources.length > 0 && <label>Rekening<select key={method} name="cashAccountId" defaultValue=""><option value="">Rekening bawaan</option>{sources.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>}
+    {sources.length > 0 && <label>Rekening<select key={method} name="cashAccountId" defaultValue=""><option value="">Rekening bawaan</option>{sources.map((row) => <option key={row.id} value={row.id}>{row.name}{row.restrictedFor ? ' (khusus dana cadangan)' : ''}</option>)}</select></label>}
     <label>No. referensi<input name="reference" maxLength={120} placeholder="No. transfer / bukti kas" /></label>
   </>;
 }

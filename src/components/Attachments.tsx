@@ -7,7 +7,7 @@ import { useAuth } from '@/lib/auth';
 import { ErrorState, useToast } from './ui';
 import { useResource, useWrite } from './Workspace';
 
-export type OwnerType = 'GUEST' | 'PROPERTY' | 'UNIT' | 'PAYMENT' | 'COMPANY' | 'COMPLAINT' | 'MAINTENANCE_TICKET' | 'EXPENSE' | 'UNIT_OWNER' | 'INCIDENT' | 'LOST_FOUND' | 'PATROL_SCAN' | 'ASSET' | 'FACILITY' | 'PAYMENT_CLAIM' | 'INSPECTION' | 'STAY' | 'ADVANCE' | 'GOODS_RECEIPT' | 'VENDOR_BILL';
+export type OwnerType = 'GUEST' | 'PROPERTY' | 'UNIT' | 'PAYMENT' | 'COMPANY' | 'COMPLAINT' | 'MAINTENANCE_TICKET' | 'EXPENSE' | 'UNIT_OWNER' | 'INCIDENT' | 'LOST_FOUND' | 'PATROL_SCAN' | 'ASSET' | 'FACILITY' | 'PAYMENT_CLAIM' | 'INSPECTION' | 'STAY' | 'ADVANCE' | 'GOODS_RECEIPT' | 'VENDOR_BILL' | 'PROJECT';
 type StoredFile = { id: string; category: string; title: string | null; fileName: string; contentType: string; size: number; createdAt: string; previewUrl: string | null };
 
 const CATEGORY_LABEL: Record<string, string> = {
@@ -40,6 +40,7 @@ const RULES: Record<OwnerType, { categories: string[]; manage: string | string[]
   PAYMENT_CLAIM: { categories: ['PROOF'], manage: 'building.billing', open: 'building.billing', title: 'Bukti transfer' },
   ADVANCE: { categories: ['RECEIPT'], manage: 'advance.request', open: ['advance.request', 'advance.approve', 'advance.disburse', 'accounting.view'], title: 'Foto nota' },
   GOODS_RECEIPT: { categories: ['PHOTO', 'DOCUMENT'], manage: 'purchase.receive', open: ['purchase.receive', 'purchase.order', 'bill.manage'], title: 'Foto barang & surat jalan' },
+  PROJECT: { categories: ['PHOTO', 'DOCUMENT'], manage: 'project.manage', open: ['project.manage', 'project.approve', 'bill.manage', 'accounting.view'], title: 'Foto, gambar kerja, dan kontrak' },
   VENDOR_BILL: { categories: ['DOCUMENT'], manage: 'bill.manage', open: ['bill.manage', 'bill.pay', 'purchase.approve', 'accounting.view'], title: 'Tagihan vendor' },
   MAINTENANCE_TICKET: { categories: ['BEFORE', 'AFTER'], manage: 'maintenance.create', open: 'maintenance.create', title: 'Foto sebelum & sesudah perbaikan' },
 };

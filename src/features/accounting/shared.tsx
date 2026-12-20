@@ -34,6 +34,7 @@ export const SOURCE_TYPES: Record<string, string> = {
   CASH_TRANSFER: 'Transfer antar rekening', SHIFT_HANDOVER: 'Selisih kas shift',
   GOODS_RECEIPT: 'Barang datang', PURCHASE_RETURN: 'Retur ke vendor', VENDOR_BILL: 'Tagihan vendor', VENDOR_PAYMENT: 'Pembayaran vendor', STOCK_MOVEMENT: 'Mutasi gudang',
   EMPLOYEE_PAYMENT: 'Kasbon & reimburse', ADVANCE_SETTLEMENT: 'Nota kasbon / reimburse',
+  ASSET: 'Aset', ASSET_CHANGE: 'Perubahan nilai aset', DEPRECIATION: 'Penyusutan', PROJECT: 'Proyek', ALLOCATION: 'Alokasi biaya',
 };
 
 export const FLOW_GROUPS: Record<string, string> = { OPERATING: 'Operasi', INVESTING: 'Investasi', FINANCING: 'Pendanaan' };

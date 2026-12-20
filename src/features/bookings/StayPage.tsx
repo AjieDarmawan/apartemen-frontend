@@ -5,13 +5,13 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Card, Chip, ErrorState, Modal, PageHeader } from '@/components/ui';
 import { DataTable, Form, NumberField, QueryState, Text, useList, useResource, useWrite } from '@/components/Workspace';
-import { ApiError, post } from '@/lib/api';
+import { ApiError, get, post } from '@/lib/api';
 import { ListFilters, useFilters } from '@/components/ListFilters';
 import { useAuth } from '@/lib/auth';
 import { daysBetween, todayIn } from '@/lib/period';
 import { fd, rp } from '@/lib/format';
 import { Attachments } from '@/components/Attachments';
-import { InspectionItems, inspectionPayload, type InspectionItem } from './InspectionItems';
+import { InspectionItems, inspectionPayload, newItem, type Condition, type InspectionItem } from './InspectionItems';
 import { AppAccess } from '@/features/residents/AppAccess';
 import type { Booking, BookingDetail } from './types';
 
@@ -50,6 +50,9 @@ export function StayPage({ direction }: { direction: 'in' | 'out' }) {
   const [invite, setInvite] = useState<Booking>();
   const [preview, setPreview] = useState<{ data: Preview; input: Record<string, unknown> }>();
   const [items, setItems] = useState<InspectionItem[]>([]);
+  // Isi unit yang sudah didata menjadi daftar periksa awal. Barang yang memang sudah rusak/hilang tidak ditagihkan ke penyewa ini.
+  const inventory = useWrite(async (unitId: string) => (await get<{ items: { name: string; qty: number; replacementPrice: number; condition: Condition }[] }>(`/units/${unitId}/inventory`)).data,
+    ({ items: rows }) => setItems((current) => current.length ? current : rows.map((row) => ({ ...newItem(row.name), condition: row.condition, qty: row.qty, price: row.replacementPrice }))));
   const changeItems = (next: InspectionItem[]) => { setItems(next); setPreview(undefined); };
   const { user, can } = useAuth();
   const today = todayIn(user?.company?.timezone);
@@ -85,7 +88,7 @@ export function StayPage({ direction }: { direction: 'in' | 'out' }) {
         { label: 'Check-in', render: (row) => fd(row.startDate, true) },
         { label: 'Check-out', render: (row) => fd(row.endDate, true) },
         { label: 'Status', render: (row) => { const state = stayState(row, arriving, today); return <Chip color={state.color}>{state.label}</Chip>; } },
-        { label: 'Aksi', render: (row) => row.status === pending && <button className="btn s p" onClick={() => { write.reset(); estimate.reset(); setPreview(undefined); setItems([]); setSelected(row); }}>Proses</button> },
+        { label: 'Aksi', render: (row) => row.status === pending && <button className="btn s p" onClick={() => { write.reset(); estimate.reset(); setPreview(undefined); setItems([]); setSelected(row); if (can('unit.view')) inventory.mutate(row.unitId); }}>Proses</button> },
       ]} />
       {pages}
     </QueryState></Card>

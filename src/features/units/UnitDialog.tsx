@@ -8,6 +8,7 @@ import { Attachments } from '../../components/Attachments';
 import { PriceDialog } from '../pricing/PriceDialog';
 import { SOURCE } from '../pricing/types';
 import { UnitFormDialog } from './UnitFormDialog';
+import { UnitInventory } from './UnitInventory';
 import { UnitBlocks } from './UnitBlocks';
 import type { UnitDetail } from './types';
 
@@ -78,6 +79,7 @@ export function UnitDialog({ id, onClose }: { id: string | null; onClose: () => 
               <p className="note">{u.nextBooking ? `${u.nextBooking.code} · ${fd(u.nextBooking.startDate)} – ${fd(u.nextBooking.endDate, true)}` : 'Belum ada'}</p>
             </div>
           </div>
+          {id && <UnitInventory key={`inv-${id}`} id={id} />}
           {id && <UnitBlocks id={id} />}
           {id && <Attachments ownerType="UNIT" ownerId={id} />}
           <h3>Riwayat penyewaan</h3>

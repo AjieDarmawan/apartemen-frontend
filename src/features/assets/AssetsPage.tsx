@@ -16,13 +16,15 @@ import { AssetDetailView } from './AssetDetail';
 import { AssetForm } from './AssetForm';
 import { AuditsTab } from './AuditsTab';
 import { InspectionsTab } from './InspectionsTab';
+import { InventoryTab } from './InventoryTab';
+import { SettingsTab } from './SettingsTab';
 import { ASSET_CATEGORIES, ASSET_STATUS, CONDITION_COLORS, CONDITIONS, WARRANTY, WARRANTY_COLORS } from './labels';
 import type { Asset, AssetSummary } from './types';
 
 /** QR label aset membuka halaman ini dengan ?c=KODE, jadi bisa dipindai dari kamera HP biasa. */
 const assetUrl = (tag: string) => `${(process.env.NEXT_PUBLIC_APP_URL || window.location.origin).replace(/\/$/, '')}/aset?c=${encodeURIComponent(tag)}`;
 
-const TABS = [['', 'Daftar aset', ''], ['inspeksi', 'Hasil pemeriksaan', ''], ['opname', 'Hitung fisik aset', '']] as const;
+const TABS = [['', 'Daftar aset', ''], ['inspeksi', 'Hasil pemeriksaan', ''], ['opname', 'Hitung fisik aset', ''], ['inventaris', 'Isi unit', 'unit.manage'], ['pengaturan', 'Penyusutan', 'settings.manage']] as const;
 
 /** Menu Aset: daftar aset gedung, laporan inspeksi (?tab=inspeksi), dan opname fisik (?tab=opname). Laporannya (?tab=laporan) lewat WithReport di route. */
 export function AssetsPage() {
@@ -37,8 +39,13 @@ export function AssetsPage() {
       {tabs.map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value}
         className={tab === value ? 'on' : ''} onClick={() => router.replace(value ? `/aset?tab=${value}` : '/aset', { scroll: false })}>{label}</button>)}
     </div>
-    {tab === 'opname' ? <AuditsTab /> : tab === 'inspeksi' ? <InspectionsTab /> : <AssetList />}
+    {tab === 'opname' ? <AuditsTab /> : tab === 'inspeksi' ? <InspectionsTab /> : tab === 'inventaris' ? <Inventory /> : tab === 'pengaturan' ? <SettingsTab /> : <AssetList />}
   </>;
+}
+
+function Inventory() {
+  const properties = useResource<{ id: string; name: string; unitTypes: { id: string; name: string }[] }[]>('/properties');
+  return <QueryState pending={properties.isPending} error={properties.error}>{properties.data && <InventoryTab unitTypes={properties.data.flatMap((row) => row.unitTypes.map((type) => ({ ...type, propertyId: row.id, propertyName: row.name })))} />}</QueryState>;
 }
 
 function AssetList() {

@@ -9,6 +9,7 @@ export type Booking = {
   rentType: string;
   rentalName?: string | null; // kosong = periode khusus
   guestId: string;
+  unitId: string;
   unit: { number: string };
   guest: { fullName: string };
 };

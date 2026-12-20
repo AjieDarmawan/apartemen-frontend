@@ -140,17 +140,20 @@ function PartDialog({ part, options, onClose }: { part: Part; options?: Options;
   const toast = useToast();
   const moves = useResource<Movement[]>(`/spare-parts/${part.id}/movements`);
   const [type, setType] = useState<'IN' | 'OUT' | 'ADJUSTMENT'>('IN');
-  const stock = useWrite((form: FormData) => post(`/spare-parts/${part.id}/stock`, type === 'IN' ? { type, qty: NumberField(form, 'qty'), unitCost: NumberField(form, 'unitCost'), reason: Text(form, 'reason') } : type === 'OUT' ? { type, qty: NumberField(form, 'qty'), unitId: Text(form, 'unitId') || undefined, reason: Text(form, 'reason') } : { type, counted: NumberField(form, 'qty'), reason: Text(form, 'reason') }), () => toast('Stok diperbarui'));
+  const [projectId, setProjectId] = useState('');
+  const projects = options?.projects.filter((row) => row.propertyId === part.propertyId && row.book === part.book) ?? [];
+  const stock = useWrite((form: FormData) => post(`/spare-parts/${part.id}/stock`, type === 'IN' ? { type, qty: NumberField(form, 'qty'), unitCost: NumberField(form, 'unitCost'), reason: Text(form, 'reason') } : type === 'OUT' ? { type, qty: NumberField(form, 'qty'), unitId: !projectId && Text(form, 'unitId') || undefined, projectId: projectId || undefined, reason: Text(form, 'reason') } : { type, counted: NumberField(form, 'qty'), reason: Text(form, 'reason') }), () => toast('Stok diperbarui'));
   const edit = useWrite((form: FormData) => patch(`/spare-parts/${part.id}`, { minStock: NumberField(form, 'minStock'), unitCost: NumberField(form, 'unitCost') }), () => toast('Data barang disimpan'));
   const retire = useWrite(() => patch(`/spare-parts/${part.id}`, { isActive: false }), () => { toast('Barang tidak ditawarkan lagi'); onClose(); });
   return <Modal open wide title={part.name} description={`${part.sku} · ${part.propertyName} · stok ${part.stockQty} ${part.unit}`} onClose={onClose}>
     <div className="grid gap-6 md:grid-cols-2">
       <section className="space-y-5">
         <Form key={`${type}-${part.stockQty}`} onSubmit={(form) => stock.mutate(form)} pending={stock.isPending} error={stock.error} action="Simpan stok">
-          <label className="md:col-span-2">Perubahan<select value={type} onChange={(event) => setType(event.target.value as typeof type)}><option value="IN">Barang masuk tanpa PO</option><option value="OUT">Dipakai di unit / area</option><option value="ADJUSTMENT">Koreksi hitung fisik</option></select></label>
+          <label className="md:col-span-2">Perubahan<select value={type} onChange={(event) => setType(event.target.value as typeof type)}><option value="IN">Barang masuk tanpa PO</option><option value="OUT">Dipakai di unit / area / proyek</option><option value="ADJUSTMENT">Koreksi hitung fisik</option></select></label>
           <label>{type === 'IN' ? 'Jumlah masuk' : type === 'OUT' ? 'Jumlah dipakai' : 'Jumlah hasil hitung'}<input name="qty" type="number" required min={type === 'ADJUSTMENT' ? 0 : 0.01} max={type === 'OUT' ? part.stockQty : undefined} step="0.01" /></label>
           {type === 'IN' && <label>Harga satuan (Rp)<input name="unitCost" type="number" required min={0} defaultValue={part.unitCost} /></label>}
-          {type === 'OUT' && <label>Untuk unit<select name="unitId" defaultValue=""><option value="">Area umum</option>{options?.units.filter((unit) => unit.propertyId === part.propertyId).map((unit) => <option key={unit.id} value={unit.id}>{unit.number}</option>)}</select></label>}
+          {type === 'OUT' && projects.length > 0 && <label>Untuk proyek<select value={projectId} onChange={(event) => setProjectId(event.target.value)}><option value="">Bukan untuk proyek</option>{projects.map((row) => <option key={row.id} value={row.id}>{row.number} · {row.name}</option>)}</select></label>}
+          {type === 'OUT' && !projectId && <label>Untuk unit<select name="unitId" defaultValue=""><option value="">Area umum</option>{options?.units.filter((unit) => unit.propertyId === part.propertyId).map((unit) => <option key={unit.id} value={unit.id}>{unit.number}</option>)}</select></label>}
           <label>Keterangan<input name="reason" required={type !== 'IN'} minLength={type === 'IN' ? undefined : 3} maxLength={200} placeholder={type === 'IN' ? 'Nomor nota' : type === 'OUT' ? 'Mis. ganti lampu koridor' : 'Alasan selisih'} /></label>
         </Form>
         <Form onSubmit={(form) => edit.mutate(form)} pending={edit.isPending} error={edit.error ?? retire.error} action="Simpan data">

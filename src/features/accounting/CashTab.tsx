@@ -35,10 +35,14 @@ export function CashTab({ profile }: { profile: Profile }) {
   const [editing, setEditing] = useState<Cash | 'new'>();
   const [draft, setDraft] = useState<Draft>();
   const toggle = useWrite((row: Cash) => patch(`/accounting/cash-accounts/${row.id}`, { isActive: !row.isActive }), () => toast('Status rekening disimpan'));
+  const fund = useResource<{ now: number; uncollected: number; reserve: number; transfer: number }>(`/accounting/reports/sinking-fund?from=${profile.today.slice(0, 7)}-01&to=${profile.today}`);
+  const reserve = accounts.find((row) => row.systemKey === 'BANK_RESERVE' && row.isActive);
   const move = can('accounting.journal');
   const room = (row: Cash) => Math.max(0, (row.imprestAmount ?? 0) - row.balance);
-  const bank = (book: Book) => accounts.find((row) => row.isActive && row.kind === 'BANK' && row.book === book)?.id ?? '';
+  const bank = (book: Book) => accounts.find((row) => row.isActive && row.kind === 'BANK' && row.systemKey !== 'BANK_RESERVE' && row.book === book)?.id ?? '';
   return <div className="space-y-4">
+    {move && reserve && !!fund.data?.transfer && <div className="note flex flex-wrap items-center gap-3"><span>Dana cadangan (sinking fund) {rp(fund.data.now - fund.data.uncollected)} sudah diterima, tetapi baru {rp(fund.data.reserve)} ada di {reserve.name}.</span>
+      <button className="btn s" onClick={() => setDraft({ fromId: bank(reserve.book), toId: reserve.id, amount: String(fund.data!.transfer) })}>Pindahkan {rp(fund.data.transfer)}</button></div>}
     <Card title="Rekening kas & bank" subtitle="Saldo menurut pembukuan. Cocokkan dengan uang di laci dan rekening koran."
       actions={<div className="flex flex-wrap gap-2">
         {move && <button className="btn p" onClick={() => setDraft({ fromId: '', toId: '', amount: '' })}><ArrowLeftRight size={17} aria-hidden />Transfer</button>}
@@ -47,7 +51,7 @@ export function CashTab({ profile }: { profile: Profile }) {
       {Boolean(toggle.error) && <p role="alert" className="mb-2 text-sm text-[var(--red)]">{(toggle.error as Error).message}</p>}
       <QueryState pending={cash.isPending} error={cash.error}>
         <DataTable rows={accounts} empty="Belum ada rekening" columns={[
-          { label: 'Rekening', render: (row) => <>{row.name}<p className="text-xs text-muted">{[row.code, CASH_KINDS[row.kind], separate && bookLabel(row.book, profile)].filter(Boolean).join(' · ')}</p></> },
+          { label: 'Rekening', render: (row) => <>{row.name}<p className="text-xs text-muted">{[row.code, CASH_KINDS[row.kind], separate && bookLabel(row.book, profile), row.systemKey === 'BANK_RESERVE' && 'khusus dana cadangan'].filter(Boolean).join(' · ')}</p></> },
           { label: 'Detail', render: (row) => <span className="text-sm">{row.kind === 'PETTY_CASH'
             ? [row.imprestAmount ? `Plafon ${rp(row.imprestAmount)}` : 'Plafon belum diisi', row.custodianName && `pemegang ${row.custodianName}`].filter(Boolean).join(' · ')
             : [row.bankName, row.accountNo, row.accountHolder && `a.n. ${row.accountHolder}`].filter(Boolean).join(' · ') || '–'}</span> },

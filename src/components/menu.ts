@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { BookOpen, Boxes, Building2, CalendarCheck, CalendarDays, Car, ConciergeBell, CreditCard, Database, Gauge, HandCoins, LayoutDashboard, Landmark, Receipt, ScrollText, Server, Settings, ShieldCheck, ShoppingCart, Sparkles, UserCog, Users, Wallet, Wrench } from 'lucide-react';
+import { BookOpen, Boxes, Building2, CalendarCheck, CalendarDays, Car, ConciergeBell, CreditCard, Database, Gauge, HandCoins, HardHat, LayoutDashboard, Landmark, Receipt, ScrollText, Server, Settings, ShieldCheck, ShoppingCart, Sparkles, UserCog, Users, Wallet, Wrench } from 'lucide-react';
 import type { Icon3DName } from './Icon3D';
 
 export interface MenuItem {
@@ -73,12 +73,14 @@ export const TENANT_MENU: MenuGroup[] = [
       { path: '/pembelian?tab=vendor', label: 'Vendor', icon: 'people-hugging', anyOf: ['vendor.manage', 'purchase.order', 'bill.manage', 'accounting.view'] },
       { path: '/pembelian?tab=pengaturan', label: 'Batas persetujuan', icon: 'gear', anyOf: ['settings.manage'] },
     ] },
+    { path: '/proyek', label: 'Proyek & renovasi', icon: 'hammer-and-wrench', glyph: HardHat, anyOf: ['project.manage', 'project.approve', 'accounting.view'] },
     { path: '/kasbon', label: 'Kasbon & reimburse', icon: 'money-bag', glyph: HandCoins, anyOf: ['advance.request', 'advance.approve', 'advance.disburse', 'accounting.view'] },
     { label: 'Akuntansi', icon: 'chart-increasing', glyph: BookOpen, children: [
       { path: '/akuntansi', label: 'Jurnal', icon: 'receipt', anyOf: ['accounting.view'] },
       { path: '/akuntansi?tab=kas', label: 'Kas & bank', icon: 'money-bag', anyOf: ['accounting.view'] },
       { path: '/akuntansi?tab=akun', label: 'Bagan akun', icon: 'classical-building', anyOf: ['accounting.view'] },
       { path: '/akuntansi?tab=buku-besar', label: 'Buku besar', icon: 'magnifying-glass-tilted-left', anyOf: ['accounting.view'] },
+      { path: '/akuntansi?tab=alokasi', label: 'Alokasi biaya', icon: 'package', anyOf: ['accounting.view'] },
       { path: '/akuntansi?tab=periode', label: 'Tutup buku', icon: 'calendar', anyOf: ['accounting.view'] },
       { path: '/akuntansi?tab=pemetaan', label: 'Pemetaan akun', icon: 'gear', anyOf: ['accounting.view'] },
       { path: '/akuntansi?tab=pengaturan', label: 'Pengaturan & saldo awal', icon: 'gear', anyOf: ['accounting.view', 'accounting.settings'] },
@@ -86,6 +88,8 @@ export const TENANT_MENU: MenuGroup[] = [
       { path: '/laporan-keuangan?tab=neraca', label: 'Neraca', icon: 'bar-chart', anyOf: ['accounting.view', 'report.financial'] },
       { path: '/laporan-keuangan?tab=arus-kas', label: 'Arus kas', icon: 'money-bag', anyOf: ['accounting.view', 'report.financial'] },
       { path: '/laporan-keuangan?tab=neraca-saldo', label: 'Neraca saldo', icon: 'bar-chart', anyOf: ['accounting.view', 'report.financial'] },
+      { path: '/laporan-keuangan?tab=per-unit', label: 'Laba rugi per unit', icon: 'door', anyOf: ['accounting.view', 'report.financial'] },
+      { path: '/laporan-keuangan?tab=dana-cadangan', label: 'Dana cadangan', icon: 'money-bag', anyOf: ['accounting.view', 'report.financial'] },
     ] },
   ] },
   { label: 'Layanan', items: [
@@ -121,6 +125,8 @@ export const TENANT_MENU: MenuGroup[] = [
       { path: '/aset', label: 'Daftar aset', icon: 'package', anyOf: ['asset.view'] },
       { path: '/aset?tab=inspeksi', label: 'Hasil pemeriksaan', icon: 'receipt', anyOf: ['asset.view'] },
       { path: '/aset?tab=opname', label: 'Hitung fisik aset', icon: 'magnifying-glass-tilted-left', anyOf: ['asset.view'] },
+      { path: '/aset?tab=inventaris', label: 'Isi unit', icon: 'door', anyOf: ['unit.manage'] },
+      { path: '/aset?tab=pengaturan', label: 'Penyusutan', icon: 'gear', anyOf: ['settings.manage'] },
       { path: '/aset?tab=laporan', label: 'Laporan aset', icon: 'bar-chart', anyOf: ['report.operational'] },
     ] },
     { label: 'Keamanan', icon: 'shield', glyph: ShieldCheck, children: [

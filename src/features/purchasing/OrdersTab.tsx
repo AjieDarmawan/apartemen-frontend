@@ -18,7 +18,7 @@ import { BILL_STATUS, BookSelect, COLORS, Decide, Facts, ITEM_KINDS, lineBody, L
 
 type Order = { id: string; number: string; vendorName: string; orderDate: string; expectedDate: string | null; total: number; status: string; statusNote: string | null; items: string; received: number; billed: number };
 type Asset = { id: string; code: string; name: string; status: string; location: string };
-export type OrderLine = { id: string; itemKind: string; description: string; qty: number; unit: string | null; unitPrice: number; amount: number; qtyReceived: number; qtyBilled: number; valueReceived: number; valueBilled: number; unitNumber: string | null };
+export type OrderLine = { id: string; itemKind: string; description: string; qty: number; unit: string | null; unitPrice: number; amount: number; qtyReceived: number; qtyBilled: number; valueReceived: number; valueBilled: number; unitNumber: string | null; projectId: string | null; projectNumber: string | null; fundedBy: string };
 export type OrderDetail = Omit<Order, 'items' | 'vendorName'> & {
   vendorId: string; vendor: { name: string; address: string | null; phone: string | null; paymentTermsDays: number }; property: { name: string; address: string | null }; book: string; terms: string | null; high: boolean; createdBy: string; createdByName: string | null; approvedByName: string | null;
   request: { number: string } | null; lines: OrderLine[]; bills: { id: string; number: string; total: number; status: string; billDate: string }[];
@@ -71,7 +71,7 @@ function OrderForm({ options, from, onDone }: { options: Options; from?: Purchas
     <Form onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error} action="Simpan PO" disabled={!vendors.data?.length}>
       <label className="md:col-span-2">Vendor<select name="vendorId" required defaultValue=""><option value="" disabled>{vendors.data?.length ? 'Pilih vendor' : 'Tambahkan vendor dulu di tab Vendor'}</option>{vendors.data?.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
       <label>Properti<select value={propertyId} disabled={!!from} onChange={(event) => { setPropertyId(event.target.value); setLines([newLine()]); }}>{options.properties.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
-      <BookSelect options={options} value={book} onChange={(value) => { setBook(value); setLines(lines.map((line) => ({ ...line, sparePartId: '' }))); }} />
+      <BookSelect options={options} value={book} onChange={(value) => { setBook(value); setLines(lines.map((line) => ({ ...line, sparePartId: '', projectId: '', fundedBy: 'OPERATING' }))); }} />
       <label>Tanggal pesan<input name="orderDate" type="date" required max={options.today} defaultValue={options.today} /></label>
       <label>Perkiraan datang<input name="expectedDate" type="date" /></label>
       <LinesEditor lines={lines} onChange={setLines} options={options} propertyId={propertyId} book={book} />
@@ -109,7 +109,7 @@ function OrderDialog({ id, options, onClose }: { id: string; options?: Options; 
         {po.status === 'PENDING_APPROVAL' && po.createdBy !== user?.id && (po.high ? can('purchase.approve.high') : can('purchase.approve') || can('purchase.approve.high')) &&
           <Decide path={`/purchase-orders/${id}/decide`} approve="Setujui PO" note={<p>{po.createdByName} mengajukan PO senilai <b>{rp(po.total)}</b>.</p>} />}
         <DataTable rows={po.lines} columns={[
-          { label: 'Barang / jasa', render: (line) => <>{line.description}<p className="text-xs text-muted">{[ITEM_KINDS[line.itemKind], line.unitNumber && `unit ${line.unitNumber}`].filter(Boolean).join(' · ')}</p></> },
+          { label: 'Barang / jasa', render: (line) => <>{line.description}<p className="text-xs text-muted">{[ITEM_KINDS[line.itemKind], line.unitNumber && `unit ${line.unitNumber}`, line.projectNumber && `proyek ${line.projectNumber}`, line.fundedBy === 'SINKING_FUND' && 'dana cadangan'].filter(Boolean).join(' · ')}</p></> },
           { label: 'Jumlah', render: (line) => `${line.qty} ${line.unit ?? ''}` }, { label: 'Harga satuan', render: (line) => rp(line.unitPrice) }, { label: 'Total', render: (line) => <b className="tabular-nums">{rp(line.amount)}</b> },
           { label: 'Datang', render: (line) => line.qtyReceived }, { label: 'Ditagih', render: (line) => line.qtyBilled },
         ]} />

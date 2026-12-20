@@ -69,8 +69,11 @@ function CheckCard({ profile }: { profile: Profile }) {
   const checks = useResource<Check[]>('/accounting/reconciliation');
   const recognize = useWrite((asOf: string) => post<{ asOf: string; bookings: number; amount: number }>('/accounting/recognize-rent', { asOf }),
     ({ data }) => toast(data.bookings ? `Pendapatan sewa ${rp(data.amount)} dari ${data.bookings} booking diakui s.d. ${fd(data.asOf, true)}` : 'Tidak ada pendapatan sewa baru yang perlu diakui'));
-  return <Card title="Cek sebelum tutup buku" subtitle="Angka di data operasional harus sama dengan buku besar. Pendapatan sewa diakui otomatis tiap akhir bulan."
-    actions={can('accounting.close') && <button className="btn s" aria-busy={recognize.isPending} disabled={recognize.isPending} onClick={() => recognize.mutate(profile.today)}>Akui sewa s.d. hari ini</button>}>
+  const depreciate = useWrite(() => post<{ through: string; assets: number; total: number }>('/accounting/depreciation'),
+    ({ data }) => toast(data.total ? `Penyusutan ${rp(data.total)} dari ${data.assets} aset dijurnal s.d. ${fd(data.through, true)}` : `Penyusutan sudah lengkap s.d. ${fd(data.through, true)}`));
+  return <Card title="Cek sebelum tutup buku" subtitle="Angka di data operasional harus sama dengan buku besar. Pendapatan sewa dan penyusutan aset dijurnal otomatis tiap akhir bulan."
+    actions={<>{can('accounting.journal') && <button className="btn s" aria-busy={depreciate.isPending} disabled={depreciate.isPending} onClick={() => depreciate.mutate(undefined)}>Hitung penyusutan</button>}{can('accounting.close') && <button className="btn s" aria-busy={recognize.isPending} disabled={recognize.isPending} onClick={() => recognize.mutate(profile.today)}>Akui sewa s.d. hari ini</button>}</>}>
+    {Boolean(depreciate.error) && <ErrorState error={depreciate.error} />}
     {Boolean(recognize.error) && <ErrorState error={recognize.error} />}
     <QueryState pending={checks.isPending} error={checks.error}>
       <DataTable rows={(checks.data ?? []).map((row) => ({ ...row, id: row.key }))} columns={[

@@ -3,9 +3,11 @@ export interface Asset {
   brand: string | null; model: string | null; serialNo: string | null; vendor: string | null; custodian: string | null; notes: string | null;
   purchaseDate: string | null; purchasePrice: number; usefulLifeMonths: number | null; salvageValue: number; bookValue: number; warrantyUntil: string | null; warranty: string;
   condition: string; status: string; disposedAt: string | null; disposalMethod: string | null; disposalValue: number | null; disposalReason: string | null; lastCheckedAt: string | null;
+  source: string; fundedBy: string; book: string; accumulated: number;
 }
 export interface AssetDetail extends Asset {
   lastCheckedByName: string | null; maintenanceCost: number;
+  depreciation: { period: string; amount: number; accumulated: number; bookValue: number }[];
   events: { id: string; type: string; fromValue: string | null; toValue: string | null; note: string | null; createdAt: string; createdByName: string | null }[];
   tickets: { id: string; description: string; status: string; priority: string; cost: number; createdAt: string; scheduleId: string | null }[];
   schedules: { id: string; title: string; nextDueDate: string; intervalValue: number; intervalUnit: string }[];

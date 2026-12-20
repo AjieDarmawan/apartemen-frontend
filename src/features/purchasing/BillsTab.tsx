@@ -21,7 +21,7 @@ export type Bill = {
 };
 type BillDetail = Bill & {
   vendor: { name: string }; poId: string | null; subtotal: number; whtKind: string | null; whtAmount: number; advanceApplied: number; notes: string | null; voidReason: string | null; users: Record<string, string>; approvedBy: string | null;
-  lines: { id: string; description: string; expenseCategory: string | null; unitNumber: string | null; qty: number; amount: number; grniValue: number; poLineId: string | null; poPrice: number | null }[];
+  lines: { id: string; description: string; expenseCategory: string | null; unitNumber: string | null; qty: number; amount: number; grniValue: number; poLineId: string | null; poPrice: number | null; projectNumber: string | null; fundedBy: string }[];
   allocations: { id: string; amount: number; payment: { number: string; paymentDate: string; purpose: string; status: string } }[];
 };
 
@@ -86,7 +86,7 @@ function BillDialog({ id, onClose, onPay }: { id: string; onClose: () => void; o
         {bill.status === 'PENDING_APPROVAL' && bill.createdBy !== user?.id && (can('purchase.approve') || can('purchase.approve.high')) && <Decide path={`/vendor-bills/${id}/decide`} approve="Setujui tagihan"
           note={<p>{bill.poId ? 'Harganya lebih tinggi dari PO. Bandingkan kolom harga di bawah.' : 'Tagihan tanpa PO di atas batas persetujuan.'}</p>} />}
         <DataTable rows={bill.lines} empty="Nota kredit dari retur barang" columns={[
-          { label: 'Keterangan', render: (line) => <>{line.description}<p className="text-xs text-muted">{[line.expenseCategory && EXPENSE_CATEGORIES[line.expenseCategory], line.unitNumber && `unit ${line.unitNumber}`].filter(Boolean).join(' · ')}</p></> },
+          { label: 'Keterangan', render: (line) => <>{line.description}<p className="text-xs text-muted">{[line.expenseCategory && EXPENSE_CATEGORIES[line.expenseCategory], line.unitNumber && `unit ${line.unitNumber}`, line.projectNumber && `proyek ${line.projectNumber}`, line.fundedBy === 'SINKING_FUND' && 'dana cadangan'].filter(Boolean).join(' · ')}</p></> },
           { label: 'Jumlah', render: (line) => line.qty }, { label: 'Nilai PO', render: (line) => (line.poPrice === null ? '–' : rp(line.poPrice * line.qty)) }, { label: 'Ditagih', render: (line) => <b className="tabular-nums">{rp(line.amount)}</b> },
         ]} />
         <Facts rows={[['Subtotal', rp(bill.subtotal)], [bill.whtKind ? `Dipotong ${WHT[bill.whtKind]}` : 'PPh', bill.whtAmount > 0 && `− ${rp(bill.whtAmount)}`], ['Retensi', bill.retentionAmount > 0 && `− ${rp(bill.retentionAmount)}${bill.retentionDueDate ? ` (cair ${fd(bill.retentionDueDate, true)})` : ''}`],
@@ -112,13 +112,15 @@ export function BillForm({ options, po, onDone }: { options: Options; po?: Order
   const open = (po?.lines ?? []).map((line) => ({ ...line, left: Math.round((line.qtyReceived - line.qtyBilled) * 100) / 100 })).filter((line) => line.left > 0);
   const [rows, setRows] = useState<Record<string, { qty: string; amount: string }>>(() => Object.fromEntries(open.map((line) => [line.id, { qty: String(line.left), amount: String(Math.round(line.left * line.unitPrice)) }])));
   const [extra, setExtra] = useState(() => (po ? [] : [newLine({ itemKind: 'EXPENSE' })]));
-  const [cut, setCut] = useState({ whtKind: '', whtAmount: '', retentionAmount: '', advanceApplied: '' });
+  const [cut, setCut] = useState({ whtKind: '', whtAmount: '', retentionAmount: '', retentionDueDate: '', advanceApplied: '' });
+  // Retensi yang disepakati di proyek: dihitung dari nilai tagihan, cair setelah masa pemeliharaan.
+  const project = options.projects.find((row) => row.retentionPct > 0 && (extra.some((line) => line.itemKind === 'PROJECT' && line.projectId === row.id) || open.some((line) => line.projectId === row.id && Number(rows[line.id]!.qty) > 0)));
   const subtotal = Object.values(rows).reduce((sum, row) => sum + (Number(row.qty) > 0 ? Number(row.amount) : 0), 0) + extra.reduce((sum, line) => sum + lineTotal(line, true), 0);
   const total = subtotal - (cut.whtKind ? Number(cut.whtAmount) : 0) - Number(cut.retentionAmount) - Number(cut.advanceApplied);
   const save = useWrite(async (form: FormData) => {
     const { data } = await post<{ id: string; number: string; status: string }>('/vendor-bills', {
       vendorId, poId: po?.id, propertyId: propertyId || undefined, book: po ? undefined : book, vendorInvoiceNo: Text(form, 'vendorInvoiceNo') || undefined, billDate, dueDate: Text(form, 'dueDate') || undefined, notes: Text(form, 'notes') || undefined, clientRef: ref,
-      whtKind: cut.whtKind || undefined, whtAmount: cut.whtKind ? Number(cut.whtAmount) : 0, retentionAmount: Number(cut.retentionAmount), retentionDueDate: Text(form, 'retentionDueDate') || undefined, advanceApplied: Number(cut.advanceApplied),
+      whtKind: cut.whtKind || undefined, whtAmount: cut.whtKind ? Number(cut.whtAmount) : 0, retentionAmount: Number(cut.retentionAmount), retentionDueDate: Number(cut.retentionAmount) > 0 ? cut.retentionDueDate : undefined, advanceApplied: Number(cut.advanceApplied),
       lines: [...open.filter((line) => Number(rows[line.id]!.qty) > 0).map((line) => ({ poLineId: line.id, description: line.description, qty: Number(rows[line.id]!.qty), amount: Number(rows[line.id]!.amount) })),
         ...extra.map((line) => { const { itemKind: _kind, ...body } = lineBody(line, []); return { ...body, qty: 1, amount: Number(line.price) }; })],
     });
@@ -143,14 +145,16 @@ export function BillForm({ options, po, onDone }: { options: Options; po?: Order
       <label>Jumlah ditagih (maks. {line.left})<input type="number" required min={0} max={line.left} step={0.01} value={rows[line.id]!.qty} onChange={(event) => setRows({ ...rows, [line.id]: { qty: event.target.value, amount: String(Math.round(Number(event.target.value) * line.unitPrice)) } })} /></label>
       <label>Nilai di tagihan (Rp)<input type="number" required min={0} value={rows[line.id]!.amount} onChange={(event) => setRows({ ...rows, [line.id]: { ...rows[line.id]!, amount: event.target.value } })} /></label>
     </div>)}
-    {extra.length > 0 && <LinesEditor lines={extra} onChange={setExtra} options={options} propertyId={propertyId} book={book} kinds={['EXPENSE']} total />}
+    {extra.length > 0 && <LinesEditor lines={extra} onChange={setExtra} options={options} propertyId={propertyId} book={book} kinds={['EXPENSE', 'PROJECT']} total />}
     {po && !extra.length && <button type="button" className="btn s w-max" onClick={() => setExtra([newLine({ itemKind: 'EXPENSE' })])}><Plus size={15} aria-hidden />Tambah ongkir / biaya lain</button>}
-    <details className="space-y-3 md:col-span-2"><summary className="cursor-pointer font-semibold">Potongan: PPh, retensi, uang muka</summary>
+    {project && !Number(cut.retentionAmount) && <p className="flex flex-wrap items-center gap-3 text-sm md:col-span-2">Proyek {project.number} memakai retensi {project.retentionPct}%.
+      <button type="button" className="btn s" onClick={() => setCut({ ...cut, retentionAmount: String(Math.round(subtotal * project.retentionPct / 100)), retentionDueDate: shiftDate([project.actualEnd ?? project.plannedEnd, billDate].sort()[1]!, project.maintenanceDays) })}>Tahan {rp(Math.round(subtotal * project.retentionPct / 100))}</button></p>}
+    <details open={Number(cut.retentionAmount) > 0 || undefined} className="space-y-3 md:col-span-2"><summary className="cursor-pointer font-semibold">Potongan: PPh, retensi, uang muka</summary>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
         <label>PPh yang dipotong<select value={cut.whtKind} onChange={(event) => setCut({ ...cut, whtKind: event.target.value })}><option value="">Tidak ada</option>{Object.entries(WHT).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         {cut.whtKind && <label>Nominal PPh (Rp)<input type="number" required min={1} value={cut.whtAmount} onChange={(event) => setCut({ ...cut, whtAmount: event.target.value })} /></label>}
         <label>Retensi ditahan (Rp)<input type="number" min={0} value={cut.retentionAmount} onChange={(event) => setCut({ ...cut, retentionAmount: event.target.value })} /></label>
-        {Number(cut.retentionAmount) > 0 && <label>Retensi cair tanggal<input name="retentionDueDate" type="date" required min={billDate} /></label>}
+        {Number(cut.retentionAmount) > 0 && <label>Retensi cair tanggal<input type="date" required min={billDate} value={cut.retentionDueDate} onChange={(event) => setCut({ ...cut, retentionDueDate: event.target.value })} /></label>}
         <label>Potong uang muka (Rp){vendor.data && ` · tersisa ${rp(vendor.data.advance)}`}<input type="number" min={0} max={vendor.data?.advance ?? 0} value={cut.advanceApplied} onChange={(event) => setCut({ ...cut, advanceApplied: event.target.value })} /></label>
       </div></details>
     <label className="md:col-span-2">Catatan<input name="notes" maxLength={300} /></label>
@@ -179,9 +183,12 @@ export function AdvancePaymentForm({ options, vendor, onDone }: { options: Optio
   const toast = useToast();
   const [ref] = useState(() => crypto.randomUUID());
   const [book, setBook] = useState(options.books[0] ?? 'OPERATOR');
-  const save = useWrite((form: FormData) => post<{ number: string }>('/vendor-payments', { vendorId: vendor.id, purpose: 'ADVANCE', book, amount: NumberField(form, 'amount'), notes: Text(form, 'notes') || undefined, ...payBody(form), clientRef: ref }), ({ data }) => { toast(`Uang muka ${data.number} tercatat`); onDone(); });
+  const projects = options.projects.filter((row) => row.book === book && (!row.contractorVendorId || row.contractorVendorId === vendor.id));
+  const [projectId, setProjectId] = useState('');
+  const save = useWrite((form: FormData) => post<{ number: string }>('/vendor-payments', { vendorId: vendor.id, purpose: 'ADVANCE', book, projectId: projectId || undefined, amount: NumberField(form, 'amount'), notes: Text(form, 'notes') || undefined, ...payBody(form), clientRef: ref }), ({ data }) => { toast(`Uang muka ${data.number} tercatat`); onDone(); });
   return <Form onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error} action="Simpan uang muka">
-    <label>Jumlah (Rp)<input name="amount" type="number" required min={1} /></label><BookSelect options={options} value={book} onChange={setBook} /><PayFields options={options} />
+    <label>Jumlah (Rp)<input name="amount" type="number" required min={1} /></label><BookSelect options={options} value={book} onChange={(value) => { setBook(value); setProjectId(''); }} />
+    {projects.length > 0 && <label>Untuk proyek<select value={projectId} onChange={(event) => setProjectId(event.target.value)}><option value="">Bukan untuk proyek</option>{projects.map((row) => <option key={row.id} value={row.id}>{row.number} · {row.name}</option>)}</select></label>}<PayFields options={options} />
     <label className="md:col-span-2">Catatan<input name="notes" maxLength={300} placeholder="Mis. DP 30% PO-2026-0012" /></label>
     <p className="text-sm text-muted md:col-span-2">Uang muka dipotong saat Anda mencatat tagihannya, di bagian Potongan.</p>
   </Form>;

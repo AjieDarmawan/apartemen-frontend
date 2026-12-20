@@ -4,7 +4,7 @@ import { ListPlus, Plus, Trash2 } from 'lucide-react';
 import { rp } from '@/lib/format';
 
 export type Condition = 'GOOD' | 'DAMAGED' | 'MISSING';
-export type InspectionItem = { key: string; name: string; condition: Condition; charge: number };
+export type InspectionItem = { key: string; name: string; condition: Condition; charge: number; /** Dari inventaris unit. */ qty?: number; price?: number };
 
 const STANDARD_ITEMS = ['Kunci unit', 'Kartu akses', 'AC + remote', 'TV + remote', 'Kasur', 'Lemari', 'Kulkas', 'Kamar mandi'];
 const MAX_ITEMS = 100; // batas backend
@@ -47,7 +47,7 @@ export function InspectionItems({ items, onChange, charges = true }: { items: In
             <label>{index === 0 ? 'Kondisi' : <span className="sr-only">Kondisi</span>}
               <select value={item.condition} aria-label={`Kondisi item ${index + 1}`} onChange={(event) => {
                 const condition = event.target.value as Condition;
-                update(item.key, { condition, charge: condition === 'GOOD' ? 0 : item.charge });
+                update(item.key, { condition, charge: condition === 'GOOD' ? 0 : item.charge || (charges && good ? (item.price ?? 0) * (item.qty ?? 1) : 0) });
               }}>
                 <option value="GOOD">Baik</option><option value="DAMAGED">Rusak</option><option value="MISSING">Hilang</option>
               </select>
@@ -57,6 +57,7 @@ export function InspectionItems({ items, onChange, charges = true }: { items: In
                 onChange={(event) => update(item.key, { charge: Math.max(0, Math.trunc(event.target.valueAsNumber || 0)) })} />
             </label>}
             <button type="button" className="btn s d" aria-label={`Hapus item ${item.name || index + 1}`} onClick={() => onChange(items.filter((row) => row.key !== item.key))}><Trash2 size={15} /></button>
+            {((item.qty ?? 1) > 1 || (charges && !!item.price)) && <small className="col-span-full text-muted">{[(item.qty ?? 1) > 1 && `${item.qty} buah`, charges && item.price && `harga ganti ${rp(item.price)}`].filter(Boolean).join(' · ')}</small>}
           </li>;
         })}
       </ul>}

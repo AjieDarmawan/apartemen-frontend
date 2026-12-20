@@ -7,7 +7,7 @@ import { QueryState, useResource } from '@/components/Workspace';
 import { useAuth } from '@/lib/auth';
 import { downloadCsv } from '@/lib/csv';
 import { fd } from '@/lib/format';
-import { amount, bookLabel, NotActive, useBook, useProfile, type Profile } from './shared';
+import { amount, bookLabel, SOURCE_TYPES, NotActive, useBook, useProfile, type Profile } from './shared';
 
 type TreeRow = { id: string; code: string; name: string; depth: number; header: boolean; amount: number };
 type Section = { rows: TreeRow[]; total: number };
@@ -28,7 +28,7 @@ type CashSection = { rows: { id: string; code: string; name: string; amount: num
 type CashFlow = { from: string; to: string; opening: number; operating: CashSection; investing: CashSection; financing: CashSection; netChange: number; closing: number; balanced: boolean };
 type Csv = (string | number | null)[][];
 
-const TABS = [['', 'Laba rugi'], ['neraca', 'Neraca'], ['arus-kas', 'Arus kas'], ['neraca-saldo', 'Neraca saldo']] as const;
+const TABS = [['', 'Laba rugi'], ['neraca', 'Neraca'], ['arus-kas', 'Arus kas'], ['neraca-saldo', 'Neraca saldo'], ['per-unit', 'Laba rugi per unit'], ['dana-cadangan', 'Dana cadangan']] as const;
 
 /** Laporan keuangan dari jurnal: laba rugi, neraca, dan neraca saldo, per buku dan per properti. */
 export function FinancialReportsPage() {
@@ -66,8 +66,8 @@ function Report({ tab, profile }: { tab: string; profile: Profile }) {
     {tab === '' && <label>Bandingkan<select value={compare} onChange={(event) => setCompare(event.target.value)}>
       <option value="">Tanpa pembanding</option><option value="previous">Periode sebelumnya</option><option value="last-year">Periode sama tahun lalu</option>
     </select></label>}
-    {select}
-    {tab !== 'arus-kas' && properties.data && properties.data.length > 1 && <label>Properti<select value={propertyId} onChange={(event) => setPropertyId(event.target.value)}>
+    {tab !== 'dana-cadangan' && select}
+    {!['arus-kas', 'dana-cadangan'].includes(tab) && properties.data && properties.data.length > 1 && <label>Properti<select value={propertyId} onChange={(event) => setPropertyId(event.target.value)}>
       <option value="">Semua properti</option>{properties.data.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
     </select></label>}
   </div>;
@@ -77,6 +77,8 @@ function Report({ tab, profile }: { tab: string; profile: Profile }) {
     {invalid && <p className="text-sm" style={{ color: 'var(--red)' }} role="alert">Tanggal mulai tidak boleh setelah tanggal selesai.</p>}
     {tab === 'neraca' ? <BalanceSheetView filters={filters} params={new URLSearchParams({ ...scope, asOf: to })} label={label} />
       : tab === 'arus-kas' ? <CashFlowView filters={filters} params={new URLSearchParams({ book, from, to })} enabled={!invalid} label={bookLabel(book, profile)} />
+      : tab === 'per-unit' ? <UnitProfitView filters={filters} params={new URLSearchParams({ ...scope, from, to })} enabled={!invalid} label={label} />
+      : tab === 'dana-cadangan' ? <SinkingFundView filters={filters} params={new URLSearchParams({ from, to })} enabled={!invalid} />
       : tab === 'neraca-saldo' ? <TrialBalanceView filters={filters} params={new URLSearchParams({ ...scope, from, to })} enabled={!invalid} label={label} />
         : <ProfitLossView filters={filters} params={new URLSearchParams({ ...scope, from, to, ...(compare ? { compare } : {}) })} enabled={!invalid} label={label} />}
   </>;
@@ -202,6 +204,49 @@ function TrialBalanceView({ filters, params, enabled, label }: { filters: ReactN
   </Card>;
 }
 
+type UnitMoney = { revenue: number; cogs: number; expense: number; other: number; grossProfit: number; netProfit: number };
+type UnitProfit = { rows: (UnitMoney & { unitId: string | null; unitNumber: string | null; unitType: string | null; propertyName: string | null })[]; totals: UnitMoney };
+
+function UnitProfitView({ filters, params, enabled, label }: { filters: ReactNode; params: URLSearchParams; enabled: boolean; label: string }) {
+  const report = useResource<UnitProfit>(`/accounting/reports/unit-profit?${params}`, enabled);
+  const d = report.data;
+  const cols: [keyof UnitMoney, string][] = [['revenue', 'Pendapatan'], ['cogs', 'Beban pokok'], ['grossProfit', 'Laba kotor'], ['expense', 'Beban operasional'], ['other', 'Lain-lain'], ['netProfit', 'Laba bersih']];
+  const name = (row: UnitProfit['rows'][number]) => row.unitNumber ?? 'Tanpa unit (area bersama)';
+  const csv: Csv | undefined = d && [['Unit', 'Tipe', 'Properti', ...cols.map(([, title]) => title)], ...d.rows.map((row) => [name(row), row.unitType, row.propertyName, ...cols.map(([key]) => row[key])]), ['Total', '', '', ...cols.map(([key]) => d.totals[key])]];
+  return <Card title="Laba rugi per unit" subtitle={`${label} · ${fd(params.get('from')!, true)} s.d. ${fd(params.get('to')!, true)}`} actions={<ExportButton name={`laba-rugi-per-unit-${params.get('from')}-${params.get('to')}.csv`} rows={csv} />}>
+    {filters}
+    <QueryState pending={enabled && report.isPending} error={report.error}>{d && <><div className="overflow-x-auto"><table className="w-full text-left">
+      <thead><tr><th scope="col">Unit</th>{cols.map(([key, title]) => <th key={key} scope="col" className="text-right">{title}</th>)}</tr></thead>
+      <tbody>{d.rows.map((row) => <tr key={`${row.unitId}-${row.propertyName}`}><td><b>{name(row)}</b><p className="text-xs text-muted">{[row.unitType, row.propertyName].filter(Boolean).join(' · ')}</p></td>{cols.map(([key]) => <td key={key} className="text-right tabular-nums">{amount(row[key])}</td>)}</tr>)}
+        {!d.rows.length && <tr><td colSpan={7} className="text-sm text-muted">Belum ada pendapatan atau beban pada periode ini</td></tr>}</tbody>
+      <tfoot><tr><th scope="row">Total</th>{cols.map(([key]) => <td key={key} className="text-right tabular-nums"><b>{amount(d.totals[key])}</b></td>)}</tr></tfoot>
+    </table></div>
+    {d.rows.some((row) => !row.unitId) && <p className="mt-3 text-sm text-muted">Biaya bersama masih di baris Tanpa unit sampai dibagi lewat Akuntansi › Alokasi biaya.</p>}</>}</QueryState>
+  </Card>;
+}
+
+type SinkingFund = { from: string; to: string; opening: number; billed: number; used: number; closing: number; received: number; now: number; uncollected: number; reserve: number; transfer: number; usage: { entryId: string; number: string; date: string; memo: string; sourceType: string; amount: number }[] };
+
+function SinkingFundView({ filters, params, enabled }: { filters: ReactNode; params: URLSearchParams; enabled: boolean }) {
+  const report = useResource<SinkingFund>(`/accounting/reports/sinking-fund?${params}`, enabled);
+  const d = report.data;
+  const main: [string, number][] = d ? [['Saldo awal', d.opening], ['Ditagihkan ke pemilik', d.billed], ['Dipakai', -d.used], ['Saldo akhir', d.closing]] : [];
+  const cash: [string, number][] = d ? [['Uang diterima pada periode ini', d.received], ['Belum dibayar pemilik (sekarang)', d.uncollected], ['Ada di rekening dana cadangan (sekarang)', d.reserve], ['Perlu dipindahkan ke rekening dana cadangan', d.transfer]] : [];
+  const csv: Csv | undefined = d && [['Dana cadangan', `${d.from} s.d. ${d.to}`], ...main, ...cash, [], ['Tanggal', 'Jurnal', 'Keterangan', 'Dipakai'], ...d.usage.map((row) => [row.date, row.number, row.memo, row.amount])];
+  return <Card title="Dana cadangan (sinking fund)" subtitle="Uang titipan pemilik unit untuk perbaikan besar. Dicatat sebagai kewajiban, bukan pendapatan." actions={<ExportButton name={`dana-cadangan-${params.get('from')}-${params.get('to')}.csv`} rows={csv} />}>
+    {filters}
+    <QueryState pending={enabled && report.isPending} error={report.error}>{d && <div className="space-y-5">
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <table className="w-full text-left"><tbody>{main.map(([title, value], index) => <Total key={title} label={title} value={value} strong={index === 3} />)}</tbody></table>
+        <table className="w-full text-left"><tbody>{cash.map(([title, value]) => <Total key={title} label={title} value={value} />)}</tbody></table>
+      </div>
+      <div className="overflow-x-auto"><h3 className="mb-2 font-bold">Pemakaian</h3><table className="w-full text-left">
+        <thead><tr><th scope="col">Tanggal</th><th scope="col">Keterangan</th><th scope="col" className="text-right">Dipakai</th></tr></thead>
+        <tbody>{d.usage.map((row) => <tr key={row.entryId}><td>{fd(row.date, true)}</td><td>{row.memo}<p className="text-xs text-muted">{[SOURCE_TYPES[row.sourceType], row.number].filter(Boolean).join(' · ')}</p></td><td className="text-right tabular-nums">{amount(row.amount)}</td></tr>)}
+          {!d.usage.length && <tr><td colSpan={3} className="text-sm text-muted">Belum ada pemakaian pada periode ini</td></tr>}</tbody></table></div>
+    </div>}</QueryState>
+  </Card>;
+}
 
 function CashFlowView({ filters, params, enabled, label }: { filters: ReactNode; params: URLSearchParams; enabled: boolean; label: string }) {
   const report = useResource<CashFlow>(`/accounting/reports/cash-flow?${params}`, enabled);

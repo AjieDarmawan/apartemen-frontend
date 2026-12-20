@@ -508,7 +508,7 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Klik [Cetak label halaman ini], lalu tempel label QR di setiap aset.' },
       { text: 'Klik [Pindai label] (atau pindai dengan kamera HP) untuk langsung membuka detail aset.' },
       { text: 'Di detail aset, klik [Cek kondisi]. Kondisi kurang atau rusak bisa langsung dibuatkan tiket maintenance.', need: ['asset.check'] },
-      { text: 'Pakai [Pindah lokasi] saat aset dipindahkan dan [Hapuskan] saat dijual, dibuang, hilang, atau dihibahkan. Riwayatnya tetap tersimpan.', need: ['asset.manage'] },
+      { text: 'Pakai [Pindah lokasi] saat aset dipindahkan dan [Hapuskan] saat dijual, dibuang, hilang, atau dihibahkan. Uang penjualan dan laba ruginya dijurnal otomatis.', need: ['asset.manage'] },
       { text: 'Tab [Hasil pemeriksaan] berisi laporan dari aplikasi Teknisi. Buka temuan, lalu klik [Buat tiket perbaikan]. Pertanyaannya diubah lewat [Atur pertanyaan].' },
       { text: 'Di tab [Hitung fisik aset], klik [Mulai hitung fisik], pindai label setiap aset, lalu [Tutup hitung fisik]. Aset yang tidak dipindai tercatat tidak ditemukan.', need: ['asset.check'] },
     ],
@@ -519,6 +519,8 @@ export const GUIDES: Record<string, Guide> = {
       { label: 'Rusak', color: '--red', meaning: 'Tidak berfungsi.' },
     ],
     tips: [
+      { text: 'Aset yang dibeli lewat PO, kasbon, pengeluaran, atau proyek sudah punya kartu otomatis; tidak perlu ditambahkan lagi di sini.' },
+      { text: 'Isi standar unit diatur di tab [Isi unit]. Daftarnya langsung muncul saat pemeriksaan check-in dan check-out.', need: ['unit.manage'] },
       { text: 'Nilai buku turun rata tiap bulan dari harga beli ke nilai sisa selama masa manfaat. Kosongkan masa manfaat bila tidak ingin disusutkan.' },
       { text: 'Pilih Aset terdaftar saat membuat tiket atau jadwal perawatan rutin, supaya riwayat dan biayanya masuk ke aset itu.' },
       { text: 'Sistem mengingatkan garansi yang akan habis dalam 30 hari.' },
@@ -716,6 +718,25 @@ export const GUIDES: Record<string, Guide> = {
     ],
     next: ['/spare-part', '/kasbon', '/aset'],
   },
+  '/proyek': {
+    title: 'Proyek & renovasi',
+    purpose: 'Mengatur renovasi dan perbaikan besar, dari anggaran sampai menjadi aset.',
+    steps: [
+      { text: 'Klik [Buat proyek], isi lokasi, jadwal, dan rincian anggarannya, lalu klik [Ajukan persetujuan].', need: ['project.manage'] },
+      { text: 'Orang lain membuka proyeknya dan klik [Setujui]. Unit yang ditutup selama pengerjaan langsung tidak bisa dipesan.', need: ['project.approve'] },
+      { text: 'Klik [Mulai dikerjakan]. Catat perkembangan lewat [Catat progres] dan lampirkan fotonya.', need: ['project.manage'] },
+      { text: 'Semua belanja memilih proyek ini: di baris PO, tagihan vendor, nota kasbon, pengeluaran, atau barang keluar gudang.' },
+      { text: 'Biaya hampir melewati anggaran? Klik [Ubah anggaran]. Belanja yang melebihi anggaran ditolak sampai perubahannya disetujui.', need: ['project.manage'] },
+      { text: 'Pekerjaan beres: klik [Selesai]. Unitnya masuk antrean dibersihkan.', need: ['project.manage'] },
+      { text: 'Finance klik [Jadikan aset] supaya biayanya mulai disusutkan.', need: ['accounting.journal'] },
+    ],
+    tips: [
+      { text: 'Furnitur yang dibeli untuk proyek: pilih jenis Aset lalu pilih proyeknya, supaya tiap barang punya kartu sendiri.' },
+      { text: 'Tagihan yang datang setelah proyek menjadi aset otomatis menambah nilai asetnya.' },
+      { text: 'Retensi kontraktor dihitung dari persentase di proyek dan baru bisa dicairkan setelah masa pemeliharaan.' },
+    ],
+    next: ['/pembelian', '/aset'],
+  },
   '/kasbon': {
     title: 'Kasbon & reimburse',
     purpose: 'Mengatur uang belanja yang dipegang karyawan dan mengganti belanja memakai uang sendiri.',
@@ -736,6 +757,7 @@ export const GUIDES: Record<string, Guide> = {
     title: 'Pengeluaran gedung',
     purpose: 'Mencatat uang keluar operasional gedung supaya arus kas dan laporan pengeluaran lengkap.',
     steps: [
+      { text: 'Beli barang tahan lama atau belanja proyek? Ubah [Dicatat sebagai] supaya masuk aset atau biaya proyek.' },
       { text: 'Pilih kategori dan properti (atau Umum), isi keterangan, jumlah, tanggal, dan cara bayar. Untuk belanja dari kas kecil, pilih rekeningnya di [Dibayar dari].' },
       { text: 'Lampirkan foto nota bila ada, lalu klik [Simpan pengeluaran].' },
       { text: 'Salah catat? Klik [Batalkan] dan tulis alasannya. Nomornya tetap tercatat untuk jejak audit.' },
@@ -757,6 +779,7 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Di [Pemetaan akun], atur rekening untuk tiap cara bayar dan akun untuk tiap kategori pengeluaran bila bawaannya tidak cocok.', need: ['accounting.settings'] },
       { text: 'Di tab [Jurnal], klik [Detail] untuk melihat baris debit-kredit. Pakai [Jurnal manual] hanya untuk koreksi di luar transaksi harian.', need: ['accounting.journal'] },
       { text: 'Jurnal manual bernilai besar menunggu persetujuan orang lain: buka [Detail], lalu [Setujui & posting] atau [Tolak].', need: ['accounting.approve'] },
+      { text: 'Biaya bersama dibagi ke unit di tab [Alokasi biaya]: buat aturannya sekali, lalu klik [Hitung bulan] tiap bulan berakhir.', need: ['accounting.journal'] },
       { text: 'Akhir bulan: di tab [Periode], pastikan semua baris [Cek sebelum tutup buku] berstatus Cocok, lalu klik [Tutup bulan].', need: ['accounting.close'] },
     ],
     tips: [

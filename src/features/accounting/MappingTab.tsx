@@ -38,6 +38,7 @@ export function MappingTab({ profile }: { profile: Profile }) {
     { title: 'Pengeluaran', note: 'Akun beban untuk tiap kategori pengeluaran.', prefix: 'expense.', labels: EXPENSE_CATEGORIES, pick: (acc) => ['EXPENSE', 'COGS', 'OTHER_EXPENSE'].includes(acc.type) },
     { title: 'Tagihan iuran', note: 'Akun untuk tiap baris tagihan. Sinking fund masuk kewajiban, bukan pendapatan.', prefix: 'building.', labels: BUILDING, pick: (acc) => ['REVENUE', 'OTHER_INCOME', 'LIABILITY'].includes(acc.type) },
     { title: 'Barang keluar gudang', note: 'Akun beban saat barang gudang dipakai.', prefix: 'issue.', labels: ISSUES, pick: (acc) => ['EXPENSE', 'COGS', 'OTHER_EXPENSE'].includes(acc.type) },
+    { title: 'Penyusutan', note: 'Akun beban penyusutan. Aset di dalam unit masuk beban pokok, aset umum masuk beban operasional.', prefix: 'depr.', labels: { UNIT: 'Aset di dalam unit', COMMON: 'Aset umum & gedung' }, pick: (acc) => ['EXPENSE', 'COGS', 'OTHER_EXPENSE'].includes(acc.type) },
     { title: 'Pembelian aset', note: 'Akun aset untuk tiap kategori barang yang dibeli lewat PO atau kasbon.', prefix: 'asset.', labels: ASSET_CATEGORIES, pick: (acc) => acc.type === 'ASSET' },
   ];
   const dirty = Object.keys(changes).length;
