@@ -135,6 +135,7 @@ main>.pg.in{animation:rise .32s var(--ease)}
 .g21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.g12{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:clamp(14px,1.4vw,20px);box-shadow:var(--sh2)}
 .card>header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.card>header>div:first-child{margin-right:auto}
 .card>header p{margin:5px 0 0;font-size:13px;color:var(--mute)}
 .card>header a.sub{text-decoration:none;font-weight:600;color:var(--pri)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:12px;margin-bottom:18px}
@@ -157,7 +158,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .scroll{overflow-x:auto}
 .sub{font-size:13px;color:var(--mute)}
 .tabs{display:flex;gap:2px;margin-bottom:18px;overflow-x:auto;background:var(--soft);padding:4px;border-radius:12px;width:max-content;max-width:100%}
-.tabs button{border:0;background:none;padding:8px 14px;cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);border-radius:9px;white-space:nowrap;min-height:38px;transition:background .18s var(--ease),color .18s,box-shadow .18s}
+.tabs button{flex:none;border:0;background:none;padding:8px 14px;cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);border-radius:9px;white-space:nowrap;min-height:38px;transition:background .18s var(--ease),color .18s,box-shadow .18s}
 .tabs button:hover{color:var(--ink)}
 .tabs button.on{color:var(--ink);background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .tabs button span{font-size:11.5px;background:var(--line);color:var(--mute);border-radius:99px;padding:1px 7px;margin-left:6px}
@@ -547,6 +548,7 @@ dialog:has(.booking-slip) .mb { padding: 16px; background: var(--panel2); }
 .doc .muted{color:#555}
 .doc .head{display:flex;justify-content:space-between;gap:16pt;padding-bottom:10pt;border-bottom:2pt solid #111;margin-bottom:12pt}
 .doc .head .right{text-align:right}
+.doc.report table{font-size:9pt}.doc.report th,.doc.report td{padding:3pt 5pt}.doc.report tr{break-inside:avoid}.doc.report .pre{white-space:pre-wrap}
 .doc .cols{display:grid;grid-template-columns:1fr 1fr;gap:16pt;margin-bottom:12pt}
 .doc .label{font-size:8.5pt;text-transform:uppercase;letter-spacing:.08em;color:#555;font-weight:700;margin-bottom:2pt}
 .doc table{width:100%;border-collapse:collapse;font-size:10pt;margin:4pt 0 10pt}
@@ -1101,3 +1103,8 @@ button.shift:hover{border-color:var(--pri)}
 .note-pop-body{flex:1;display:grid;gap:3px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
 .note-pop-body small{color:var(--mute);font-size:12px}
 .note-pops-clear{box-shadow:var(--sh3)}
+
+/* Anggaran 12 bulan: kolom angka rapat, nama akun tetap terlihat saat digeser. */
+.budget-grid input{min-width:6.5rem;padding:.35rem .5rem;text-align:right}
+.budget-grid td,.budget-grid th{padding-inline:.4rem;white-space:nowrap}
+.budget-grid tr>:first-child{position:sticky;left:0;background:var(--panel);z-index:1}

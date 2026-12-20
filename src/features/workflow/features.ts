@@ -47,7 +47,9 @@ export const FEATURES: FeatureGroup[] = [
     '/pembelian?tab=vendor': 'Mendata pemasok dan kontraktor beserta utangnya.',
     '/proyek': 'Mengatur renovasi dan perbaikan besar: anggaran, progres, dan biayanya.',
     '/kasbon': 'Mengatur kasbon karyawan, nota belanja, dan reimburse.',
-    '/akuntansi': 'Jurnal, kas & bank, bagan akun, buku besar, dan tutup buku bulanan.',
+    '/piutang': 'Melihat siapa yang belum bayar dan berapa lama, memberi nota kredit, dan menghapus piutang.',
+    '/akuntansi': 'Jurnal, kas & bank, rekonsiliasi bank, jurnal berulang, pajak, dan tutup buku.',
+    '/anggaran': 'Menyusun rencana pendapatan dan beban setahun, lalu membandingkannya dengan realisasi.',
     '/laporan-keuangan': 'Laba rugi gedung dan per unit, neraca, arus kas, dan dana cadangan dari jurnal.',
   }),
   menu('Resepsionis & fasilitas', 'bell', {

@@ -34,6 +34,8 @@ export const SOURCE_TYPES: Record<string, string> = {
   CASH_TRANSFER: 'Transfer antar rekening', SHIFT_HANDOVER: 'Selisih kas shift',
   GOODS_RECEIPT: 'Barang datang', PURCHASE_RETURN: 'Retur ke vendor', VENDOR_BILL: 'Tagihan vendor', VENDOR_PAYMENT: 'Pembayaran vendor', STOCK_MOVEMENT: 'Mutasi gudang',
   EMPLOYEE_PAYMENT: 'Kasbon & reimburse', ADVANCE_SETTLEMENT: 'Nota kasbon / reimburse',
+  RECEIVABLE_ADJUSTMENT: 'Nota kredit & hapus piutang', ALLOWANCE: 'Cadangan piutang', PREPAID: 'Biaya dibayar di muka', PREPAID_AMORTIZATION: 'Pembebanan biaya dibayar di muka',
+  RECURRING: 'Jurnal berulang', BANK_STATEMENT: 'Mutasi bank', FISCAL_YEAR: 'Penutup tahun buku',
   ASSET: 'Aset', ASSET_CHANGE: 'Perubahan nilai aset', DEPRECIATION: 'Penyusutan', PROJECT: 'Proyek', ALLOCATION: 'Alokasi biaya',
 };
 
@@ -54,7 +56,7 @@ export const amount = (n: number | null | undefined) => {
 
 export function useProfile() {
   const { can } = useAuth();
-  return useResource<Profile>('/accounting/profile', can('accounting.view') || can('report.financial') || can('accounting.settings'));
+  return useResource<Profile>('/accounting/profile', ['accounting.view', 'report.financial', 'accounting.settings', 'ar.adjust', 'ar.writeoff', 'budget.manage', 'budget.approve'].some((permission) => can(permission)));
 }
 
 /** Pilihan buku: hanya tampil di mode pisah. `withAll` menambah pilihan gabungan (untuk laporan). */

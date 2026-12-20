@@ -3,10 +3,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
-export type Paper = 'A4' | 'A5' | 'THERMAL';
+export type Paper = 'A4' | 'A4_WIDE' | 'A5' | 'THERMAL';
 
 const PAGE_RULE: Record<Paper, string> = {
   A4: 'size: A4 portrait; margin: 14mm',
+  A4_WIDE: 'size: A4 landscape; margin: 11mm',
   A5: 'size: A5 landscape; margin: 9mm',
   // Tinggi 297mm cukup untuk struk; driver printer thermal memotong sesuai panjang isi.
   THERMAL: 'size: 80mm 297mm; margin: 3mm 4mm',

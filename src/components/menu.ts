@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { BookOpen, Boxes, Building2, CalendarCheck, CalendarDays, Car, ConciergeBell, CreditCard, Database, Gauge, HandCoins, HardHat, LayoutDashboard, Landmark, Receipt, ScrollText, Server, Settings, ShieldCheck, ShoppingCart, Sparkles, UserCog, Users, Wallet, Wrench } from 'lucide-react';
+import { BookOpen, Boxes, Building2, CalendarCheck, CalendarDays, Car, ChartColumn, HandHelping, ConciergeBell, CreditCard, Database, Gauge, HandCoins, HardHat, LayoutDashboard, Landmark, Receipt, ScrollText, Server, Settings, ShieldCheck, ShoppingCart, Sparkles, UserCog, Users, Wallet, Wrench } from 'lucide-react';
 import type { Icon3DName } from './Icon3D';
 
 export interface MenuItem {
@@ -57,6 +57,11 @@ export const TENANT_MENU: MenuGroup[] = [
       { path: '/pembayaran?tab=pendapatan', label: 'Laporan pendapatan sewa', icon: 'chart-increasing', anyOf: ['report.financial'] },
       { path: '/pembayaran?tab=laporan', label: 'Laporan tagihan & deposit', icon: 'bar-chart', anyOf: ['report.financial'] },
     ] },
+    { label: 'Piutang', icon: 'receipt', glyph: HandHelping, children: [
+      { path: '/piutang', label: 'Umur piutang', icon: 'bar-chart', anyOf: ['accounting.view', 'report.financial', 'ar.adjust', 'ar.writeoff'] },
+      { path: '/piutang?tab=nota', label: 'Nota kredit', icon: 'receipt', anyOf: ['accounting.view', 'report.financial', 'ar.adjust', 'ar.writeoff'] },
+      { path: '/piutang?tab=cadangan', label: 'Cadangan piutang', icon: 'money-bag', anyOf: ['accounting.view'] },
+    ] },
     { label: 'Iuran gedung', icon: 'classical-building', glyph: Landmark, children: [
       { path: '/iuran', label: 'Tagihan iuran', icon: 'receipt', anyOf: ['building.billing'] },
       { path: '/iuran?tab=meteran', label: 'Catat meteran', icon: 'desktop-computer', anyOf: ['building.billing', 'meter.record'] },
@@ -78,18 +83,27 @@ export const TENANT_MENU: MenuGroup[] = [
     { label: 'Akuntansi', icon: 'chart-increasing', glyph: BookOpen, children: [
       { path: '/akuntansi', label: 'Jurnal', icon: 'receipt', anyOf: ['accounting.view'] },
       { path: '/akuntansi?tab=kas', label: 'Kas & bank', icon: 'money-bag', anyOf: ['accounting.view'] },
+      { path: '/akuntansi?tab=rekonsiliasi', label: 'Rekonsiliasi bank', icon: 'magnifying-glass-tilted-left', anyOf: ['accounting.view'] },
       { path: '/akuntansi?tab=akun', label: 'Bagan akun', icon: 'classical-building', anyOf: ['accounting.view'] },
       { path: '/akuntansi?tab=buku-besar', label: 'Buku besar', icon: 'magnifying-glass-tilted-left', anyOf: ['accounting.view'] },
+      { path: '/akuntansi?tab=berulang', label: 'Jurnal berulang', icon: 'spiral-calendar', anyOf: ['accounting.view'] },
+      { path: '/akuntansi?tab=prabayar', label: 'Biaya dibayar di muka', icon: 'calendar', anyOf: ['accounting.view'] },
       { path: '/akuntansi?tab=alokasi', label: 'Alokasi biaya', icon: 'package', anyOf: ['accounting.view'] },
       { path: '/akuntansi?tab=periode', label: 'Tutup buku', icon: 'calendar', anyOf: ['accounting.view'] },
+      { path: '/akuntansi?tab=pajak', label: 'Pajak & cadangan', icon: 'gear', anyOf: ['accounting.view'] },
       { path: '/akuntansi?tab=pemetaan', label: 'Pemetaan akun', icon: 'gear', anyOf: ['accounting.view'] },
       { path: '/akuntansi?tab=pengaturan', label: 'Pengaturan & saldo awal', icon: 'gear', anyOf: ['accounting.view', 'accounting.settings'] },
+    ] },
+    { label: 'Laporan keuangan', icon: 'bar-chart', glyph: ChartColumn, children: [
       { path: '/laporan-keuangan', label: 'Laba rugi', icon: 'chart-increasing', anyOf: ['accounting.view', 'report.financial'] },
       { path: '/laporan-keuangan?tab=neraca', label: 'Neraca', icon: 'bar-chart', anyOf: ['accounting.view', 'report.financial'] },
       { path: '/laporan-keuangan?tab=arus-kas', label: 'Arus kas', icon: 'money-bag', anyOf: ['accounting.view', 'report.financial'] },
       { path: '/laporan-keuangan?tab=neraca-saldo', label: 'Neraca saldo', icon: 'bar-chart', anyOf: ['accounting.view', 'report.financial'] },
       { path: '/laporan-keuangan?tab=per-unit', label: 'Laba rugi per unit', icon: 'door', anyOf: ['accounting.view', 'report.financial'] },
       { path: '/laporan-keuangan?tab=dana-cadangan', label: 'Dana cadangan', icon: 'money-bag', anyOf: ['accounting.view', 'report.financial'] },
+      { path: '/laporan-keuangan?tab=pajak', label: 'Rekap pajak', icon: 'receipt', anyOf: ['accounting.view', 'report.financial'] },
+      { path: '/anggaran', label: 'Anggaran', icon: 'spiral-calendar', anyOf: ['budget.manage', 'budget.approve', 'accounting.view', 'report.financial'] },
+      { path: '/laporan-keuangan?tab=anggaran', label: 'Realisasi anggaran', icon: 'bar-chart', anyOf: ['accounting.view', 'report.financial'] },
     ] },
   ] },
   { label: 'Layanan', items: [

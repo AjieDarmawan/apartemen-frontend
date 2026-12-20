@@ -17,12 +17,13 @@ import { FINANCE_COLORS, PAYMENT_METHODS } from '@/features/finance/labels';
 import { useReceiveMethods } from '@/features/finance/useStaffSettings';
 import { BILL_STATUS, DRAFT_STATE, FEE_KINDS, monthLabel, shiftMonth } from './labels';
 import { MetersTab } from './MetersTab';
+import { AdjustDialog } from '@/features/receivables/AdjustDialog';
 import { RatesTab } from './RatesTab';
 import { usePropertyPicker } from './usePropertyPicker';
 
 type Bill = {
   id: string; number: string; unitNumber: string | null; owner: { name: string; phone: string }; kind: string; period: string | null;
-  issueDate: string; dueDate: string; total: number; paidAmount: number; status: string;
+  issueDate: string; dueDate: string; total: number; paidAmount: number; creditedAmount: number; status: string;
 };
 type BillDetail = Bill & {
   propertyName: string; notes: string | null; cancelReason: string | null; createdByName: string | null; lateFeeApplied: boolean;
@@ -84,7 +85,7 @@ function BillsTab() {
           { label: 'Tagihan', render: (row) => <><b>{row.number}</b><p className="text-xs text-muted">Unit {row.unitNumber} · {row.period ? monthLabel(row.period) : 'Manual'}</p></> },
           { label: 'Pemilik', render: (row) => <>{row.owner.name}<p className="text-xs text-muted"><PhoneLink phone={row.owner.phone} /></p></> },
           { label: 'Jatuh tempo', render: (row) => fd(row.dueDate, true) },
-          { label: 'Jumlah', render: (row) => <>{rp(row.total)}{row.paidAmount > 0 && row.status !== 'PAID' && <p className="text-xs text-muted">sisa {rp(row.total - row.paidAmount)}</p>}</> },
+          { label: 'Jumlah', render: (row) => <>{rp(row.total)}{row.paidAmount + row.creditedAmount > 0 && row.status !== 'PAID' && <p className="text-xs text-muted">sisa {rp(row.total - row.paidAmount - row.creditedAmount)}</p>}</> },
           { label: 'Status', render: (row) => <Chip color={FINANCE_COLORS[row.status] ?? '--gry'}>{BILL_STATUS[row.status] ?? row.status}</Chip> },
           { label: 'Aksi', render: (row) => <button className="btn s" onClick={() => setOpen(row.id)}>{OPEN.includes(row.status) ? 'Bayar / detail' : 'Detail'}</button> },
         ]} />{list.pages}
@@ -249,8 +250,9 @@ function BillDialog({ id, onClose }: { id: string; onClose: () => void }) {
     ? post(`/building-payments/${task.paymentId}/void`, { reason: Text(form, 'reason') })
     : post(`/building-invoices/${id}/cancel`, { reason: Text(form, 'reason') }),
   () => { toast(task?.kind === 'void' ? 'Pembayaran dibatalkan' : 'Tagihan dibatalkan'); setTask(undefined); });
+  const [adjusting, setAdjusting] = useState(false);
   const data = bill.data;
-  const remaining = data ? data.total - data.paidAmount : 0;
+  const remaining = data ? data.total - data.paidAmount - data.creditedAmount : 0;
   const open = data && OPEN.includes(data.status);
 
   return <Modal open wide title={data ? `${data.number} · Unit ${data.unitNumber}` : 'Tagihan'} onClose={onClose}>
@@ -269,6 +271,7 @@ function BillDialog({ id, onClose }: { id: string; onClose: () => void }) {
         ]} />
         <dl className="ml-auto grid max-w-xs grid-cols-2 gap-1 text-sm">
           <dt>Total</dt><dd className="m-0 text-right font-bold">{rp(data.total)}</dd>
+          {data.creditedAmount > 0 && <><dt>Pengurangan tagihan</dt><dd className="m-0 text-right">− {rp(data.creditedAmount)}</dd></>}
           <dt>Sudah dibayar</dt><dd className="m-0 text-right">{rp(data.paidAmount)}</dd>
           {data.status !== 'CANCELLED' && <><dt className="font-bold">Sisa</dt><dd className="m-0 text-right font-bold">{rp(remaining)}</dd></>}
         </dl>
@@ -289,7 +292,7 @@ function BillDialog({ id, onClose }: { id: string; onClose: () => void }) {
         {open && <PendingClaim invoiceId={id} />}
         {open && <section>
           <h3 className="mb-2 font-bold">Catat pembayaran</h3>
-          <Form key={data.paidAmount} onSubmit={(form) => pay.mutate(form)} pending={pay.isPending} error={pay.error} action="Catat pembayaran">
+          <Form key={remaining} onSubmit={(form) => pay.mutate(form)} pending={pay.isPending} error={pay.error} action="Catat pembayaran">
             <label>Jumlah (Rp)<input name="amount" type="number" required min={1} max={remaining} defaultValue={remaining} /></label>
             <label>Tanggal bayar<input name="paidAt" type="date" required max={today} min={data.issueDate} defaultValue={today} /></label>
             <fieldset className="pay-methods md:col-span-2"><legend>Metode pembayaran</legend>
@@ -300,7 +303,9 @@ function BillDialog({ id, onClose }: { id: string; onClose: () => void }) {
             <label className="md:col-span-2">Referensi<input name="reference" maxLength={120} placeholder="Kosongkan untuk nomor otomatis, atau isi berita transfer" /></label>
           </Form>
         </section>}
-        {open && data.paidAmount === 0 && <button className="btn s d" onClick={() => { correct.reset(); setTask({ kind: 'cancel' }); }}>Batalkan tagihan</button>}
+        {open && <div className="flex flex-wrap gap-2">{can('ar.adjust') && <button className="btn s" onClick={() => setAdjusting(true)}>Kurangi tagihan</button>}
+          {data.paidAmount === 0 && data.creditedAmount === 0 && <button className="btn s d" onClick={() => { correct.reset(); setTask({ kind: 'cancel' }); }}>Batalkan tagihan</button>}</div>}
+        {adjusting && <AdjustDialog target={{ id, number: data.number, source: 'BUILDING', remaining }} onClose={() => setAdjusting(false)} />}
       </div>}
     </QueryState>
     <Modal open={!!task} title={task?.kind === 'void' ? `Batalkan pembayaran ${task.receipt}` : 'Batalkan tagihan'} onClose={() => { if (!correct.isPending) setTask(undefined); }}>

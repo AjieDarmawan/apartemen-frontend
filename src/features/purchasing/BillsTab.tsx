@@ -13,7 +13,8 @@ import { shiftDate } from '@/lib/period';
 import { EXPENSE_CATEGORIES } from '@/features/building/labels';
 import type { OrderDetail } from './OrdersTab';
 import type { Vendor } from './VendorsTab';
-import { BILL_STATUS, BookSelect, COLORS, Decide, Facts, lineBody, LinesEditor, lineTotal, newLine, PayFields, payBody, PURPOSES, ReasonDialog, useOptions, WHT, type Ask, type Options } from './shared';
+import { includedTax, taxOn, useTaxCodes } from '@/features/accounting/tax';
+import { BILL_STATUS, BookSelect, canDefer, COLORS, Decide, Facts, lineBody, LinesEditor, lineTotal, newLine, PayFields, payBody, PURPOSES, ReasonDialog, useOptions, WHT, type Ask, type Options } from './shared';
 
 export type Bill = {
   id: string; number: string; kind: string; vendorId: string; vendorName: string; poNumber: string | null; book: string; vendorInvoiceNo: string | null; billDate: string; dueDate: string; total: number; paidAmount: number; remaining: number;
@@ -21,7 +22,7 @@ export type Bill = {
 };
 type BillDetail = Bill & {
   vendor: { name: string }; poId: string | null; subtotal: number; whtKind: string | null; whtAmount: number; advanceApplied: number; notes: string | null; voidReason: string | null; users: Record<string, string>; approvedBy: string | null;
-  lines: { id: string; description: string; expenseCategory: string | null; unitNumber: string | null; qty: number; amount: number; grniValue: number; poLineId: string | null; poPrice: number | null; projectNumber: string | null; fundedBy: string }[];
+  lines: { id: string; description: string; expenseCategory: string | null; unitNumber: string | null; qty: number; amount: number; grniValue: number; poLineId: string | null; poPrice: number | null; projectNumber: string | null; fundedBy: string; taxAmount: number; prepaidMonths: number | null }[];
   allocations: { id: string; amount: number; payment: { number: string; paymentDate: string; purpose: string; status: string } }[];
 };
 
@@ -86,10 +87,10 @@ function BillDialog({ id, onClose, onPay }: { id: string; onClose: () => void; o
         {bill.status === 'PENDING_APPROVAL' && bill.createdBy !== user?.id && (can('purchase.approve') || can('purchase.approve.high')) && <Decide path={`/vendor-bills/${id}/decide`} approve="Setujui tagihan"
           note={<p>{bill.poId ? 'Harganya lebih tinggi dari PO. Bandingkan kolom harga di bawah.' : 'Tagihan tanpa PO di atas batas persetujuan.'}</p>} />}
         <DataTable rows={bill.lines} empty="Nota kredit dari retur barang" columns={[
-          { label: 'Keterangan', render: (line) => <>{line.description}<p className="text-xs text-muted">{[line.expenseCategory && EXPENSE_CATEGORIES[line.expenseCategory], line.unitNumber && `unit ${line.unitNumber}`, line.projectNumber && `proyek ${line.projectNumber}`, line.fundedBy === 'SINKING_FUND' && 'dana cadangan'].filter(Boolean).join(' · ')}</p></> },
+          { label: 'Keterangan', render: (line) => <>{line.description}<p className="text-xs text-muted">{[line.expenseCategory && EXPENSE_CATEGORIES[line.expenseCategory], line.unitNumber && `unit ${line.unitNumber}`, line.projectNumber && `proyek ${line.projectNumber}`, line.fundedBy === 'SINKING_FUND' && 'dana cadangan', line.prepaidMonths && `dibagi ${line.prepaidMonths} bulan`].filter(Boolean).join(' · ')}</p></> },
           { label: 'Jumlah', render: (line) => line.qty }, { label: 'Nilai PO', render: (line) => (line.poPrice === null ? '–' : rp(line.poPrice * line.qty)) }, { label: 'Ditagih', render: (line) => <b className="tabular-nums">{rp(line.amount)}</b> },
         ]} />
-        <Facts rows={[['Subtotal', rp(bill.subtotal)], [bill.whtKind ? `Dipotong ${WHT[bill.whtKind]}` : 'PPh', bill.whtAmount > 0 && `− ${rp(bill.whtAmount)}`], ['Retensi', bill.retentionAmount > 0 && `− ${rp(bill.retentionAmount)}${bill.retentionDueDate ? ` (cair ${fd(bill.retentionDueDate, true)})` : ''}`],
+        <Facts rows={[['Subtotal', rp(bill.subtotal)], ['Termasuk PPN', bill.lines.some((line) => line.taxAmount > 0) && rp(bill.lines.reduce((sum, line) => sum + line.taxAmount, 0))], [bill.whtKind ? `Dipotong ${WHT[bill.whtKind]}` : 'PPh', bill.whtAmount > 0 && `− ${rp(bill.whtAmount)}`], ['Retensi', bill.retentionAmount > 0 && `− ${rp(bill.retentionAmount)}${bill.retentionDueDate ? ` (cair ${fd(bill.retentionDueDate, true)})` : ''}`],
           ['Uang muka', bill.advanceApplied > 0 && `− ${rp(bill.advanceApplied)}`], ['Harus dibayar', <b key="t">{rp(bill.total)}</b>], ['Sudah dibayar', rp(bill.paidAmount)], ['Jatuh tempo', fd(bill.dueDate, true)], ['Dicatat oleh', bill.users[bill.createdBy]], ['Disetujui oleh', bill.approvedBy && bill.users[bill.approvedBy]], ['Catatan', bill.notes], ['Alasan batal', bill.voidReason]]} />
         {bill.allocations.length > 0 && <section><h3>Pembayaran</h3><ul className="text-sm">{bill.allocations.map((row) => <li key={row.id} className={row.payment.status === 'VOIDED' ? 'line-through' : ''}>{row.payment.number} · {fd(row.payment.paymentDate, true)} · {PURPOSES[row.payment.purpose]} · {rp(row.amount)}</li>)}</ul></section>}
         {bill.kind === 'BILL' && <Attachments ownerType="VENDOR_BILL" ownerId={id} addOnly readOnly={bill.status === 'VOIDED'} heading="Tagihan dari vendor" />}
@@ -110,19 +111,33 @@ export function BillForm({ options, po, onDone }: { options: Options; po?: Order
   const [book, setBook] = useState(options.books[0] ?? 'OPERATOR');
   const [billDate, setBillDate] = useState(options.today);
   const open = (po?.lines ?? []).map((line) => ({ ...line, left: Math.round((line.qtyReceived - line.qtyBilled) * 100) / 100 })).filter((line) => line.left > 0);
-  const [rows, setRows] = useState<Record<string, { qty: string; amount: string }>>(() => Object.fromEntries(open.map((line) => [line.id, { qty: String(line.left), amount: String(Math.round(line.left * line.unitPrice)) }])));
+  const [rows, setRows] = useState<Record<string, { qty: string; amount: string; months: string }>>(() => Object.fromEntries(open.map((line) => [line.id, { qty: String(line.left), amount: String(Math.round(line.left * line.unitPrice)), months: '' }])));
   const [extra, setExtra] = useState(() => (po ? [] : [newLine({ itemKind: 'EXPENSE' })]));
   const [cut, setCut] = useState({ whtKind: '', whtAmount: '', retentionAmount: '', retentionDueDate: '', advanceApplied: '' });
   // Retensi yang disepakati di proyek: dihitung dari nilai tagihan, cair setelah masa pemeliharaan.
   const project = options.projects.find((row) => row.retentionPct > 0 && (extra.some((line) => line.itemKind === 'PROJECT' && line.projectId === row.id) || open.some((line) => line.projectId === row.id && Number(rows[line.id]!.qty) > 0)));
   const subtotal = Object.values(rows).reduce((sum, row) => sum + (Number(row.qty) > 0 ? Number(row.amount) : 0), 0) + extra.reduce((sum, line) => sum + lineTotal(line, true), 0);
-  const total = subtotal - (cut.whtKind ? Number(cut.whtAmount) : 0) - Number(cut.retentionAmount) - Number(cut.advanceApplied);
+  const codes = useTaxCodes().data?.codes.filter((row) => row.isActive) ?? [];
+  const vatCodes = codes.filter((row) => row.kind === 'VAT_IN');
+  // Nominal dihitung dari tarif; bisa ditimpa bila faktur pajaknya berbeda beberapa rupiah.
+  const [vat, setVat] = useState({ codeId: '', amount: '' });
+  const vatAmount = vat.codeId ? Number(vat.amount || includedTax(subtotal, vatCodes.find((row) => row.id === vat.codeId))) : 0;
+  const whtCode = codes.find((row) => row.kind === cut.whtKind);
+  const whtAmount = cut.whtKind ? Number(cut.whtAmount || taxOn(subtotal - vatAmount, whtCode)) : 0;
+  const total = subtotal - whtAmount - Number(cut.retentionAmount) - Number(cut.advanceApplied);
   const save = useWrite(async (form: FormData) => {
+    const lines: { amount: number }[] = [
+      ...open.filter((line) => Number(rows[line.id]!.qty) > 0).map((line) => ({ poLineId: line.id, description: line.description, qty: Number(rows[line.id]!.qty), amount: Number(rows[line.id]!.amount), prepaidMonths: Number(rows[line.id]!.months) || undefined })),
+      ...extra.map((line) => { const { itemKind: _kind, ...body } = lineBody(line, []); return { ...body, qty: 1, amount: Number(line.price), prepaidMonths: (canDefer(line) && Number(line.months)) || undefined }; }),
+    ];
+    // PPN dibagi ke baris menurut nilainya, tanpa selisih pembulatan.
+    let before = 0;
+    const share = (value: number) => Math.round((vatAmount * value) / (subtotal || 1));
+    const taxed = lines.map((line) => { const taxAmount = share(before + line.amount) - share(before); before += line.amount; return taxAmount > 0 ? { ...line, taxCodeId: vat.codeId, taxAmount } : line; });
     const { data } = await post<{ id: string; number: string; status: string }>('/vendor-bills', {
       vendorId, poId: po?.id, propertyId: propertyId || undefined, book: po ? undefined : book, vendorInvoiceNo: Text(form, 'vendorInvoiceNo') || undefined, billDate, dueDate: Text(form, 'dueDate') || undefined, notes: Text(form, 'notes') || undefined, clientRef: ref,
-      whtKind: cut.whtKind || undefined, whtAmount: cut.whtKind ? Number(cut.whtAmount) : 0, retentionAmount: Number(cut.retentionAmount), retentionDueDate: Number(cut.retentionAmount) > 0 ? cut.retentionDueDate : undefined, advanceApplied: Number(cut.advanceApplied),
-      lines: [...open.filter((line) => Number(rows[line.id]!.qty) > 0).map((line) => ({ poLineId: line.id, description: line.description, qty: Number(rows[line.id]!.qty), amount: Number(rows[line.id]!.amount) })),
-        ...extra.map((line) => { const { itemKind: _kind, ...body } = lineBody(line, []); return { ...body, qty: 1, amount: Number(line.price) }; })],
+      whtKind: cut.whtKind || undefined, whtAmount, retentionAmount: Number(cut.retentionAmount), retentionDueDate: Number(cut.retentionAmount) > 0 ? cut.retentionDueDate : undefined, advanceApplied: Number(cut.advanceApplied),
+      lines: taxed,
     });
     const file = form.get('file');
     if (!(file instanceof File) || !file.size) return { data };
@@ -142,17 +157,20 @@ export function BillForm({ options, po, onDone }: { options: Options; po?: Order
     <label>File tagihan<input name="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" /></label>
     {open.map((line) => <div key={line.id} className="grid gap-3 rounded-panel border border-line p-3 md:col-span-2 md:grid-cols-2">
       <b className="md:col-span-2">{line.description}</b>
-      <label>Jumlah ditagih (maks. {line.left})<input type="number" required min={0} max={line.left} step={0.01} value={rows[line.id]!.qty} onChange={(event) => setRows({ ...rows, [line.id]: { qty: event.target.value, amount: String(Math.round(Number(event.target.value) * line.unitPrice)) } })} /></label>
+      <label>Jumlah ditagih (maks. {line.left})<input type="number" required min={0} max={line.left} step={0.01} value={rows[line.id]!.qty} onChange={(event) => setRows({ ...rows, [line.id]: { ...rows[line.id]!, qty: event.target.value, amount: String(Math.round(Number(event.target.value) * line.unitPrice)) } })} /></label>
       <label>Nilai di tagihan (Rp)<input type="number" required min={0} value={rows[line.id]!.amount} onChange={(event) => setRows({ ...rows, [line.id]: { ...rows[line.id]!, amount: event.target.value } })} /></label>
+      {canDefer(line) && <label>Untuk berapa bulan<input type="number" min={2} max={120} placeholder="Kosongkan bila hanya bulan ini" value={rows[line.id]!.months} onChange={(event) => setRows({ ...rows, [line.id]: { ...rows[line.id]!, months: event.target.value } })} /></label>}
     </div>)}
     {extra.length > 0 && <LinesEditor lines={extra} onChange={setExtra} options={options} propertyId={propertyId} book={book} kinds={['EXPENSE', 'PROJECT']} total />}
     {po && !extra.length && <button type="button" className="btn s w-max" onClick={() => setExtra([newLine({ itemKind: 'EXPENSE' })])}><Plus size={15} aria-hidden />Tambah ongkir / biaya lain</button>}
+    {vatCodes.length > 0 && <label>PPN di tagihan ini<select value={vat.codeId} onChange={(event) => setVat({ codeId: event.target.value, amount: '' })}><option value="">Tidak ada / tidak dikreditkan</option>{vatCodes.map((row) => <option key={row.id} value={row.id}>{row.code} · {row.name}</option>)}</select></label>}
+    {vat.codeId && <label>PPN di dalam harga (Rp)<input type="number" required min={1} max={subtotal} value={vat.amount || vatAmount || ''} onChange={(event) => setVat({ ...vat, amount: event.target.value })} /></label>}
     {project && !Number(cut.retentionAmount) && <p className="flex flex-wrap items-center gap-3 text-sm md:col-span-2">Proyek {project.number} memakai retensi {project.retentionPct}%.
       <button type="button" className="btn s" onClick={() => setCut({ ...cut, retentionAmount: String(Math.round(subtotal * project.retentionPct / 100)), retentionDueDate: shiftDate([project.actualEnd ?? project.plannedEnd, billDate].sort()[1]!, project.maintenanceDays) })}>Tahan {rp(Math.round(subtotal * project.retentionPct / 100))}</button></p>}
     <details open={Number(cut.retentionAmount) > 0 || undefined} className="space-y-3 md:col-span-2"><summary className="cursor-pointer font-semibold">Potongan: PPh, retensi, uang muka</summary>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
-        <label>PPh yang dipotong<select value={cut.whtKind} onChange={(event) => setCut({ ...cut, whtKind: event.target.value })}><option value="">Tidak ada</option>{Object.entries(WHT).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-        {cut.whtKind && <label>Nominal PPh (Rp)<input type="number" required min={1} value={cut.whtAmount} onChange={(event) => setCut({ ...cut, whtAmount: event.target.value })} /></label>}
+        <label>PPh yang dipotong<select value={cut.whtKind} onChange={(event) => setCut({ ...cut, whtKind: event.target.value, whtAmount: '' })}><option value="">Tidak ada</option>{Object.entries(WHT).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        {cut.whtKind && <label>Nominal PPh (Rp)<input type="number" required min={1} value={cut.whtAmount || whtAmount || ''} onChange={(event) => setCut({ ...cut, whtAmount: event.target.value })} /></label>}
         <label>Retensi ditahan (Rp)<input type="number" min={0} value={cut.retentionAmount} onChange={(event) => setCut({ ...cut, retentionAmount: event.target.value })} /></label>
         {Number(cut.retentionAmount) > 0 && <label>Retensi cair tanggal<input type="date" required min={billDate} value={cut.retentionDueDate} onChange={(event) => setCut({ ...cut, retentionDueDate: event.target.value })} /></label>}
         <label>Potong uang muka (Rp){vendor.data && ` · tersisa ${rp(vendor.data.advance)}`}<input type="number" min={0} max={vendor.data?.advance ?? 0} value={cut.advanceApplied} onChange={(event) => setCut({ ...cut, advanceApplied: event.target.value })} /></label>

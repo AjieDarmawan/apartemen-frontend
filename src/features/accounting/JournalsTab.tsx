@@ -142,7 +142,7 @@ function JournalDetail({ id, profile, onClose, onOpen }: { id?: string; profile:
           ? <p className="text-sm text-muted">Jurnal ini Anda buat sendiri, jadi harus disetujui orang lain.</p>
           : <><button className="btn p" aria-busy={approve.isPending} disabled={approve.isPending} onClick={() => approve.mutate(undefined)}>Setujui &amp; posting</button>
             <button className="btn d" onClick={() => { decide.reset(); setMode('reject'); }}>Tolak</button></>)}
-        {entry.status === 'POSTED' && entry.sourceType === 'MANUAL' && can('accounting.journal') &&
+        {entry.status === 'POSTED' && ['MANUAL', 'RECURRING'].includes(entry.sourceType) && can('accounting.journal') &&
           <button className="btn d" onClick={() => { decide.reset(); setMode('reverse'); }}>Buat jurnal pembalik</button>}
       </div>}
       {mode && <Form onSubmit={(form) => decide.mutate(form)} pending={decide.isPending} error={decide.error} action={mode === 'reject' ? 'Tolak jurnal' : 'Buat jurnal pembalik'}>

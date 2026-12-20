@@ -48,7 +48,7 @@ export type DetailPayment = {
   recordedBy: string; verifiedBy: string | null; verifiedAt: string | null; receiptNumber: string | null; reason: string | null; createdAt: string;
 };
 export type DetailInvoice = {
-  id: string; number: string; type: string; description: string | null; total: number; paidAmount: number;
+  id: string; number: string; type: string; description: string | null; total: number; paidAmount: number; creditedAmount: number;
   dueDate: string; status: string; createdAt: string; payments: DetailPayment[];
 };
 export type DepositEntry = { id: string; type: string; amount: number; status: string; reason: string; createdAt: string; method: string | null; reference: string | null; paidAt: string | null; paidBy: string | null };

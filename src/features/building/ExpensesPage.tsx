@@ -18,7 +18,7 @@ import { EXPENSE_CATEGORIES, EXPENSE_STATUS } from './labels';
 type Expense = {
   id: string; number: string; propertyName: string | null; category: string; description: string; vendor: string | null; amount: number; expenseDate: string;
   method: string; cashAccountName: string | null; reference: string | null; status: string; voidReason: string | null; createdByName: string | null; voidedByName: string | null;
-  projectNumber: string | null; assetCategory: string | null; fundedBy: string;
+  projectNumber: string | null; assetCategory: string | null; fundedBy: string; prepaidMonths: number | null;
 };
 
 /** Catat uang keluar operasional gedung; masuk ke laporan pengeluaran dan arus kas. */
@@ -40,6 +40,7 @@ export function ExpensesPage() {
   const [propertyId, setPropertyId] = useState('');
   const [fundedBy, setFundedBy] = useState('OPERATING');
   const cash = useResource<{ id: string; name: string; kind: string; restrictedFor: string | null }[]>('/accounting/cash-accounts/options', creating);
+  const active = (cash.data?.length ?? 0) > 0;
   const sources = (cash.data ?? []).filter((row) => ['CASH', 'PETTY_CASH'].includes(row.kind) === (method === 'CASH'));
   const [open, setOpen] = useState<Expense>();
   const [voiding, setVoiding] = useState<Expense>();
@@ -48,7 +49,7 @@ export function ExpensesPage() {
       propertyId: target === 'PROJECT' ? undefined : propertyId || undefined, category: target === 'EXPENSE' ? Text(form, 'category') : 'OTHER',
       projectId: target === 'PROJECT' ? Text(form, 'projectId') : undefined, assetCategory: target === 'ASSET' ? Text(form, 'assetCategory') : undefined, unitId: target === 'ASSET' && Text(form, 'unitId') || undefined, fundedBy: target === 'PROJECT' ? undefined : fundedBy,
       description: Text(form, 'description'), vendor: Text(form, 'vendor') || undefined, vendorId: vendors.data?.find((row) => row.name.toLowerCase() === Text(form, 'vendor').toLowerCase())?.id, book: target === 'PROJECT' ? undefined : fundedBy === 'SINKING_FUND' ? 'ESTATE' : book || undefined,
-      amount: NumberField(form, 'amount'), expenseDate: Text(form, 'expenseDate'), method, cashAccountId: Text(form, 'cashAccountId') || undefined, reference: Text(form, 'reference') || undefined,
+      amount: NumberField(form, 'amount'), expenseDate: Text(form, 'expenseDate'), method, cashAccountId: Text(form, 'cashAccountId') || undefined, reference: Text(form, 'reference') || undefined, prepaidMonths: Number(Text(form, 'prepaidMonths')) || undefined,
     });
     const file = form.get('receipt');
     if (!(file instanceof File) || !file.size) return { data };
@@ -93,6 +94,7 @@ export function ExpensesPage() {
           <label>Vendor / penerima<input name="vendor" list="daftar-vendor" maxLength={120} placeholder="PLN, CV Bersih Jaya, …" /><datalist id="daftar-vendor">{vendors.data?.map((row) => <option key={row.id} value={row.name} />)}</datalist></label>
           {target !== 'PROJECT' && <label>Dibiayai dari<select value={fundedBy} onChange={(event) => setFundedBy(event.target.value)}>{Object.entries(FUNDS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>}
           {target !== 'PROJECT' && fundedBy === 'OPERATING' && (options.data?.books.length ?? 0) > 1 && <label>Dicatat di buku<select value={book} onChange={(event) => setBook(event.target.value)}><option value="">Otomatis menurut kategori</option><option value="OPERATOR">Operator</option><option value="ESTATE">{options.data?.estateName || 'Pengelola gedung'}</option></select></label>}
+          {target === 'EXPENSE' && fundedBy === 'OPERATING' && active && <label>Untuk berapa bulan<input name="prepaidMonths" type="number" min={2} max={120} placeholder="Kosongkan bila hanya bulan ini" /></label>}
           <label>No. referensi<input name="reference" maxLength={120} placeholder="No. transfer / nota" /></label>
           <label>Nota / kuitansi<input name="receipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" /></label>
         </Form>
@@ -102,7 +104,7 @@ export function ExpensesPage() {
         <QueryState pending={list.result.isPending} error={list.result.error}>
           <DataTable rows={list.result.data?.data ?? []} empty="Belum ada pengeluaran" columns={[
             { label: 'Tanggal', render: (row) => <>{fd(row.expenseDate, true)}<p className="text-xs text-muted">{row.number}</p></> },
-            { label: 'Keterangan', render: (row) => <>{row.description}<p className="text-xs text-muted">{[row.projectNumber ? `Proyek ${row.projectNumber}` : row.assetCategory ? `Aset: ${ASSET_CATEGORIES[row.assetCategory]}` : EXPENSE_CATEGORIES[row.category], row.fundedBy === 'SINKING_FUND' && 'dana cadangan', row.vendor, row.propertyName].filter(Boolean).join(' · ')}</p></> },
+            { label: 'Keterangan', render: (row) => <>{row.description}<p className="text-xs text-muted">{[row.projectNumber ? `Proyek ${row.projectNumber}` : row.assetCategory ? `Aset: ${ASSET_CATEGORIES[row.assetCategory]}` : EXPENSE_CATEGORIES[row.category], row.fundedBy === 'SINKING_FUND' && 'dana cadangan', row.prepaidMonths && `dibagi ${row.prepaidMonths} bulan`, row.vendor, row.propertyName].filter(Boolean).join(' · ')}</p></> },
             { label: 'Jumlah', render: (row) => <><b className={row.status === 'VOIDED' ? 'line-through' : ''}>{rp(row.amount)}</b><p className="text-xs text-muted">{row.cashAccountName ?? PAYMENT_METHODS[row.method]}{row.reference && ` · ${row.reference}`}</p></> },
             { label: 'Status', render: (row) => <><Chip color={row.status === 'POSTED' ? '--grn' : '--gry'}>{EXPENSE_STATUS[row.status]}</Chip>
               <p className="text-xs text-muted">{row.status === 'VOIDED' ? `${row.voidReason} · ${row.voidedByName ?? ''}` : row.createdByName}</p></> },

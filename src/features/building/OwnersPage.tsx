@@ -23,7 +23,7 @@ type Owner = {
 };
 type OwnerDetail = Owner & {
   ownerships: { id: string; unitId: string; unitNumber: string; startDate: string; endDate: string | null; notes: string | null }[];
-  invoices: { id: string; number: string; unitNumber: string | null; period: string | null; dueDate: string; total: number; paidAmount: number; status: string }[];
+  invoices: { id: string; number: string; unitNumber: string | null; period: string | null; dueDate: string; total: number; paidAmount: number; creditedAmount: number; status: string }[];
 };
 type UnitOwnership = { id: string; number: string; propertyId: string; unitType: string; areaM2: number; owner: { id: string; name: string; phone: string; since: string; ownershipId: string } | null };
 type Property = { id: string; name: string };
@@ -130,7 +130,7 @@ function OwnerDialog({ id, onClose }: { id: string; onClose: () => void }) {
           <DataTable rows={data.invoices} empty="Belum ada tagihan" columns={[
             { label: 'Nomor', render: (row) => <><b>{row.number}</b><p className="text-xs text-muted">Unit {row.unitNumber}{row.period && ` · ${monthLabel(row.period)}`}</p></> },
             { label: 'Jatuh tempo', render: (row) => fd(row.dueDate, true) },
-            { label: 'Tagihan', render: (row) => <>{rp(row.total)}{row.paidAmount > 0 && row.paidAmount < row.total && <p className="text-xs text-muted">dibayar {rp(row.paidAmount)}</p>}</> },
+            { label: 'Tagihan', render: (row) => <>{rp(row.total)}{row.paidAmount > 0 && row.paidAmount < row.total && <p className="text-xs text-muted">dibayar {rp(row.paidAmount)}</p>}{row.creditedAmount > 0 && <p className="text-xs text-muted">dikurangi {rp(row.creditedAmount)}</p>}</> },
             { label: 'Status', render: (row) => <Chip color={FINANCE_COLORS[row.status] ?? '--gry'}>{BILL_STATUS[row.status] ?? row.status}</Chip> },
           ]} />
         </section>

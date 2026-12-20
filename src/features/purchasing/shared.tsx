@@ -32,9 +32,11 @@ export const COLORS: Record<string, string> = {
   POSTED: '--amb', PARTIALLY_PAID: '--blu', PAID: '--grn', DISBURSED: '--blu', SETTLED: '--grn', REJECTED: '--red', CANCELLED: '--gry', VOIDED: '--gry',
 };
 
-export interface Line { key: number; itemKind: string; sparePartId: string; assetCategory: string; expenseCategory: string; unitId: string; projectId: string; fundedBy: string; description: string; qty: string; price: string }
+export interface Line { key: number; itemKind: string; sparePartId: string; assetCategory: string; expenseCategory: string; unitId: string; projectId: string; fundedBy: string; description: string; qty: string; price: string; months: string }
 let seq = 0;
-export const newLine = (data: Partial<Line> = {}): Line => ({ key: ++seq, itemKind: 'INVENTORY', sparePartId: '', assetCategory: '', expenseCategory: '', unitId: '', projectId: '', fundedBy: 'OPERATING', description: '', qty: '1', price: '', ...data });
+export const newLine = (data: Partial<Line> = {}): Line => ({ key: ++seq, itemKind: 'INVENTORY', sparePartId: '', assetCategory: '', expenseCategory: '', unitId: '', projectId: '', fundedBy: 'OPERATING', description: '', qty: '1', price: '', months: '', ...data });
+/** Biaya operasional boleh dibagi ke beberapa bulan (biaya dibayar di muka). */
+export const canDefer = (line: { itemKind: string; fundedBy: string }) => line.itemKind === 'EXPENSE' && line.fundedBy !== 'SINKING_FUND';
 /** Nilai baris. `total` = harga yang diisi adalah jumlah nota, bukan harga satuan. */
 export const lineTotal = (line: Line, total = false) => Math.round(Number(line.price || 0) * (total ? 1 : Number(line.qty || 0)));
 /** Baris untuk API; isian jenis lain tidak dikirim. */
@@ -90,6 +92,7 @@ export function LinesEditor({ lines, onChange, options, propertyId, book, kinds:
       </>}
       {!(total && ['EXPENSE', 'PROJECT'].includes(line.itemKind)) && <label>Jumlah<input type="number" required min={line.itemKind === 'ASSET' ? 1 : 0.01} step={line.itemKind === 'ASSET' ? 1 : 0.01} value={line.qty} onChange={(event) => set(line.key, { qty: event.target.value })} /></label>}
       <label>{total ? 'Total harga (Rp)' : 'Harga satuan (Rp)'}<input type="number" required min={total ? 1 : 0} value={line.price} onChange={(event) => set(line.key, { price: event.target.value })} /></label>
+      {total && allowed.includes('EXPENSE') && canDefer(line) && <label>Untuk berapa bulan<input type="number" min={2} max={120} placeholder="Kosongkan bila hanya bulan ini" value={line.months} onChange={(event) => set(line.key, { months: event.target.value })} /></label>}
       {line.itemKind === 'EXPENSE' && allowed.includes('ASSET') && ['SUPPLIES', 'OTHER'].includes(line.expenseCategory) && Number(line.price) >= options.assets.capitalizeAbove && <p className="text-sm text-muted md:col-span-2">Kalau barangnya dipakai lebih dari setahun, pilih jenis Aset / furnitur supaya punya kartu dan disusutkan.</p>}
     </div>)}
     <div className="flex flex-wrap items-center justify-between gap-3">

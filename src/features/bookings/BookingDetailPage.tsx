@@ -337,7 +337,7 @@ function InvoiceBlock({ invoice, timeZone, users, busy, onPay, onVoid, onPrintIn
         <p className="text-sm text-muted">Jatuh tempo {docDate(invoice.dueDate, timeZone)} · {INVOICE_STATUS[invoice.status] ?? invoice.status}</p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-right text-sm">{rp(invoice.total)}<br /><span className="text-muted">sisa {rp(invoice.total - invoice.paidAmount)}</span></span>
+        <span className="text-right text-sm">{rp(invoice.total)}<br /><span className="text-muted">{invoice.creditedAmount > 0 && <>dikurangi {rp(invoice.creditedAmount)} · </>}sisa {rp(invoice.total - invoice.paidAmount - invoice.creditedAmount)}</span></span>
         {onPay && <button className="btn s p" onClick={onPay}><Wallet size={15} />Bayar</button>}
         <button className="btn s" disabled={busy} onClick={onPrintInvoice}><Printer size={15} />Cetak invoice</button>
       </div>

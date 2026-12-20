@@ -51,7 +51,7 @@ function invoiceLines(booking: BookingDetail, invoice: DetailInvoice): [ReactNod
 
 export function InvoiceDocument({ booking, invoice, timeZone }: { booking: BookingDetail; invoice: DetailInvoice; timeZone: string }) {
   const payments = verified(invoice);
-  const remaining = invoice.total - invoice.paidAmount;
+  const remaining = invoice.total - invoice.paidAmount - invoice.creditedAmount;
   const paid = invoice.status === 'PAID';
   return <article className="doc">
     <header className="head">
@@ -84,6 +84,7 @@ export function InvoiceDocument({ booking, invoice, timeZone }: { booking: Booki
     </table>
     <table className="totals"><tbody>
       <tr className="grand"><td>Total</td><td className="num">{rp(invoice.total)}</td></tr>
+      {invoice.creditedAmount > 0 && <tr><td>Pengurangan tagihan</td><td className="num">− {rp(invoice.creditedAmount)}</td></tr>}
       <tr><td>Sudah dibayar</td><td className="num">{rp(invoice.paidAmount)}</td></tr>
       <tr><td><b>Sisa tagihan</b></td><td className="num"><b>{rp(remaining)}</b></td></tr>
     </tbody></table>
@@ -115,7 +116,7 @@ function receiptFacts(booking: BookingDetail, invoice: DetailInvoice, payment: D
   const paidSoFar = upTo.slice(0, index + 1).reduce((sum, row) => sum + row.amount, 0);
   return {
     number: payment.receiptNumber ?? `${invoice.number} (ref. ${payment.reference})`,
-    remaining: Math.max(0, invoice.total - paidSoFar),
+    remaining: Math.max(0, invoice.total - invoice.creditedAmount - paidSoFar),
     // Keterangan invoice sudah memuat jenis dan kode booking (mis. "Sewa BK-… periode …"); tanpa keterangan, susun sendiri.
     purpose: invoice.description ?? `${INVOICE_TYPES[invoice.type] ?? invoice.type} ${booking.code}`,
     receivedBy: (payment.verifiedBy && booking.users[payment.verifiedBy]) ?? '',

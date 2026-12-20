@@ -10,13 +10,13 @@ import { INVOICE_TYPES } from './labels';
 import { useReceiveMethods } from './useStaffSettings';
 
 export interface PayableInvoice {
-  id: string; number: string; type: string; description?: string | null; status: string; total: number; paidAmount: number;
+  id: string; number: string; type: string; description?: string | null; status: string; total: number; paidAmount: number; creditedAmount: number;
   payments?: { amount: number; status: string }[];
 }
 
 /** Sisa yang masih bisa dicatat: pembayaran yang menunggu verifikasi sudah dihitung. 0 bila invoice tidak menerima pembayaran. */
 export const payableAmount = (invoice: PayableInvoice) => ['UNPAID', 'PARTIALLY_PAID', 'OVERDUE'].includes(invoice.status)
-  ? invoice.total - invoice.paidAmount - (invoice.payments ?? []).reduce((sum, row) => sum + (row.status === 'PENDING_VERIFICATION' ? row.amount : 0), 0)
+  ? invoice.total - invoice.paidAmount - invoice.creditedAmount - (invoice.payments ?? []).reduce((sum, row) => sum + (row.status === 'PENDING_VERIFICATION' ? row.amount : 0), 0)
   : 0;
 
 const REFERENCE_HINT: Record<string, string> = {

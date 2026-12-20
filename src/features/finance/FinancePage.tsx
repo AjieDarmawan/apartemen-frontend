@@ -10,6 +10,7 @@ import { post } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fd, rp } from '@/lib/format';
 import { Attachments } from '@/components/Attachments';
+import { AdjustDialog, type AdjustTarget } from '@/features/receivables/AdjustDialog';
 import { ManualChargeDialog } from './ManualChargeDialog';
 import { RefundDialog, type RefundTask } from './RefundDialog';
 import { payableAmount, RecordPaymentDialog } from './RecordPaymentDialog';
@@ -17,7 +18,7 @@ import { VoidPaymentDialog, type VoidTarget } from './VoidPaymentDialog';
 import { ListFilters, useFilters } from '@/components/ListFilters';
 import { DEPOSIT_STATUS, DEPOSIT_TYPES, FINANCE_COLORS, INVOICE_STATUS, INVOICE_TYPES, PAYMENT_METHODS, PAYMENT_STATUS } from './labels';
 
-type Invoice = { id: string; number: string; type: string; description?: string | null; total: number; paidAmount: number; status: string; dueDate: string; createdAt: string; bookingId: string; booking: { code: string } };
+type Invoice = { id: string; number: string; type: string; description?: string | null; total: number; paidAmount: number; creditedAmount: number; status: string; dueDate: string; createdAt: string; bookingId: string; booking: { code: string } };
 type Payment = { id: string; createdAt: string; amount: number; method: string; reference: string; proof: string; status: string; recordedBy: string; receiptNumber?: string | null; invoice: { number: string; bookingId: string } };
 type Deposit = { id: string; bookingId: string; createdAt: string; amount: number; type: string; reason: string; status: string; method: string | null; reference: string | null; paidAt: string | null; booking: { code: string } };
 
@@ -33,6 +34,7 @@ export function FinancePage() {
   const invoices = useList<Invoice>(`/invoices?${invoiceFilters.params}`);
   const payments = useList<Payment>(`/payments?${paymentFilters.params}`);
   const [invoice, setInvoice] = useState<Invoice>();
+  const [adjusting, setAdjusting] = useState<AdjustTarget>();
   const [charging, setCharging] = useState(false);
   const [voiding, setVoiding] = useState<VoidTarget>();
   const [decision, setDecision] = useState<{ payment: Payment; action: 'verify' | 'reject' }>();
@@ -46,9 +48,9 @@ export function FinancePage() {
         <DataTable rows={invoices.result.data?.data ?? []} columns={[
           { label: 'Invoice', render: (row) => <><b>{row.number}</b><p className="text-xs text-muted">Terbit {day(row.createdAt)}</p></> }, { label: 'Booking', render: (row) => <Link href={`/booking/${row.bookingId}`} className="underline-offset-2 hover:underline">{row.booking.code}</Link> },
           { label: 'Jenis', render: (row) => <div className="max-w-xs">{INVOICE_TYPES[row.type] ?? row.type}{row.description && <p className="text-xs text-muted" title={row.description}>{row.description}</p>}</div> }, { label: 'Total', render: (row) => rp(row.total) },
-          { label: 'Sisa', render: (row) => rp(row.total - row.paidAmount) }, { label: 'Jatuh tempo', render: (row) => fd(row.dueDate.slice(0, 10), true) },
+          { label: 'Sisa', render: (row) => <>{rp(row.total - row.paidAmount - row.creditedAmount)}{row.creditedAmount > 0 && <p className="text-xs text-muted">dikurangi {rp(row.creditedAmount)}</p>}</> }, { label: 'Jatuh tempo', render: (row) => fd(row.dueDate.slice(0, 10), true) },
           { label: 'Status', render: (row) => <Chip color={FINANCE_COLORS[row.status] ?? '--gry'}>{INVOICE_STATUS[row.status] ?? row.status}</Chip> },
-          { label: 'Aksi', render: (row) => can('payment.record') && payableAmount(row) > 0 && <button className="btn s p" onClick={() => setInvoice(row)}>Catat pembayaran</button> },
+          { label: 'Aksi', render: (row) => payableAmount(row) > 0 && <div className="flex flex-wrap gap-2">{can('payment.record') && <button className="btn s p" onClick={() => setInvoice(row)}>Catat pembayaran</button>}{can('ar.adjust') && row.type !== 'DEPOSIT' && <button className="btn s" onClick={() => setAdjusting({ id: row.id, number: row.number, source: 'RENT', remaining: payableAmount(row) })}>Kurangi tagihan</button>}</div> },
         ]} />
         {invoices.pages}
       </QueryState></Card>
@@ -67,6 +69,7 @@ export function FinancePage() {
         {payments.pages}
       </QueryState></Card>
     </div>
+    {adjusting && <AdjustDialog target={adjusting} onClose={() => setAdjusting(undefined)} />}
     {charging && <ManualChargeDialog onClose={() => setCharging(false)} />}
     {voiding && <VoidPaymentDialog payment={voiding} onClose={() => setVoiding(undefined)} />}
     {invoice && <RecordPaymentDialog invoices={[invoice]} onClose={() => setInvoice(undefined)} />}
