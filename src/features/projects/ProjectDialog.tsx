@@ -75,7 +75,7 @@ function Body({ project, options }: { project: ProjectDetail; options?: Options 
       <p className="text-sm text-muted">{label}</p><p className="text-lg font-bold tabular-nums" style={amount < 0 ? { color: 'var(--red)' } : undefined}>{rp(amount)}</p></div>)}</div>
 
     <Facts rows={[
-      ['Lokasi', [project.unitNumber ? `Unit ${project.unitNumber}` : project.area, project.propertyName].filter(Boolean).join(', ')], ['Jenis', PROJECT_TYPES[project.type]], ['Biaya dicatat', TREATMENTS[project.treatment]], ['Dibiayai dari', FUNDS[project.fundedBy]],
+      ['Lokasi', [project.unitNumber ? `Unit ${project.unitNumber}` : project.area, project.propertyName].filter(Boolean).join(', ')], ['Jenis', PROJECT_TYPES[project.type]], ['Biaya dicatat', TREATMENTS[project.treatment]], ['Dibiayai dari', FUNDS[project.fundedBy]], ['Ditanggung', project.chargeToOwner && 'Pemilik unit'],
       ['Rencana', `${fd(project.plannedStart, true)} – ${fd(project.plannedEnd, true)}`], ['Dikerjakan', project.actualStart && `${fd(project.actualStart, true)} – ${project.actualEnd ? fd(project.actualEnd, true) : 'sekarang'}`],
       ['Kontraktor', project.contractorName], ['Retensi', project.retentionPct > 0 && `${project.retentionPct}%, cair ${project.maintenanceDays} hari setelah selesai`], ['Unit ditutup', project.blockUnit && 'Ya, selama pengerjaan'],
       ['Progres', `${project.progressPct}%`], ['Dibuat', name(project.createdBy)], ['Disetujui', project.approvedBy && name(project.approvedBy)], ['Catatan', project.notes],

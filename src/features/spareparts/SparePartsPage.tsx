@@ -141,8 +141,9 @@ function PartDialog({ part, options, onClose }: { part: Part; options?: Options;
   const moves = useResource<Movement[]>(`/spare-parts/${part.id}/movements`);
   const [type, setType] = useState<'IN' | 'OUT' | 'ADJUSTMENT'>('IN');
   const [projectId, setProjectId] = useState('');
+  const [unitId, setUnitId] = useState('');
   const projects = options?.projects.filter((row) => row.propertyId === part.propertyId && row.book === part.book) ?? [];
-  const stock = useWrite((form: FormData) => post(`/spare-parts/${part.id}/stock`, type === 'IN' ? { type, qty: NumberField(form, 'qty'), unitCost: NumberField(form, 'unitCost'), reason: Text(form, 'reason') } : type === 'OUT' ? { type, qty: NumberField(form, 'qty'), unitId: !projectId && Text(form, 'unitId') || undefined, projectId: projectId || undefined, reason: Text(form, 'reason') } : { type, counted: NumberField(form, 'qty'), reason: Text(form, 'reason') }), () => toast('Stok diperbarui'));
+  const stock = useWrite((form: FormData) => post(`/spare-parts/${part.id}/stock`, type === 'IN' ? { type, qty: NumberField(form, 'qty'), unitCost: NumberField(form, 'unitCost'), reason: Text(form, 'reason') } : type === 'OUT' ? { type, qty: NumberField(form, 'qty'), unitId: !projectId && Text(form, 'unitId') || undefined, projectId: projectId || undefined, chargeToOwner: form.has('toOwner'), reason: Text(form, 'reason') } : { type, counted: NumberField(form, 'qty'), reason: Text(form, 'reason') }), () => toast('Stok diperbarui'));
   const edit = useWrite((form: FormData) => patch(`/spare-parts/${part.id}`, { minStock: NumberField(form, 'minStock'), unitCost: NumberField(form, 'unitCost') }), () => toast('Data barang disimpan'));
   const retire = useWrite(() => patch(`/spare-parts/${part.id}`, { isActive: false }), () => { toast('Barang tidak ditawarkan lagi'); onClose(); });
   return <Modal open wide title={part.name} description={`${part.sku} · ${part.propertyName} · stok ${part.stockQty} ${part.unit}`} onClose={onClose}>
@@ -153,7 +154,8 @@ function PartDialog({ part, options, onClose }: { part: Part; options?: Options;
           <label>{type === 'IN' ? 'Jumlah masuk' : type === 'OUT' ? 'Jumlah dipakai' : 'Jumlah hasil hitung'}<input name="qty" type="number" required min={type === 'ADJUSTMENT' ? 0 : 0.01} max={type === 'OUT' ? part.stockQty : undefined} step="0.01" /></label>
           {type === 'IN' && <label>Harga satuan (Rp)<input name="unitCost" type="number" required min={0} defaultValue={part.unitCost} /></label>}
           {type === 'OUT' && projects.length > 0 && <label>Untuk proyek<select value={projectId} onChange={(event) => setProjectId(event.target.value)}><option value="">Bukan untuk proyek</option>{projects.map((row) => <option key={row.id} value={row.id}>{row.number} · {row.name}</option>)}</select></label>}
-          {type === 'OUT' && !projectId && <label>Untuk unit<select name="unitId" defaultValue=""><option value="">Area umum</option>{options?.units.filter((unit) => unit.propertyId === part.propertyId).map((unit) => <option key={unit.id} value={unit.id}>{unit.number}</option>)}</select></label>}
+          {type === 'OUT' && !projectId && <label>Untuk unit<select name="unitId" value={unitId} onChange={(event) => setUnitId(event.target.value)}><option value="">Area umum</option>{options?.units.filter((unit) => unit.propertyId === part.propertyId).map((unit) => <option key={unit.id} value={unit.id}>{unit.number}</option>)}</select></label>}
+          {type === 'OUT' && !projectId && unitId && part.book === 'OPERATOR' && <label className="flex items-center md:col-span-2"><input name="toOwner" type="checkbox" />Ditanggung pemilik unit (dipotong dari bagi hasilnya)</label>}
           <label>Keterangan<input name="reason" required={type !== 'IN'} minLength={type === 'IN' ? undefined : 3} maxLength={200} placeholder={type === 'IN' ? 'Nomor nota' : type === 'OUT' ? 'Mis. ganti lampu koridor' : 'Alasan selisih'} /></label>
         </Form>
         <Form onSubmit={(form) => edit.mutate(form)} pending={edit.isPending} error={edit.error ?? retire.error} action="Simpan data">

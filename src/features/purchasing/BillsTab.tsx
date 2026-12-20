@@ -14,7 +14,7 @@ import { EXPENSE_CATEGORIES } from '@/features/building/labels';
 import type { OrderDetail } from './OrdersTab';
 import type { Vendor } from './VendorsTab';
 import { includedTax, taxOn, useTaxCodes } from '@/features/accounting/tax';
-import { BILL_STATUS, BookSelect, canDefer, COLORS, Decide, Facts, lineBody, LinesEditor, lineTotal, newLine, PayFields, payBody, PURPOSES, ReasonDialog, useOptions, WHT, type Ask, type Options } from './shared';
+import { BILL_STATUS, BookSelect, canCharge, canDefer, COLORS, Decide, Facts, lineBody, LinesEditor, lineTotal, newLine, PayFields, payBody, PURPOSES, ReasonDialog, useOptions, WHT, type Ask, type Options } from './shared';
 
 export type Bill = {
   id: string; number: string; kind: string; vendorId: string; vendorName: string; poNumber: string | null; book: string; vendorInvoiceNo: string | null; billDate: string; dueDate: string; total: number; paidAmount: number; remaining: number;
@@ -128,7 +128,7 @@ export function BillForm({ options, po, onDone }: { options: Options; po?: Order
   const save = useWrite(async (form: FormData) => {
     const lines: { amount: number }[] = [
       ...open.filter((line) => Number(rows[line.id]!.qty) > 0).map((line) => ({ poLineId: line.id, description: line.description, qty: Number(rows[line.id]!.qty), amount: Number(rows[line.id]!.amount), prepaidMonths: Number(rows[line.id]!.months) || undefined })),
-      ...extra.map((line) => { const { itemKind: _kind, ...body } = lineBody(line, []); return { ...body, qty: 1, amount: Number(line.price), prepaidMonths: (canDefer(line) && Number(line.months)) || undefined }; }),
+      ...extra.map((line) => { const { itemKind: _kind, ...body } = lineBody(line, []); return { ...body, qty: 1, amount: Number(line.price), prepaidMonths: (canDefer(line) && Number(line.months)) || undefined, chargeToOwner: canCharge(line, book) && line.toOwner }; }),
     ];
     // PPN dibagi ke baris menurut nilainya, tanpa selisih pembulatan.
     let before = 0;

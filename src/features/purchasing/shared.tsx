@@ -32,11 +32,13 @@ export const COLORS: Record<string, string> = {
   POSTED: '--amb', PARTIALLY_PAID: '--blu', PAID: '--grn', DISBURSED: '--blu', SETTLED: '--grn', REJECTED: '--red', CANCELLED: '--gry', VOIDED: '--gry',
 };
 
-export interface Line { key: number; itemKind: string; sparePartId: string; assetCategory: string; expenseCategory: string; unitId: string; projectId: string; fundedBy: string; description: string; qty: string; price: string; months: string }
+export interface Line { key: number; itemKind: string; sparePartId: string; assetCategory: string; expenseCategory: string; unitId: string; projectId: string; fundedBy: string; description: string; qty: string; price: string; months: string; toOwner: boolean }
 let seq = 0;
-export const newLine = (data: Partial<Line> = {}): Line => ({ key: ++seq, itemKind: 'INVENTORY', sparePartId: '', assetCategory: '', expenseCategory: '', unitId: '', projectId: '', fundedBy: 'OPERATING', description: '', qty: '1', price: '', months: '', ...data });
+export const newLine = (data: Partial<Line> = {}): Line => ({ key: ++seq, itemKind: 'INVENTORY', sparePartId: '', assetCategory: '', expenseCategory: '', unitId: '', projectId: '', fundedBy: 'OPERATING', description: '', qty: '1', price: '', months: '', toOwner: false, ...data });
 /** Biaya operasional boleh dibagi ke beberapa bulan (biaya dibayar di muka). */
 export const canDefer = (line: { itemKind: string; fundedBy: string }) => line.itemKind === 'EXPENSE' && line.fundedBy !== 'SINKING_FUND';
+/** Biaya biasa di satu unit, buku Operator, boleh ditagihkan ke pemilik unitnya. */
+export const canCharge = (line: { itemKind: string; unitId: string; fundedBy: string; months?: string }, book: string) => line.itemKind === 'EXPENSE' && !!line.unitId && line.fundedBy !== 'SINKING_FUND' && book === 'OPERATOR' && !line.months;
 /** Nilai baris. `total` = harga yang diisi adalah jumlah nota, bukan harga satuan. */
 export const lineTotal = (line: Line, total = false) => Math.round(Number(line.price || 0) * (total ? 1 : Number(line.qty || 0)));
 /** Baris untuk API; isian jenis lain tidak dikirim. */
@@ -93,6 +95,7 @@ export function LinesEditor({ lines, onChange, options, propertyId, book, kinds:
       {!(total && ['EXPENSE', 'PROJECT'].includes(line.itemKind)) && <label>Jumlah<input type="number" required min={line.itemKind === 'ASSET' ? 1 : 0.01} step={line.itemKind === 'ASSET' ? 1 : 0.01} value={line.qty} onChange={(event) => set(line.key, { qty: event.target.value })} /></label>}
       <label>{total ? 'Total harga (Rp)' : 'Harga satuan (Rp)'}<input type="number" required min={total ? 1 : 0} value={line.price} onChange={(event) => set(line.key, { price: event.target.value })} /></label>
       {total && allowed.includes('EXPENSE') && canDefer(line) && <label>Untuk berapa bulan<input type="number" min={2} max={120} placeholder="Kosongkan bila hanya bulan ini" value={line.months} onChange={(event) => set(line.key, { months: event.target.value })} /></label>}
+      {total && allowed.includes('EXPENSE') && canCharge(line, book) && <label className="flex items-center md:col-span-2"><input type="checkbox" checked={line.toOwner} onChange={(event) => set(line.key, { toOwner: event.target.checked })} />Ditanggung pemilik unit (dipotong dari bagi hasilnya)</label>}
       {line.itemKind === 'EXPENSE' && allowed.includes('ASSET') && ['SUPPLIES', 'OTHER'].includes(line.expenseCategory) && Number(line.price) >= options.assets.capitalizeAbove && <p className="text-sm text-muted md:col-span-2">Kalau barangnya dipakai lebih dari setahun, pilih jenis Aset / furnitur supaya punya kartu dan disusutkan.</p>}
     </div>)}
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -111,7 +114,7 @@ export function BookSelect({ options, value, onChange }: { options: Options; val
 }
 
 /** Tanggal, cara bayar, rekening, dan referensi. Rekening hanya tampil bila akuntansi aktif. */
-export function PayFields({ options, defaultMethod = 'BANK_TRANSFER' }: { options: Options; defaultMethod?: string }) {
+export function PayFields({ options, defaultMethod = 'BANK_TRANSFER' }: { options: Pick<Options, 'cash' | 'today'>; defaultMethod?: string }) {
   const [method, setMethod] = useState(defaultMethod);
   const sources = options.cash.filter((row) => ['CASH', 'PETTY_CASH'].includes(row.kind) === (method === 'CASH'));
   return <>

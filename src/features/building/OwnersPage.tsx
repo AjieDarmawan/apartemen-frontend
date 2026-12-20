@@ -19,7 +19,7 @@ import { BILL_STATUS, monthLabel } from './labels';
 
 type Owner = {
   id: string; name: string; phone: string; email: string | null; address: string | null; taxNumber: string | null; bankAccount: string | null; notes: string | null;
-  isActive: boolean; units: string[]; outstanding: number;
+  isActive: boolean; isCompany: boolean; units: string[]; outstanding: number;
 };
 type OwnerDetail = Owner & {
   ownerships: { id: string; unitId: string; unitNumber: string; startDate: string; endDate: string | null; notes: string | null }[];
@@ -52,9 +52,10 @@ function OwnerFields({ owner }: { owner?: Owner }) {
     <label className="md:col-span-2">Alamat surat-menyurat<input name="address" maxLength={300} defaultValue={owner?.address ?? ''} /></label>
     <label>Rekening bank<input name="bankAccount" maxLength={120} placeholder="BCA 123456789 a.n. …" defaultValue={owner?.bankAccount ?? ''} /></label>
     <label>Catatan<input name="notes" maxLength={500} defaultValue={owner?.notes ?? ''} /></label>
+    <label className="flex items-center md:col-span-2"><input name="isCompany" type="checkbox" defaultChecked={owner?.isCompany} />Ini perusahaan sendiri: iurannya jadi beban operator, tanpa bagi hasil</label>
   </>;
 }
-const ownerInput = (form: FormData) => Object.fromEntries(['name', 'phone', 'email', 'taxNumber', 'address', 'bankAccount', 'notes'].map((field) => [field, Text(form, field)]));
+const ownerInput = (form: FormData) => ({ isCompany: form.has('isCompany'), ...Object.fromEntries(['name', 'phone', 'email', 'taxNumber', 'address', 'bankAccount', 'notes'].map((field) => [field, Text(form, field)])) });
 
 function OwnersTab() {
   const { can } = useAuth();
@@ -77,7 +78,7 @@ function OwnersTab() {
       <ListFilters filters={filters} search="Nama, telepon, atau email" status={{ 1: 'Aktif', 0: 'Nonaktif' }} statusAll="Semua" period={false} />
       <QueryState pending={list.result.isPending} error={list.result.error}>
         <DataTable rows={list.result.data?.data ?? []} empty="Belum ada pemilik" columns={[
-          { label: 'Pemilik', render: (row) => <><b>{row.name}</b>{!row.isActive && <> <Chip color="--gry">Nonaktif</Chip></>}<p className="text-xs text-muted">{[row.phone, row.email].filter(Boolean).join(' · ')}</p></> },
+          { label: 'Pemilik', render: (row) => <><b>{row.name}</b>{!row.isActive && <> <Chip color="--gry">Nonaktif</Chip></>}{row.isCompany && <> <Chip color="--blu">Perusahaan sendiri</Chip></>}<p className="text-xs text-muted">{[row.phone, row.email].filter(Boolean).join(' · ')}</p></> },
           { label: 'Unit dimiliki', render: (row) => row.units.length ? row.units.join(', ') : <span className="text-muted">—</span> },
           { label: 'Iuran belum dibayar', render: (row) => row.outstanding ? <b className="text-danger">{rp(row.outstanding)}</b> : <span className="text-muted">Tidak ada</span> },
           { label: 'Aksi', render: (row) => <button className="btn s" onClick={() => setOpen(row.id)}>Detail</button> },

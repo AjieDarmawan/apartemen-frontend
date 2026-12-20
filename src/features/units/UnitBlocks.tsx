@@ -11,7 +11,7 @@ export function UnitBlocks({ id }: { id: string }) {
   const path = `/units/${id}/blocks`;
   const query = useResource<Block[]>(path);
   const add = useWrite((form: FormData) => post(path, {
-    startDate: Text(form, 'start'), endDate: Text(form, 'end'), reason: Text(form, 'reason'),
+    startDate: Text(form, 'start'), endDate: Text(form, 'end'), reason: Text(form, 'reason'), ownerUse: form.has('ownerUse'),
   }));
   const remove = useWrite((blockId: string) => post(`${path}/${blockId}/cancel`));
 
@@ -29,6 +29,7 @@ export function UnitBlocks({ id }: { id: string }) {
       <label>Mulai<input name="start" type="date" required /></label>
       <label>Selesai (eksklusif)<input name="end" type="date" required /></label>
       <label className="md:col-span-2">Alasan<input name="reason" required minLength={3} maxLength={300} /></label>
+      <label className="flex items-center md:col-span-2"><input name="ownerUse" type="checkbox" />Dipakai pemilik unit sendiri (mengurangi jatah malamnya)</label>
     </Form>}
   </section>;
 }

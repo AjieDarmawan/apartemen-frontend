@@ -21,12 +21,14 @@ export function ProjectForm({ options, project, onDone }: { options: Options; pr
   const [unitId, setUnitId] = useState(project?.unitId ?? '');
   const [fundedBy, setFundedBy] = useState(project?.fundedBy ?? 'OPERATING');
   const [book, setBook] = useState(project?.book ?? options.books[0] ?? 'OPERATOR');
+  const [treatment, setTreatment] = useState(project?.treatment ?? 'CAPITALIZE');
+  const chargeable = !!unitId && treatment === 'EXPENSE' && fundedBy === 'OPERATING' && book === 'OPERATOR';
   const [start, setStart] = useState(project?.plannedStart ?? options.today);
   const [budget, setBudget] = useState(() => project?.budgetLines.map((line) => row({ ...line, amount: String(line.amount) })) ?? [row()]);
   const set = (key: string, change: Partial<Row>) => setBudget(budget.map((item) => (item.key === key ? { ...item, ...change } : item)));
   const save = useWrite(async (form: FormData) => {
     const input = {
-      name: Text(form, 'name'), propertyId, unitId: unitId || null, area: unitId ? undefined : Text(form, 'area') || undefined, type: Text(form, 'type'), treatment: Text(form, 'treatment'), fundedBy, book: fundedBy === 'SINKING_FUND' ? undefined : book,
+      name: Text(form, 'name'), propertyId, unitId: unitId || null, area: unitId ? undefined : Text(form, 'area') || undefined, type: Text(form, 'type'), treatment, fundedBy, chargeToOwner: chargeable && form.has('chargeToOwner'), book: fundedBy === 'SINKING_FUND' ? undefined : book,
       contractorVendorId: Text(form, 'contractorVendorId') || null, plannedStart: start, plannedEnd: Text(form, 'plannedEnd'), blockUnit: !!unitId && form.has('blockUnit'),
       retentionPct: NumberField(form, 'retentionPct') || 0, maintenanceDays: NumberField(form, 'maintenanceDays') || 0, notes: Text(form, 'notes') || undefined,
       budget: budget.map((item) => ({ category: item.category, description: item.description.trim(), amount: Number(item.amount) })),
@@ -37,11 +39,12 @@ export function ProjectForm({ options, project, onDone }: { options: Options; pr
   return <QueryState pending={vendors.isPending} error={vendors.error}><Form onSubmit={(form) => save.mutate(form)} pending={save.isPending} error={save.error} action={project ? 'Simpan perubahan' : 'Simpan draf'}>
     <label className="md:col-span-2">Nama proyek<input name="name" required minLength={3} maxLength={120} defaultValue={project?.name} placeholder="Mis. Renovasi kamar mandi A-1205" /></label>
     <label>Jenis<select name="type" defaultValue={project?.type ?? 'RENOVATION'}>{Object.entries(PROJECT_TYPES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-    <label>Biayanya dicatat<select name="treatment" defaultValue={project?.treatment ?? 'CAPITALIZE'}>{Object.entries(TREATMENTS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+    <label>Biayanya dicatat<select value={treatment} onChange={(event) => setTreatment(event.target.value)}>{Object.entries(TREATMENTS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
     {options.properties.length > 1 && <label className="md:col-span-2">Properti<select value={propertyId} onChange={(event) => { setPropertyId(event.target.value); setUnitId(''); }}>{options.properties.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
     <label>Dikerjakan di<select value={unitId} onChange={(event) => setUnitId(event.target.value)}><option value="">Area bersama</option>{options.units.filter((unit) => unit.propertyId === propertyId).map((unit) => <option key={unit.id} value={unit.id}>Unit {unit.number}</option>)}</select></label>
     {!unitId ? <label>Nama area<input name="area" required maxLength={150} defaultValue={project?.area ?? ''} placeholder="Mis. Lobi lantai dasar" /></label>
       : <label className="flex items-center"><input name="blockUnit" type="checkbox" defaultChecked={project?.blockUnit ?? true} />Tutup unit dari penyewaan selama pengerjaan</label>}
+    {chargeable && <label className="flex items-center md:col-span-2"><input name="chargeToOwner" type="checkbox" defaultChecked={project?.chargeToOwner} />Ditanggung pemilik unit: biayanya ditagihkan ke pemilik saat proyek selesai</label>}
     <label>Rencana mulai<input type="date" required value={start} onChange={(event) => setStart(event.target.value)} /></label>
     <label>Rencana selesai<input name="plannedEnd" type="date" required min={start} defaultValue={project?.plannedEnd} /></label>
     <label>Dibiayai dari<select value={fundedBy} onChange={(event) => setFundedBy(event.target.value)}>{Object.entries(FUNDS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>

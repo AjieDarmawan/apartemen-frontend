@@ -37,6 +37,7 @@ export const SOURCE_TYPES: Record<string, string> = {
   RECEIVABLE_ADJUSTMENT: 'Nota kredit & hapus piutang', ALLOWANCE: 'Cadangan piutang', PREPAID: 'Biaya dibayar di muka', PREPAID_AMORTIZATION: 'Pembebanan biaya dibayar di muka',
   RECURRING: 'Jurnal berulang', BANK_STATEMENT: 'Mutasi bank', FISCAL_YEAR: 'Penutup tahun buku',
   ASSET: 'Aset', ASSET_CHANGE: 'Perubahan nilai aset', DEPRECIATION: 'Penyusutan', PROJECT: 'Proyek', ALLOCATION: 'Alokasi biaya',
+  OWNER_CHARGE: 'Tagihan ke pemilik unit', OWNER_CHARGE_SETTLEMENT: 'Pelunasan tagihan pemilik', OWNER_STATEMENT: 'Bagi hasil pemilik', OWNER_PAYOUT: 'Pembayaran bagi hasil',
 };
 
 export const FLOW_GROUPS: Record<string, string> = { OPERATING: 'Operasi', INVESTING: 'Investasi', FINANCING: 'Pendanaan' };

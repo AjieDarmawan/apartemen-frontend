@@ -10,13 +10,13 @@ import { ListFilters, useFilters } from '@/components/ListFilters';
 import { post } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fd, rp } from '@/lib/format';
-import { BookSelect, COLORS, Decide, Facts, ITEM_KINDS, lineBody, LinesEditor, newLine, onDay, PayFields, payBody, ReasonDialog, useOptions, type Ask, type Options } from '@/features/purchasing/shared';
+import { BookSelect, canCharge, COLORS, Decide, Facts, ITEM_KINDS, lineBody, LinesEditor, newLine, onDay, PayFields, payBody, ReasonDialog, useOptions, type Ask, type Options } from '@/features/purchasing/shared';
 
 const ADVANCE_STATUS: Record<string, string> = { REQUESTED: 'Menunggu persetujuan', APPROVED: 'Siap dicairkan', DISBURSED: 'Belum dipertanggungjawabkan', SETTLED: 'Selesai', REJECTED: 'Ditolak', CANCELLED: 'Dibatalkan' };
 const NOTE_STATUS: Record<string, string> = { SUBMITTED: 'Menunggu diperiksa', APPROVED: 'Disetujui', REJECTED: 'Ditolak' };
 type Advance = { id: string; number: string; userId: string; userName: string | null; purpose: string; amount: number; propertyId: string | null; book: string; status: string; dueDate: string | null; remaining: number; late: boolean; pendingSettlement: boolean; settledAmount: number; returnedAmount: number; decisionNote: string | null; createdAt: string };
 type Note = { id: string; number: string; advanceNumber: string | null; userId: string; userName: string | null; spentDate: string; total: number; reimburseAmount: number; reimbursedAmount: number; status: string; decisionNote: string | null; items: string };
-type NoteDetail = Omit<Note, 'items'> & { notes: string | null; receipts: number; decidedByName: string | null; advance: { number: string; remaining: number } | null; lines: { id: string; itemKind: string; description: string; qty: number; amount: number; unitNumber: string | null; projectNumber: string | null; fundedBy: string }[] };
+type NoteDetail = Omit<Note, 'items'> & { notes: string | null; receipts: number; decidedByName: string | null; advance: { number: string; remaining: number } | null; lines: { id: string; itemKind: string; description: string; qty: number; amount: number; unitNumber: string | null; projectNumber: string | null; fundedBy: string; chargeToOwner: boolean }[] };
 
 /** Kasbon (uang muka belanja karyawan) dan nota belanja yang diganti perusahaan. */
 export function AdvancesPage() {
@@ -102,7 +102,7 @@ function NoteForm({ options, advance, onDone }: { options: Options; advance?: Ad
   const save = useWrite(async (form: FormData) => {
     const { data } = await post<{ id: string; number: string }>('/settlements', {
       advanceId: advance?.id, propertyId: propertyId || undefined, book: advance ? undefined : book, spentDate: Text(form, 'spentDate'), notes: Text(form, 'notes') || undefined, clientRef: ref,
-      lines: lines.map((line) => ({ ...lineBody(line, options.parts), amount: Number(line.price) })),
+      lines: lines.map((line) => ({ ...lineBody(line, options.parts), amount: Number(line.price), chargeToOwner: canCharge({ ...line, months: '' }, book) && line.toOwner })),
     });
     try {
       for (const file of form.getAll('receipts')) if (file instanceof File && file.size) await uploadAttachment({ ownerType: 'ADVANCE', ownerId: data.id }, 'RECEIPT', file);
@@ -158,7 +158,7 @@ function NoteDialog({ id, onClose }: { id: string; onClose: () => void }) {
   return <Modal open wide title={row ? `${row.number} · ${row.userName}` : 'Nota'} description={row && `${row.advance ? `Kasbon ${row.advance.number}` : 'Reimburse'} · ${fd(row.spentDate, true)}`} onClose={onClose}>
     <QueryState pending={detail.isPending} error={detail.error}>{row && <div className="space-y-5">
       <Chip color={row.status === 'APPROVED' ? '--grn' : COLORS[row.status]!}>{NOTE_STATUS[row.status]}</Chip>
-      <DataTable rows={row.lines} columns={[{ label: 'Belanja', render: (line) => <>{line.description}<p className="text-xs text-muted">{[ITEM_KINDS[line.itemKind], line.unitNumber && `unit ${line.unitNumber}`, line.projectNumber && `proyek ${line.projectNumber}`, line.fundedBy === 'SINKING_FUND' && 'dana cadangan'].filter(Boolean).join(' · ')}</p></> }, { label: 'Jumlah', render: (line) => line.qty }, { label: 'Harga', render: (line) => <b className="tabular-nums">{rp(line.amount)}</b> }]} />
+      <DataTable rows={row.lines} columns={[{ label: 'Belanja', render: (line) => <>{line.description}<p className="text-xs text-muted">{[ITEM_KINDS[line.itemKind], line.unitNumber && `unit ${line.unitNumber}`, line.projectNumber && `proyek ${line.projectNumber}`, line.fundedBy === 'SINKING_FUND' && 'dana cadangan', line.chargeToOwner && 'ditanggung pemilik'].filter(Boolean).join(' · ')}</p></> }, { label: 'Jumlah', render: (line) => line.qty }, { label: 'Harga', render: (line) => <b className="tabular-nums">{rp(line.amount)}</b> }]} />
       <Facts rows={[['Total nota', <b key="t">{rp(row.total)}</b>], ['Sisa kasbon', row.status === 'SUBMITTED' && row.advance && rp(row.advance.remaining)], ['Diganti perusahaan', row.reimburseAmount > 0 && rp(row.reimburseAmount)], ['Diputuskan oleh', row.decidedByName], ['Catatan', row.notes], ['Alasan', row.decisionNote]]} />
       <Attachments ownerType="ADVANCE" ownerId={id} readOnly={row.status !== 'SUBMITTED' || row.userId !== user?.id} heading="Foto nota" />
       {row.status === 'SUBMITTED' && row.userId !== user?.id && can('advance.approve') && <Decide path={`/settlements/${id}/decide`} approve="Setujui nota" onDone={onClose} note={!row.receipts ? <p className="text-sm text-[var(--red)]">Belum ada foto nota.</p> : undefined} />}

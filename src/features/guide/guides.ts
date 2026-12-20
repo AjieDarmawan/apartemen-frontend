@@ -672,6 +672,7 @@ export const GUIDES: Record<string, Guide> = {
     ],
     tips: [
       { text: 'Unit tanpa pemilik dianggap milik pengelola dan tidak ditagih iuran.' },
+      { text: 'Unit milik perusahaan sendiri? Centang [Ini perusahaan sendiri] di data pemiliknya. Iurannya langsung jadi beban operator.' },
       { text: 'Pemilik yang masih memiliki unit tidak bisa dinonaktifkan; akhiri dulu kepemilikannya.' },
     ],
     next: ['/iuran'],
@@ -809,6 +810,30 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Deposit tidak bisa dikurangi dengan nota kredit. Batalkan atau ubah lewat bookingnya.' },
     ],
     next: ['/pembayaran', '/iuran'],
+  },
+  '/bagi-hasil': {
+    title: 'Bagi hasil pemilik',
+    purpose: 'Menghitung dan membayar bagian pemilik dari unit yang Anda sewakan.',
+    steps: [
+      { text: 'Di tab [Perjanjian], klik [Buat perjanjian], pilih unit dan skemanya. Simulasi memperlihatkan hasilnya bila dipakai di bulan-bulan terakhir.', need: ['owner.share.manage'] },
+      { text: 'Buka drafnya, periksa, lalu klik [Aktifkan].', need: ['owner.share.approve'] },
+      { text: 'Draf laporan dibuat otomatis tiap awal bulan. Buka tiap laporan, klik barisnya untuk melihat jurnal asalnya, lalu klik [Sudah diperiksa].', need: ['owner.share.manage'] },
+      { text: 'Periksa laporan yang menunggu persetujuan, lalu klik [Setujui]. Pemilik langsung bisa melihatnya.', need: ['owner.share.approve'] },
+      { text: 'Di tab [Pembayaran], unduh [Daftar transfer (CSV)], transfer dari bank, lalu klik [Bayar] di tiap pemilik.', need: ['owner.share.pay'] },
+      { text: 'Biaya yang ditanggung pemilik: centang [Ditanggung pemilik unit] saat mencatat pengeluaran, tagihan vendor, nota kasbon, atau barang keluar gudang.' },
+    ],
+    statuses: [
+      { label: 'Draf', color: '--gry', meaning: 'Baru dihitung. Masih bisa dihitung ulang atau diberi penyesuaian.' },
+      { label: 'Menunggu persetujuan', color: '--amb', meaning: 'Sudah diperiksa, menunggu orang lain menyetujui.' },
+      { label: 'Siap dibayar', color: '--blu', meaning: 'Sudah disetujui, uangnya belum ditransfer.' },
+      { label: 'Selesai', color: '--grn', meaning: 'Sudah dibayar, atau tidak ada yang perlu dibayar.' },
+    ],
+    tips: [
+      { text: 'Yang memeriksa tidak bisa menyetujui laporan yang sama.' },
+      { text: 'Biaya bulan lalu yang baru dicatat setelah laporannya disetujui otomatis masuk sebagai koreksi di laporan berikutnya.' },
+      { text: 'Laporan yang salah dan sudah disetujui bisa dibatalkan selama belum dibayar, mulai dari bulan terakhir.', need: ['owner.share.approve'] },
+    ],
+    next: ['/pemilik', '/iuran'],
   },
   '/anggaran': {
     title: 'Anggaran',

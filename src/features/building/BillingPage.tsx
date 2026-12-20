@@ -15,7 +15,7 @@ import { todayIn } from '@/lib/period';
 import { fd, rp } from '@/lib/format';
 import { FINANCE_COLORS, PAYMENT_METHODS } from '@/features/finance/labels';
 import { useReceiveMethods } from '@/features/finance/useStaffSettings';
-import { BILL_STATUS, DRAFT_STATE, FEE_KINDS, monthLabel, shiftMonth } from './labels';
+import { BILL_STATUS, CASHLESS, DRAFT_STATE, FEE_KINDS, monthLabel, shiftMonth } from './labels';
 import { MetersTab } from './MetersTab';
 import { AdjustDialog } from '@/features/receivables/AdjustDialog';
 import { RatesTab } from './RatesTab';
@@ -281,11 +281,11 @@ function BillDialog({ id, onClose }: { id: string; onClose: () => void }) {
           <DataTable rows={data.payments} empty="Belum ada pembayaran" columns={[
             { label: 'Kwitansi', render: (row) => <><b className={row.status === 'VOIDED' ? 'line-through' : ''}>{row.receiptNumber}</b><p className="text-xs text-muted">{row.reference}</p></> },
             { label: 'Tanggal', render: (row) => <>{fd(row.paidAt, true)}<p className="text-xs text-muted">{row.recordedByName}</p></> },
-            { label: 'Jumlah', render: (row) => <>{rp(row.amount)}<p className="text-xs text-muted">{PAYMENT_METHODS[row.method] ?? row.method}</p></> },
+            { label: 'Jumlah', render: (row) => <>{rp(row.amount)}<p className="text-xs text-muted">{PAYMENT_METHODS[row.method] ?? CASHLESS[row.method] ?? row.method}</p></> },
             { label: 'Status', render: (row) => row.status === 'VOIDED'
               ? <><Chip color="--gry">Dibatalkan</Chip><p className="text-xs text-muted">{row.voidReason}{row.voidedByName && ` · ${row.voidedByName}`}</p></>
               : <Chip color="--grn">Diterima</Chip> },
-            { label: 'Aksi', render: (row) => row.status === 'POSTED' && can('payment.verify') &&
+            { label: 'Aksi', render: (row) => row.status === 'POSTED' && row.method !== 'OWNER_PAYOUT_OFFSET' && can('payment.verify') &&
               <button className="btn s d" onClick={() => { correct.reset(); setTask({ kind: 'void', paymentId: row.id, receipt: row.receiptNumber }); }}>Batalkan</button> },
           ]} />
         </section>

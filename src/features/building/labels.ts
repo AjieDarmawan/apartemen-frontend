@@ -14,6 +14,8 @@ export const EXPENSE_CATEGORIES: Record<string, string> = {
   SUPPLIES: 'Perlengkapan', TAX: 'Pajak & retribusi', INSURANCE: 'Asuransi', MARKETING: 'Pemasaran', ADMIN: 'Administrasi & bank', OTHER: 'Lain-lain',
 };
 export const EXPENSE_STATUS: Record<string, string> = { POSTED: 'Tercatat', VOIDED: 'Dibatalkan' };
+/** Cara lunas tanpa uang masuk; dibuat sistem, tidak bisa dipilih. */
+export const CASHLESS: Record<string, string> = { OWNER_PAYOUT_OFFSET: 'Dipotong dari bagi hasil', INTERNAL: 'Ditanggung operator', INTERBOOK: 'Ditanggung operator' };
 export const CASH_FLOW: Record<string, string> = { IN: 'Masuk', OUT: 'Keluar' };
 
 /** "2026-12" → "Desember 2026". */

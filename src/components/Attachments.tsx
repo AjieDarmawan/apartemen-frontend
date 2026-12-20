@@ -7,12 +7,12 @@ import { useAuth } from '@/lib/auth';
 import { ErrorState, useToast } from './ui';
 import { useResource, useWrite } from './Workspace';
 
-export type OwnerType = 'GUEST' | 'PROPERTY' | 'UNIT' | 'PAYMENT' | 'COMPANY' | 'COMPLAINT' | 'MAINTENANCE_TICKET' | 'EXPENSE' | 'UNIT_OWNER' | 'INCIDENT' | 'LOST_FOUND' | 'PATROL_SCAN' | 'ASSET' | 'FACILITY' | 'PAYMENT_CLAIM' | 'INSPECTION' | 'STAY' | 'ADVANCE' | 'GOODS_RECEIPT' | 'VENDOR_BILL' | 'PROJECT';
+export type OwnerType = 'GUEST' | 'PROPERTY' | 'UNIT' | 'PAYMENT' | 'COMPANY' | 'COMPLAINT' | 'MAINTENANCE_TICKET' | 'EXPENSE' | 'UNIT_OWNER' | 'INCIDENT' | 'LOST_FOUND' | 'PATROL_SCAN' | 'ASSET' | 'FACILITY' | 'PAYMENT_CLAIM' | 'INSPECTION' | 'STAY' | 'ADVANCE' | 'GOODS_RECEIPT' | 'VENDOR_BILL' | 'PROJECT' | 'OWNER_AGREEMENT';
 type StoredFile = { id: string; category: string; title: string | null; fileName: string; contentType: string; size: number; createdAt: string; previewUrl: string | null };
 
 const CATEGORY_LABEL: Record<string, string> = {
   KTP: 'KTP', PASSPORT: 'Paspor', SIM: 'SIM', KK: 'Kartu keluarga', OTHER: 'Lainnya', DOCUMENT: 'Dokumen', PHOTO: 'Foto', PROOF: 'Bukti bayar', LOGO: 'Logo', BEFORE: 'Foto sebelum', AFTER: 'Foto sesudah',
-  RECEIPT: 'Nota / kuitansi', OWNERSHIP: 'Bukti kepemilikan', ID_CARD: 'KTP pemilik',
+  RECEIPT: 'Nota / kuitansi', OWNERSHIP: 'Bukti kepemilikan', ID_CARD: 'KTP pemilik', CONTRACT: 'Naskah perjanjian',
 };
 const IMAGE = 'image/jpeg,image/png,image/webp';
 const DOCUMENT = `${IMAGE},application/pdf`;
@@ -41,6 +41,7 @@ const RULES: Record<OwnerType, { categories: string[]; manage: string | string[]
   ADVANCE: { categories: ['RECEIPT'], manage: 'advance.request', open: ['advance.request', 'advance.approve', 'advance.disburse', 'accounting.view'], title: 'Foto nota' },
   GOODS_RECEIPT: { categories: ['PHOTO', 'DOCUMENT'], manage: 'purchase.receive', open: ['purchase.receive', 'purchase.order', 'bill.manage'], title: 'Foto barang & surat jalan' },
   PROJECT: { categories: ['PHOTO', 'DOCUMENT'], manage: 'project.manage', open: ['project.manage', 'project.approve', 'bill.manage', 'accounting.view'], title: 'Foto, gambar kerja, dan kontrak' },
+  OWNER_AGREEMENT: { categories: ['CONTRACT'], manage: 'owner.share.manage', open: ['owner.share.manage', 'owner.share.approve', 'owner.share.pay', 'accounting.view'], title: 'Naskah perjanjian' },
   VENDOR_BILL: { categories: ['DOCUMENT'], manage: 'bill.manage', open: ['bill.manage', 'bill.pay', 'purchase.approve', 'accounting.view'], title: 'Tagihan vendor' },
   MAINTENANCE_TICKET: { categories: ['BEFORE', 'AFTER'], manage: 'maintenance.create', open: 'maintenance.create', title: 'Foto sebelum & sesudah perbaikan' },
 };

@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { BookOpen, Boxes, Building2, CalendarCheck, CalendarDays, Car, ChartColumn, HandHelping, ConciergeBell, CreditCard, Database, Gauge, HandCoins, HardHat, LayoutDashboard, Landmark, Receipt, ScrollText, Server, Settings, ShieldCheck, ShoppingCart, Sparkles, UserCog, Users, Wallet, Wrench } from 'lucide-react';
+import { BookOpen, Boxes, Building2, CalendarCheck, CalendarDays, Car, ChartColumn, HandHelping, Handshake, ConciergeBell, CreditCard, Database, Gauge, HandCoins, HardHat, LayoutDashboard, Landmark, Receipt, ScrollText, Server, Settings, ShieldCheck, ShoppingCart, Sparkles, UserCog, Users, Wallet, Wrench } from 'lucide-react';
 import type { Icon3DName } from './Icon3D';
 
 export interface MenuItem {
@@ -15,6 +15,8 @@ export interface MenuEntry {
 }
 /** label kosong = tanpa judul kelompok (mis. Dashboard di paling atas). */
 export interface MenuGroup { label: string; items: MenuEntry[] }
+
+const SHARE = ['owner.share.manage', 'owner.share.approve', 'owner.share.pay', 'accounting.view', 'report.financial'];
 
 /** Pola menu: kelompok → menu utama → submenu. Yang tampil disaring per hak akses user. Notifikasi ada di header. */
 export const TENANT_MENU: MenuGroup[] = [
@@ -80,6 +82,13 @@ export const TENANT_MENU: MenuGroup[] = [
     ] },
     { path: '/proyek', label: 'Proyek & renovasi', icon: 'hammer-and-wrench', glyph: HardHat, anyOf: ['project.manage', 'project.approve', 'accounting.view'] },
     { path: '/kasbon', label: 'Kasbon & reimburse', icon: 'money-bag', glyph: HandCoins, anyOf: ['advance.request', 'advance.approve', 'advance.disburse', 'accounting.view'] },
+    { label: 'Bagi hasil pemilik', icon: 'people-hugging', glyph: Handshake, children: [
+      { path: '/bagi-hasil', label: 'Laporan bulanan', icon: 'receipt', anyOf: SHARE },
+      { path: '/bagi-hasil?tab=perjanjian', label: 'Perjanjian', icon: 'key', anyOf: SHARE },
+      { path: '/bagi-hasil?tab=tagihan', label: 'Tagihan ke pemilik', icon: 'credit-card', anyOf: SHARE },
+      { path: '/bagi-hasil?tab=pembayaran', label: 'Pembayaran ke pemilik', icon: 'money-bag', anyOf: SHARE },
+      { path: '/bagi-hasil?tab=rekap', label: 'Rekap tahunan', icon: 'bar-chart', anyOf: SHARE },
+    ] },
     { label: 'Akuntansi', icon: 'chart-increasing', glyph: BookOpen, children: [
       { path: '/akuntansi', label: 'Jurnal', icon: 'receipt', anyOf: ['accounting.view'] },
       { path: '/akuntansi?tab=kas', label: 'Kas & bank', icon: 'money-bag', anyOf: ['accounting.view'] },

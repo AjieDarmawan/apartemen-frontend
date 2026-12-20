@@ -48,6 +48,8 @@ export const FEATURES: FeatureGroup[] = [
     '/proyek': 'Mengatur renovasi dan perbaikan besar: anggaran, progres, dan biayanya.',
     '/kasbon': 'Mengatur kasbon karyawan, nota belanja, dan reimburse.',
     '/piutang': 'Melihat siapa yang belum bayar dan berapa lama, memberi nota kredit, dan menghapus piutang.',
+    '/bagi-hasil': 'Menghitung bagian pemilik dari unit yang disewakan, menyetujui laporannya, lalu membayarnya.',
+    '/bagi-hasil?tab=perjanjian': 'Mencatat kesepakatan dengan pemilik unit: persen, biaya yang dipotong, dan rekeningnya.',
     '/akuntansi': 'Jurnal, kas & bank, rekonsiliasi bank, jurnal berulang, pajak, dan tutup buku.',
     '/anggaran': 'Menyusun rencana pendapatan dan beban setahun, lalu membandingkannya dengan realisasi.',
     '/laporan-keuangan': 'Laba rugi gedung dan per unit, neraca, arus kas, dan dana cadangan dari jurnal.',
