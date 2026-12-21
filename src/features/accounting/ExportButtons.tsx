@@ -18,7 +18,7 @@ export function ExportButtons({ name, title, subtitle, head, rows }: { name: str
       <tbody>{rows!.map((row, y) => isTitle(row) ? <tr key={y}><td colSpan={head.length}><b>{row[0]}</b></td></tr>
         : <tr key={y}>{head.map((_, x) => { const value = row[x]; const text = typeof value === 'number' ? amount(value) : value; return <td key={x} className={numeric(x) ? 'num' : 'pre'}>{isTotal(row) ? <b>{text}</b> : text}</td>; })}</tr>)}</tbody>
     </table>
-    <p className="foot">Dicetak {new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })} · Angka dalam rupiah; dalam kurung berarti negatif · Dibuat dengan MKASIR Rent</p>
+    <p className="foot">Dicetak {new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })} · Angka dalam rupiah; dalam kurung berarti negatif · Dibuat dengan MKASIR Living</p>
   </article>;
   return <>
     <button className="btn s" disabled={!rows} onClick={() => downloadXlsx(`${name}.xlsx`, [company, title, subtitle].filter(Boolean), head, rows!)}>Unduh Excel</button>

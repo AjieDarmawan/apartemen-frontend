@@ -152,6 +152,7 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Klik [Tambah penyewa], isi nama lengkap dan telepon, lalu [Simpan].', need: ['guest.manage'] },
       { text: 'Setelah tersimpan, unggah foto KTP, paspor, atau identitas lain di dialog yang sama.', need: ['guest.manage'] },
       { text: 'Klik [Ubah] untuk memperbaiki data atau mengganti status.', need: ['guest.manage'] },
+      { text: 'Klik [Perjalanan] untuk melihat riwayat lengkapnya, dari booking pertama sampai sekarang.', need: ['booking.view'] },
     ],
     statuses: [
       { label: 'Calon penyewa', color: '--blu', meaning: 'Terdaftar, belum pernah check-in.' },
@@ -165,6 +166,20 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Ukuran file maksimal 10 MB.', need: ['guest.manage'] },
     ],
     next: ['/booking/baru', '/booking'],
+  },
+  '/penyewa/:id': {
+    title: 'Perjalanan penyewa',
+    purpose: 'Melihat semua yang terjadi pada satu penyewa, dan unit mana saja yang pernah ditempatinya.',
+    steps: [
+      { text: 'Bagian [Unit dan masa sewa] berisi semua bookingnya. Klik nomor unit untuk melihat siapa saja yang pernah tinggal di sana.' },
+      { text: 'Bagian [Perjalanan] mengurutkan kejadian dari yang terbaru. Klik nama kelompok di atasnya untuk menyaring.' },
+      { text: 'Klik kode booking untuk membuka tagihan, deposit, dan kontraknya.' },
+    ],
+    tips: [
+      { text: 'Tamu dan tiket perbaikan dicatat per unit, jadi yang tampil hanya yang terjadi selama orang ini tinggal di unit itu.' },
+      { text: 'Kelompok yang tampil mengikuti izin akun Anda.' },
+    ],
+    next: ['/penyewa', '/booking'],
   },
   '/properti': {
     title: 'Gedung & unit',
@@ -321,7 +336,7 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Isi [Jumlah kunci] dan [Nomor kartu akses]. Kartunya otomatis masuk daftar Kartu akses; pisahkan dengan koma bila lebih dari satu.' },
       { text: 'Catat kondisi barang di unit sebagai pembanding saat check-out.' },
       { text: 'Centang [Identitas sudah diverifikasi], lalu klik [Selesaikan check-in].' },
-      { text: 'Setelah selesai, klik [Undang ke aplikasi], isi email penyewa, lalu [Cetak kode]. Penyewa memasukkan kode itu di aplikasi MKASIR Rent dan membuat kata sandi sendiri.', need: ['resident.manage'] },
+      { text: 'Setelah selesai, klik [Undang ke aplikasi], isi email penyewa, lalu [Cetak kode]. Penyewa memasukkan kode itu di aplikasi MKASIR Living dan membuat kata sandi sendiri.', need: ['resident.manage'] },
     ],
     tips: [
       { text: 'Check-in ditolak bila tanggal sewa belum mulai, syarat pembayaran belum terpenuhi, unit belum siap huni, atau unit masih ditempati.' },
@@ -536,6 +551,7 @@ export const GUIDES: Record<string, Guide> = {
       { text: 'Pilih jam mulai dan selesai, unit penghuni (nama terisi otomatis dari penghuni), dan jumlah orang, lalu simpan.' },
       { text: 'Fasilitas yang perlu persetujuan masuk status Menunggu; SPV/admin mendapat notifikasi dan menyetujui dari [Detail].' },
       { text: 'Fasilitas berbayar: setelah terkonfirmasi, klik [Catat pembayaran]. Kwitansi bernomor otomatis.' },
+      { text: 'Saat orangnya datang, buka [Keluar masuk] lalu klik [Masuk] dan isi jumlahnya (paling cepat 15 menit sebelum jamnya). Klik [Keluar] saat mereka selesai.', need: ['facility.book'] },
       { text: 'Admin mengatur jam buka, slot, kapasitas, tarif, dan penutupan sementara di tab [Daftar fasilitas].' },
     ],
     statuses: [
@@ -546,6 +562,7 @@ export const GUIDES: Record<string, Guide> = {
     ],
     tips: [
       { text: 'Fasilitas eksklusif (meeting room, ballroom) hanya satu pemesan per waktu; fasilitas bersama (kolam, gym) dibatasi total orang.' },
+      { text: 'Jam habis tapi masih ada yang di dalam: petugas dan pemesannya mendapat notifikasi, dan barisnya bertanda merah [Lewat] di [Keluar masuk].' },
       { text: 'Membatalkan reservasi yang sudah dibayar: uang bisa hangus, atau dikembalikan oleh SPV/admin.' },
     ],
     next: ['/pembayaran?tab=pendapatan'],
@@ -1054,5 +1071,5 @@ export const GUIDES: Record<string, Guide> = {
 };
 
 export function guideFor(pathname: string): Guide | undefined {
-  return GUIDES[pathname] ?? (/^\/booking\/[^/]+$/.test(pathname) ? GUIDES['/booking/:id'] : pathname.startsWith('/laporan/') ? GUIDES['/laporan'] : undefined);
+  return GUIDES[pathname] ?? (/^\/(booking|penyewa)\/[^/]+$/.test(pathname) ? GUIDES[pathname.replace(/[^/]+$/, ':id')] : pathname.startsWith('/laporan/') ? GUIDES['/laporan'] : undefined);
 }

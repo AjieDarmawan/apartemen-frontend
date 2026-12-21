@@ -8,9 +8,9 @@ import './globals.css';
 const brandFont = Poppins({ subsets: ['latin'], weight: ['500', '700'], variable: '--font-brand', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: { default: 'MKASIR Rent', template: '%s · MKASIR Rent' },
-  description: 'MKASIR Rent — manajemen sewa apartemen: booking, check-in, pembayaran, dan deposit.',
-  applicationName: 'MKASIR Rent',
+  title: { default: 'MKASIR Living', template: '%s · MKASIR Living' },
+  description: 'MKASIR Living — manajemen sewa apartemen: booking, check-in, pembayaran, dan deposit.',
+  applicationName: 'MKASIR Living',
   icons: { icon: '/brand/logo_mark.png', apple: '/brand/logo_mark.png' },
 };
 

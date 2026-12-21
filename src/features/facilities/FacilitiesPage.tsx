@@ -14,19 +14,21 @@ import type { Unit } from '@/features/bookings/types';
 import { PAYMENT_METHODS } from '@/features/finance/labels';
 import { useReceiveMethods } from '@/features/finance/useStaffSettings';
 import { FacilitiesTab, type Facility } from './FacilitiesTab';
+import { OccupancyTab } from './OccupancyTab';
 import { FACILITY_KINDS, hhmm, minutes, RESERVATION_COLORS, RESERVATION_STATUS } from './labels';
 
 export type Reservation = {
   id: string; code: string; facilityId: string; facility?: { name: string; kind: string }; unitNumber: string | null; reserverName: string; phone: string | null;
   participants: number; purpose: string | null; date: string; startTime: string; endTime: string; status: string; fee: number;
   paidAt: string | null; paymentMethod: string | null; receiptNumber: string | null; refundedAt: string | null; refundMethod: string | null;
+  entered: number; exited: number; enteredAt: string | null; exitedAt: string | null;
   decisionNote: string | null; cancelReason: string | null; createdByName?: string | null; decidedByName?: string | null; paidByName?: string | null; cancelledByName?: string | null;
 };
 type Block = { id: string; startTime: string; endTime: string };
 type ScheduleRow = Facility & { reservations: (Reservation & Block)[]; closures: (Block & { reason: string })[] };
-const TABS = [['', 'Jadwal harian', ''], ['reservasi', 'Reservasi', ''], ['data', 'Daftar fasilitas', 'facility.manage']] as const;
+const TABS = [['', 'Jadwal harian', ''], ['isi', 'Keluar masuk', ''], ['reservasi', 'Reservasi', ''], ['data', 'Daftar fasilitas', 'facility.manage']] as const;
 
-/** Menu Fasilitas: Jadwal harian, Reservasi (?tab=reservasi), Data fasilitas (?tab=data). */
+/** Menu Fasilitas: Jadwal harian, Keluar masuk (?tab=isi), Reservasi (?tab=reservasi), Data fasilitas (?tab=data). */
 export function FacilitiesPage() {
   const router = useRouter();
   const { can } = useAuth();
@@ -39,7 +41,7 @@ export function FacilitiesPage() {
       {tabs.map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value} className={tab === value ? 'on' : ''}
         onClick={() => router.replace(value ? `/fasilitas?tab=${value}` : '/fasilitas', { scroll: false })}>{label}</button>)}
     </div>
-    {tab === 'data' ? <FacilitiesTab /> : tab === 'reservasi' ? <ReservationsTab /> : <ScheduleTab />}
+    {tab === 'data' ? <FacilitiesTab /> : tab === 'isi' ? <OccupancyTab /> : tab === 'reservasi' ? <ReservationsTab /> : <ScheduleTab />}
   </>;
 }
 
@@ -189,7 +191,8 @@ function ReservationsTab() {
 }
 
 function ReservationDialog({ reservation: row, onClose }: { reservation: Reservation; onClose: () => void }) {
-  const { can } = useAuth();
+  const { user, can } = useAuth();
+  const clock = (value: string) => new Date(value).toLocaleTimeString('id-ID', { timeZone: user?.company?.timezone, hour: '2-digit', minute: '2-digit' });
   const toast = useToast();
   const [task, setTask] = useState<'approve' | 'reject' | 'pay' | 'cancel'>();
   const [picked, setMethod] = useState('CASH');
@@ -209,6 +212,7 @@ function ReservationDialog({ reservation: row, onClose }: { reservation: Reserva
         <dt className="text-muted">Waktu</dt><dd className="m-0">{fd(row.date, true)} · {row.startTime}–{row.endTime}</dd>
         <dt className="text-muted">Pemesan</dt><dd className="m-0">{row.reserverName}{row.unitNumber && ` · Unit ${row.unitNumber}`}{row.phone && ` · ${row.phone}`}</dd>
         <dt className="text-muted">Jumlah orang</dt><dd className="m-0">{row.participants}</dd>
+        {row.enteredAt && <><dt className="text-muted">Keluar masuk</dt><dd className="m-0">{row.entered} masuk pukul {clock(row.enteredAt)}{row.exitedAt && ` · ${row.exited} keluar, terakhir pukul ${clock(row.exitedAt)}`}{row.entered > row.exited && ` · ${row.entered - row.exited} masih di dalam`}</dd></>}
         {row.purpose && <><dt className="text-muted">Keperluan</dt><dd className="m-0">{row.purpose}</dd></>}
         <dt className="text-muted">Biaya</dt><dd className="m-0">{row.fee ? rp(row.fee) : 'Gratis'}
           {row.paidAt && ` · lunas (${PAYMENT_METHODS[row.paymentMethod!]}, ${row.receiptNumber})`}{row.refundedAt && ` · dikembalikan (${PAYMENT_METHODS[row.refundMethod!]})`}</dd>

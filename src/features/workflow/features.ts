@@ -61,6 +61,7 @@ export const FEATURES: FeatureGroup[] = [
     '/paket': 'Mencatat paket yang datang dan siapa yang mengambilnya.',
     '/serah-terima': 'Menyerahkan kas dan pekerjaan ke petugas shift berikutnya.',
     '/fasilitas': 'Memesan kolam renang, gym, ruang rapat, dan fasilitas lain.',
+    '/fasilitas?tab=isi': 'Mencatat orang keluar masuk, sisa tempat, dan yang lewat jam.',
   }),
   menu('Perbaikan & aset', 'hammer-and-wrench', {
     '/maintenance': 'Mencatat kerusakan, menugaskan teknisi, dan memeriksa hasilnya.',
@@ -89,6 +90,7 @@ export const FEATURES: FeatureGroup[] = [
   }),
   menu('Laporan', 'bar-chart', {
     '/pembayaran?tab=pendapatan': 'Uang sewa yang diterima dan unit yang paling banyak dipesan.',
+    '/pembayaran?tab=sewa': 'Pembayaran sewa tiap penghuni: lunas, sebagian, atau telat.',
     '/pembayaran?tab=laporan': 'Tagihan yang belum dibayar, deposit, dan denda.',
     '/iuran?tab=laporan': 'Uang masuk, uang keluar, dan iuran gedung.',
     '/booking?tab=laporan': 'Booking baru, check-in, check-out, dan sewa yang akan berakhir.',

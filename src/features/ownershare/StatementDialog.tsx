@@ -89,6 +89,6 @@ function StatementDocument({ d, company }: { d: StatementDetail; company: string
     <table><tbody>{rowsOf(d).map((row, i) => row.kind === 'title' ? <tr key={i}><th colSpan={2}>{row.label}</th></tr> : <tr key={i}><td>{row.kind === 'total' ? <b>{row.label}</b> : row.label}</td><td className="num">{row.kind === 'total' ? <b>{row.value ? amount(row.value) : 0}</b> : amount(row.value)}</td></tr>)}</tbody></table>
     {shortage(d) && <p>{shortage(d)}</p>}
     {d.payout ? <p>Dibayar {fd(d.payout.payoutDate, true)} ({d.payout.number}).</p> : d.agreement.payoutAccount && <p>Rekening tujuan: {[d.agreement.payoutBankName, d.agreement.payoutAccount, d.agreement.payoutHolder && `a.n. ${d.agreement.payoutHolder}`].filter(Boolean).join(' ')}</p>}
-    <p className="foot">Angka dalam rupiah; dalam kurung berarti mengurangi. Dibuat dengan MKASIR Rent.</p>
+    <p className="foot">Angka dalam rupiah; dalam kurung berarti mengurangi. Dibuat dengan MKASIR Living.</p>
   </article>;
 }

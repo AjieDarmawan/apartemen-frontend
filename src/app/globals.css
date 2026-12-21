@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Design system MKASIR Rent. Token warna = brand MKASIR (sama dengan mobile/lib/core/theme.dart); tema lewat data-theme di <html>. */
+/* Design system MKASIR Living. Token warna = brand MKASIR (sama dengan mobile/lib/core/theme.dart); tema lewat data-theme di <html>. */
 @theme inline {
   --color-surface: var(--panel);
   --color-canvas: var(--bg);

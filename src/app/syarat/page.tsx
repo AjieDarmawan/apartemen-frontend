@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Syarat penggunaan' };
 
 export default function Page() {
   return <LegalPage title="Syarat penggunaan">
-    <p>Dengan mendaftar atau memakai MKASIR Rent, Anda setuju dengan syarat berikut dan dengan <Link href="/privasi">kebijakan privasi</Link>.</p>
+    <p>Dengan mendaftar atau memakai MKASIR Living, Anda setuju dengan syarat berikut dan dengan <Link href="/privasi">kebijakan privasi</Link>.</p>
 
     <h2>Akun</h2>
     <ul>
@@ -18,8 +18,8 @@ export default function Page() {
     <h2>Pengelola usaha</h2>
     <ul>
       <li>Pengelola bertanggung jawab atas data penyewa dan penghuni yang dicatatnya, termasuk izin dari orang yang datanya dicatat.</li>
-      <li>Harga sewa, tagihan, deposit, denda, dan aturan hunian adalah kesepakatan antara pengelola dan penyewa. MKASIR Rent hanya alat pencatat dan tidak menjadi pihak dalam perjanjian sewa.</li>
-      <li>MKASIR Rent tidak menerima atau menyimpan uang sewa. Pembayaran dilakukan langsung ke pengelola.</li>
+      <li>Harga sewa, tagihan, deposit, denda, dan aturan hunian adalah kesepakatan antara pengelola dan penyewa. MKASIR Living hanya alat pencatat dan tidak menjadi pihak dalam perjanjian sewa.</li>
+      <li>MKASIR Living tidak menerima atau menyimpan uang sewa. Pembayaran dilakukan langsung ke pengelola.</li>
     </ul>
 
     <h2>Pemakaian yang dilarang</h2>
@@ -34,7 +34,7 @@ export default function Page() {
     <p>Usaha baru mendapat masa coba gratis. Fitur dapat bertambah atau berubah. Kami berusaha agar layanan selalu tersedia, tetapi gangguan sesekali bisa terjadi; simpan cadangan dokumen penting bila diperlukan.</p>
 
     <h2>Batas tanggung jawab</h2>
-    <p>MKASIR Rent tidak bertanggung jawab atas sengketa antara pengelola dan penyewa, atau kerugian akibat data yang salah dicatat, akun yang dipakai orang lain karena kata sandi bocor, atau gangguan di luar kendali kami.</p>
+    <p>MKASIR Living tidak bertanggung jawab atas sengketa antara pengelola dan penyewa, atau kerugian akibat data yang salah dicatat, akun yang dipakai orang lain karena kata sandi bocor, atau gangguan di luar kendali kami.</p>
 
     <h2>Berhenti memakai</h2>
     <p>Anda bisa berhenti kapan saja dan <Link href="/hapus-akun">menghapus akun</Link> dari aplikasi.</p>

@@ -32,7 +32,7 @@ export function notificationHref(key: string, message: string): string | null {
     case 'inspection': return '/aset?tab=inspeksi';
     case 'asset-audit': return '/aset?tab=opname';
     case 'warranty': return find('/aset', /\(([^()]+)\) berakhir/.exec(message)?.[1]);
-    case 'facility': return find('/fasilitas?tab=reservasi');
+    case 'facility': return key.endsWith(':overtime') ? '/fasilitas?tab=isi' : find('/fasilitas?tab=reservasi');
     default: return null;
   }
 }

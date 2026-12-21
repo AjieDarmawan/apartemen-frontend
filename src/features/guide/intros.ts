@@ -59,6 +59,8 @@ export const INTROS: Record<string, Intro> = {
     'masa sewa habis dan penyewa mengembalikan kunci.'),
   '/penyewa': intro('Penyewa', 'Tempat menyimpan identitas orang yang menyewa unit, seperti nama, telepon, dan foto KTP. Data ini dipakai saat membuat booking.',
     'mendaftarkan calon penyewa, atau memperbaiki nomor teleponnya.'),
+  '/penyewa/:id': intro('Perjalanan penyewa', 'Riwayat lengkap satu penyewa: kapan booking, check-in, check-out, apa saja laporannya, paketnya, tamunya, dan unit mana saja yang pernah ditempati.',
+    'penyewa lama mau menyewa lagi dan Anda ingin tahu riwayatnya dulu.'),
   '/penghuni': intro('Penghuni saat ini', 'Di sini Anda melihat siapa yang sekarang tinggal di setiap unit, baik penyewa maupun pemilik, beserta keluarga dan kendaraannya.',
     'menambahkan anggota keluarga, atau mengundang penghuni memakai aplikasi.'),
   '/penghuni?tab=kartu': intro('Kartu akses', 'Tempat mencatat kartu akses gedung: siapa pemegangnya dan apakah kartunya masih berlaku.',
@@ -169,6 +171,8 @@ export const INTROS: Record<string, Intro> = {
     'jam kerja Anda selesai dan petugas pengganti sudah datang.'),
   '/fasilitas': intro('Pesan fasilitas', 'Tempat memesankan fasilitas gedung seperti kolam renang, gym, atau ballroom, dan melihat jam yang masih kosong.',
     'penghuni ingin memakai meeting room besok siang.'),
+  '/fasilitas?tab=isi': intro('Keluar masuk fasilitas', 'Di sini Anda mencatat orang yang masuk dan keluar fasilitas, melihat sisa tempatnya, dan tahu siapa yang jamnya sudah habis.',
+    'penghuni datang untuk berenang, atau waktunya habis tapi belum keluar.'),
   '/fasilitas?tab=reservasi': intro('Reservasi fasilitas', 'Di sini terkumpul semua pesanan fasilitas beserta statusnya, termasuk yang masih menunggu persetujuan.',
     'mengecek pesanan ballroom, atau mencatat pembayarannya.'),
   '/maintenance': intro('Daftar perbaikan', 'Tempat mencatat kerusakan di unit atau area bersama, menugaskan teknisi, dan memantau pengerjaannya sampai selesai.',
@@ -211,6 +215,8 @@ export const INTROS: Record<string, Intro> = {
   // Laporan
   '/pembayaran?tab=pendapatan': intro('Laporan pendapatan sewa', 'Di sini Anda melihat hasil usaha sewa: uang yang diterima, booking baru, tingkat hunian, dan unit paling laku.',
     'ingin tahu pendapatan sewa bulan ini.'),
+  '/pembayaran?tab=sewa': intro('Laporan bayar sewa', 'Di sini Anda melihat pembayaran sewa tiap penghuni: tagihannya, yang sudah dibayar, sisanya, dan yang telat.',
+    'ingin tahu siapa saja yang belum bayar sewa bulan ini.'),
   '/pembayaran?tab=laporan': intro('Laporan tagihan & deposit', 'Di sini Anda melihat rincian pembayaran dari penyewa, tagihan yang belum dibayar, deposit, dan denda.',
     'mencari penyewa yang terlambat membayar.'),
   '/iuran?tab=laporan': intro('Laporan arus kas & iuran', 'Di sini Anda melihat uang masuk dan keluar gedung, pengeluaran, serta iuran pemilik yang belum dibayar.',
@@ -274,7 +280,7 @@ export function introKey(pathname: string, tab: string | null): string | undefin
   const withTab = `${pathname}?tab=${tab}`;
   if (tab && INTROS[withTab]) return withTab;
   if (INTROS[pathname]) return pathname;
-  return /^\/booking\/[^/]+$/.test(pathname) ? '/booking/:id' : undefined;
+  return /^\/(booking|penyewa)\/[^/]+$/.test(pathname) ? pathname.replace(/[^/]+$/, ':id') : undefined;
 }
 
 /** Judul halaman bertab, sama dengan nama menunya. */

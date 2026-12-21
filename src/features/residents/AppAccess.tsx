@@ -26,7 +26,7 @@ function InviteSlip({ made, company, unit }: { made: Invited; company: string; u
     <p className="center">KODE AKTIVASI</p>
     <p className="center" style={{ fontSize: '14pt', letterSpacing: '1pt' }}><b>{made.code}</b></p>
     <hr />
-    <p>1. Buka aplikasi MKASIR Rent</p>
+    <p>1. Buka aplikasi MKASIR Living</p>
     <p>2. Pilih &quot;Aktivasi akun&quot;</p>
     <p>3. Masukkan kode di atas</p>
     <p>4. Buat kata sandi</p>
@@ -52,7 +52,7 @@ export function AppAccess({ person, name, email, phone, unit }: { person: { gues
   const revoke = useWrite((id: string) => post(`/resident-invitations/${id}/revoke`), () => { toast('Kode dicabut'); setMade(undefined); });
   const active = list.data?.find((row) => row.acceptedAt);
   const waiting = list.data?.find((row) => !row.acceptedAt && !row.revokedAt && new Date(row.expiresAt) > new Date());
-  const message = made?.code ? `Halo ${name}, ini kode aktivasi aplikasi Penghuni: ${made.code}. Buka aplikasi MKASIR Rent, pilih Aktivasi akun, lalu masukkan kode ini. Berlaku sampai ${when(made.expiresAt!)}.` : '';
+  const message = made?.code ? `Halo ${name}, ini kode aktivasi aplikasi Penghuni: ${made.code}. Buka aplikasi MKASIR Living, pilih Aktivasi akun, lalu masukkan kode ini. Berlaku sampai ${when(made.expiresAt!)}.` : '';
   const whatsapp = whatsappNumber(phone) ?? '';
 
   return <section>

@@ -57,6 +57,7 @@ export const TENANT_MENU: MenuGroup[] = [
       { path: '/pembayaran', label: 'Tagihan & pembayaran', icon: 'credit-card', anyOf: ['invoice.view'] },
       { path: '/deposit', label: 'Deposit & denda', icon: 'money-bag', anyOf: ['deposit.refund.approve'] },
       { path: '/pembayaran?tab=pendapatan', label: 'Laporan pendapatan sewa', icon: 'chart-increasing', anyOf: ['report.financial'] },
+      { path: '/pembayaran?tab=sewa', label: 'Laporan bayar sewa', icon: 'people-hugging', anyOf: ['report.financial'] },
       { path: '/pembayaran?tab=laporan', label: 'Laporan tagihan & deposit', icon: 'bar-chart', anyOf: ['report.financial'] },
     ] },
     { label: 'Piutang', icon: 'receipt', glyph: HandHelping, children: [
@@ -127,6 +128,7 @@ export const TENANT_MENU: MenuGroup[] = [
     ] },
     { label: 'Fasilitas', icon: 'spiral-calendar', glyph: CalendarCheck, children: [
       { path: '/fasilitas', label: 'Pesan fasilitas', icon: 'spiral-calendar', anyOf: ['facility.book', 'facility.manage', 'facility.approve'] },
+      { path: '/fasilitas?tab=isi', label: 'Keluar masuk fasilitas', icon: 'door', anyOf: ['facility.book', 'facility.manage', 'facility.approve'] },
       { path: '/fasilitas?tab=laporan', label: 'Laporan fasilitas', icon: 'bar-chart', anyOf: ['report.operational'] },
     ] },
     { label: 'Parkir', icon: 'key', glyph: Car, children: [

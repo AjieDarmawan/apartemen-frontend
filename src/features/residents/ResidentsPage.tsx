@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Car, Home, KeyRound, Plus, UserRound, Users } from 'lucide-react';
 import { PhoneLink } from '@/components/PhoneLink';
@@ -115,6 +116,7 @@ function HouseholdDialog({ unitId, onClose }: { unitId: string; onClose: () => v
         {household ? <div className="rcpt">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div><b className="text-base">{household.headName}</b> <Chip color={household.type === 'TENANT' ? '--blu' : '--vio'}>{RESIDENT_TYPES[household.type]}</Chip></div>
+            {household.guestId && can('guest.view') && can('booking.view') && <Link className="btn s" href={`/penyewa/${household.guestId}`}>Lihat perjalanan</Link>}
             {household.type === 'OWNER' && can('resident.manage') && <button className="btn s" disabled={ownerLeaves.isPending} onClick={() => ownerLeaves.mutate(undefined)}>Pemilik tidak tinggal lagi</button>}
           </div>
           <dl>

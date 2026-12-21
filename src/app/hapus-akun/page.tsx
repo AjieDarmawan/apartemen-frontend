@@ -4,10 +4,10 @@ import { Contact, LegalPage } from '@/features/legal/LegalPage';
 export const metadata: Metadata = { title: 'Hapus akun' };
 
 export default function Page() {
-  return <LegalPage title="Hapus akun MKASIR Rent">
+  return <LegalPage title="Hapus akun MKASIR Living">
     <h2>Dari aplikasi</h2>
     <ol>
-      <li>Buka aplikasi MKASIR Rent dan masuk.</li>
+      <li>Buka aplikasi MKASIR Living dan masuk.</li>
       <li>Buka <b>Akun</b> (penghuni dan petugas) atau <b>Menu</b> (pengelola).</li>
       <li>Pilih <b>Hapus akun</b>, masukkan kata sandi, lalu konfirmasi.</li>
     </ol>

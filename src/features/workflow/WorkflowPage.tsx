@@ -147,7 +147,7 @@ export function WorkflowPage() {
   return <div className="public"><main id="main">
     <div className="wf-hero"><div className="wf-wrap">
       <header>
-        <Link href="/login" className="brand" aria-label="MKASIR Rent, ke halaman masuk"><span className="mark-tile"><BrandMark size={34} /></span><BrandWordmark size={20} onDark /></Link>
+        <Link href="/login" className="brand" aria-label="MKASIR Living, ke halaman masuk"><span className="mark-tile"><BrandMark size={34} /></span><BrandWordmark size={20} onDark /></Link>
         <button type="button" className="ib" onClick={cycle} aria-label={`Tema: ${label}. Ganti tema`} title={label}><ThemeIcon size={19} /></button>
         <Link href="/login" className="wf-login">Masuk</Link>
       </header>

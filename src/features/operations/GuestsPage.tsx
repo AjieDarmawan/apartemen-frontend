@@ -1,7 +1,8 @@
 'use client';
 
-import { GUEST_STATUS } from './labels';
+import { GUEST_COLORS, GUEST_STATUS } from './labels';
 import { useState } from 'react';
+import Link from 'next/link';
 import { PhoneLink } from '@/components/PhoneLink';
 import { Card, Chip, Modal, PageHeader } from '@/components/ui';
 import { DataTable, Form, QueryState, Text, useList, useWrite } from '@/components/Workspace';
@@ -10,8 +11,6 @@ import { useAuth } from '@/lib/auth';
 import { ListFilters, useFilters } from '@/components/ListFilters';
 import { Attachments } from '@/components/Attachments';
 import type { Guest } from '@/features/bookings/types';
-
-const GUEST_COLORS: Record<string, string> = { PROSPECTIVE: '--blu', ACTIVE: '--grn', INACTIVE: '--gry', BLACKLISTED: '--red' };
 
 export function GuestsPage() {
   const { can } = useAuth();
@@ -38,9 +37,12 @@ export function GuestsPage() {
       {duplicate && <p className="mb-3 text-sm text-muted" role="status">Data disimpan. Nomor telepon ini juga digunakan penyewa lain.</p>}
       <QueryState pending={result.isPending} error={result.error}>
         <DataTable rows={result.data?.data ?? []} columns={[
-          { label: 'Nama', render: (row) => <b>{row.fullName}</b> }, { label: 'Telepon', render: (row) => <PhoneLink phone={row.phone} /> },
+          { label: 'Nama', render: (row) => can('booking.view') ? <Link className="font-bold text-primary hover:underline" href={`/penyewa/${row.id}`}>{row.fullName}</Link> : <b>{row.fullName}</b> }, { label: 'Telepon', render: (row) => <PhoneLink phone={row.phone} /> },
           { label: 'Email', render: (row) => row.email ?? '—' }, { label: 'Status', render: (row) => <Chip color={GUEST_COLORS[row.status] ?? '--gry'}>{GUEST_STATUS[row.status] ?? row.status}</Chip> },
-          { label: 'Aksi', render: (row) => can('guest.manage') && <button className="btn s" onClick={() => { write.reset(); setJustCreated(false); setEditing(row); }}>Ubah</button> },
+          { label: 'Aksi', render: (row) => <div className="flex flex-wrap gap-2">
+            {can('booking.view') && <Link className="btn s p" href={`/penyewa/${row.id}`}>Perjalanan</Link>}
+            {can('guest.manage') && <button className="btn s" onClick={() => { write.reset(); setJustCreated(false); setEditing(row); }}>Ubah</button>}
+          </div> },
         ]} />
         {pages}
       </QueryState>

@@ -106,7 +106,7 @@ export function InvoiceDocument({ booking, invoice, timeZone }: { booking: Booki
       <span className={`stamp ${paid ? 'paid' : 'due'}`}>{paid ? 'LUNAS' : (INVOICE_STATUS[invoice.status] ?? invoice.status).toUpperCase()}</span>
       <div className="who"><p className="muted">Hormat kami,</p><p className="line">{booking.company.name}</p></div>
     </div>
-    <p className="foot">Dicetak {docDate(new Date().toISOString(), timeZone, true)} · Mohon cantumkan nomor invoice saat melakukan pembayaran. · Dibuat dengan MKASIR Rent</p>
+    <p className="foot">Dicetak {docDate(new Date().toISOString(), timeZone, true)} · Mohon cantumkan nomor invoice saat melakukan pembayaran. · Dibuat dengan MKASIR Living</p>
   </article>;
 }
 
@@ -182,7 +182,7 @@ export function ThermalReceipt({ booking, invoice, payment, timeZone }: { bookin
     <hr />
     {facts.receivedBy && <p className="center">Diterima oleh {facts.receivedBy}</p>}
     <SlipFooter text={booking.company.receiptFooter} />
-    <p className="center muted">MKASIR Rent</p>
+    <p className="center muted">MKASIR Living</p>
   </article>;
 }
 
@@ -263,6 +263,6 @@ export function ContractDocument({ booking, content, timeZone, signedBy, signedA
         </div>
       </div>
     </div>
-    <p className="foot">Kontrak {booking.code} · Dicetak {docDate(new Date().toISOString(), timeZone, true)}{signedAt && ` · Tanda tangan dicatat ${docDate(signedAt, timeZone, true)}`} · Dibuat dengan MKASIR Rent</p>
+    <p className="foot">Kontrak {booking.code} · Dicetak {docDate(new Date().toISOString(), timeZone, true)}{signedAt && ` · Tanda tangan dicatat ${docDate(signedAt, timeZone, true)}`} · Dibuat dengan MKASIR Living</p>
   </article>;
 }

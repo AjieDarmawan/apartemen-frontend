@@ -10,6 +10,7 @@ import { SOURCE } from '../pricing/types';
 import { UnitFormDialog } from './UnitFormDialog';
 import { UnitInventory } from './UnitInventory';
 import { UnitBlocks } from './UnitBlocks';
+import { UnitOccupants } from './UnitOccupants';
 import type { UnitDetail } from './types';
 
 const OP_LABEL = { READY: 'Siap huni', CLEANING: 'Sedang dibersihkan', MAINTENANCE: 'Sedang diperbaiki', INACTIVE: 'Nonaktif' } as const;
@@ -82,7 +83,8 @@ export function UnitDialog({ id, onClose }: { id: string | null; onClose: () => 
           {id && <UnitInventory key={`inv-${id}`} id={id} />}
           {id && <UnitBlocks id={id} />}
           {id && <Attachments ownerType="UNIT" ownerId={id} />}
-          <h3>Riwayat penyewaan</h3>
+          {id && can('guest.view') && <section><h3 className="mb-2">Pernah tinggal di unit ini</h3><UnitOccupants key={`occ-${id}`} id={id} onOpen={onClose} /></section>}
+          <h3>Riwayat booking</h3>
           {u.history.length ? (
             <div className="scroll"><table className="stack"><thead><tr><th>Booking</th><th>Penyewa</th><th>Periode</th><th>Status</th></tr></thead><tbody>
               {u.history.map((h) => <tr key={h.id}><td>{h.code}</td><td>{h.guestName}</td><td>{fd(h.startDate)} – {fd(h.endDate, true)}</td><td><Chip color={BK_COLOR[h.status] ?? '--gry'}>{h.status.replace('_', ' ').toLowerCase()}</Chip></td></tr>)}

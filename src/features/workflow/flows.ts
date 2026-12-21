@@ -100,7 +100,9 @@ const ALL_PHASES: Phase[] = [
       { actor: 'resident', title: 'Pesan jadwal', icon: 'calendar', detail: 'Lewat aplikasi HP, atau minta Resepsionis memesankan dari [Jadwal harian].' },
       { actor: 'property_manager', title: 'Setujui', icon: 'shield', detail: 'Hanya untuk fasilitas yang perlu persetujuan. Pesanan batal otomatis bila belum disetujui saat waktunya tiba.', path: '/fasilitas', optional: true },
       { actor: 'receptionist', title: 'Terima pembayaran', icon: 'credit-card', detail: 'Untuk fasilitas berbayar, klik [Catat pembayaran]. Kwitansinya bernomor otomatis.', path: '/fasilitas', optional: true },
+      { actor: 'receptionist', title: 'Catat keluar masuk', icon: 'door', detail: 'Klik [Masuk] saat orangnya datang dan [Keluar] saat selesai. Sisa tempat dihitung otomatis.', path: '/fasilitas?tab=isi' },
     ], cases: [
+      ['Jam habis tapi orangnya belum keluar', 'Petugas dan pemesan mendapat notifikasi, dan reservasinya bertanda merah di [Keluar masuk].'],
       ['Fasilitas sedang diperbaiki', 'SPV atau Admin menutupnya sementara di [Daftar fasilitas].'],
     ] },
   ] },

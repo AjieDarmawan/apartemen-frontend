@@ -6,10 +6,10 @@ export const metadata: Metadata = { title: 'Kebijakan privasi' };
 
 export default function Page() {
   return <LegalPage title="Kebijakan privasi">
-    <p>MKASIR Rent adalah aplikasi untuk mengelola persewaan (apartemen, kos, kios, ruko, dan sejenisnya): booking, tagihan, check-in, keamanan, dan layanan penghuni. Halaman ini menjelaskan data apa yang kami simpan, untuk apa, dan bagaimana menghapusnya.</p>
+    <p>MKASIR Living adalah aplikasi untuk mengelola persewaan (apartemen, kos, kios, ruko, dan sejenisnya): booking, tagihan, check-in, keamanan, dan layanan penghuni. Halaman ini menjelaskan data apa yang kami simpan, untuk apa, dan bagaimana menghapusnya.</p>
 
     <h2>Siapa yang bertanggung jawab</h2>
-    <p>Setiap usaha persewaan yang memakai MKASIR Rent (&quot;pengelola&quot;) menentukan data penyewa dan penghuni yang dicatat. MKASIR Rent menyimpan dan memproses data itu atas nama pengelola. Untuk data akun pengelola sendiri, MKASIR Rent yang bertanggung jawab.</p>
+    <p>Setiap usaha persewaan yang memakai MKASIR Living (&quot;pengelola&quot;) menentukan data penyewa dan penghuni yang dicatat. MKASIR Living menyimpan dan memproses data itu atas nama pengelola. Untuk data akun pengelola sendiri, MKASIR Living yang bertanggung jawab.</p>
 
     <h2>Data yang disimpan</h2>
     <ul>
@@ -45,13 +45,13 @@ export default function Page() {
     <p>Data dikirim lewat koneksi terenkripsi (HTTPS). Data setiap usaha dipisahkan di basis data sehingga satu usaha tidak bisa membaca data usaha lain. Sesi di HP terikat ke perangkatnya dan bisa dicabut.</p>
 
     <h2>Berapa lama disimpan</h2>
-    <p>Data akun disimpan selama akun aktif. Catatan usaha seperti booking dan pembayaran disimpan selama dibutuhkan pengelola, termasuk untuk kewajiban pembukuan dan pajak. Bila sebuah usaha berhenti memakai MKASIR Rent, datanya dihapus atas permintaan pengelola.</p>
+    <p>Data akun disimpan selama akun aktif. Catatan usaha seperti booking dan pembayaran disimpan selama dibutuhkan pengelola, termasuk untuk kewajiban pembukuan dan pajak. Bila sebuah usaha berhenti memakai MKASIR Living, datanya dihapus atas permintaan pengelola.</p>
 
     <h2>Hak Anda</h2>
     <p>Anda bisa melihat dan memperbarui data akun di aplikasi, dan <Link href="/hapus-akun">menghapus akun</Link> kapan saja. Untuk melihat, membetulkan, atau menghapus data penyewa yang dicatat pengelola, hubungi pengelola tempat Anda menyewa. Pertanyaan lain: <Contact />.</p>
 
     <h2>Anak-anak</h2>
-    <p>MKASIR Rent tidak ditujukan untuk anak di bawah 17 tahun. Data anak hanya dicatat pengelola sebagai anggota hunian.</p>
+    <p>MKASIR Living tidak ditujukan untuk anak di bawah 17 tahun. Data anak hanya dicatat pengelola sebagai anggota hunian.</p>
 
     <h2>Perubahan</h2>
     <p>Bila kebijakan ini berubah, tanggal di atas ikut diperbarui. Perubahan penting diberitahukan di aplikasi.</p>
