@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, ListChecks, Plus, Trash2 } from 'lucide-react';
 import { Card, Empty, ErrorState, Modal, PageHeader, useToast } from '@/components/ui';
 import { Form, QueryState, Text, useResource, useWrite } from '@/components/Workspace';
 import { post } from '@/lib/api';
@@ -30,7 +30,10 @@ export function ShiftsPage() {
   const shifts = useResource<Shift[]>(`/staff-shifts?from=${shiftDate(week, -1)}T00:00:00Z&to=${shiftDate(week, 8)}T00:00:00Z`);
   const options = useResource<Options>('/staff-shifts/options', manage);
   const [draft, setDraft] = useState<Draft>();
-  const [open, setOpen] = useState<Shift>();
+  const [open, setOpen] = useState<Shift[]>();
+  /** Mode pilih banyak: shift yang dicentang tetap tersimpan saat pindah minggu. */
+  const [selecting, setSelecting] = useState(false);
+  const [picked, setPicked] = useState<Map<string, Shift>>(new Map());
 
   const dateOf = (stamp: string) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(stamp));
   const clock = (stamp: string) => new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit' }).format(new Date(stamp));
@@ -40,12 +43,29 @@ export function ShiftsPage() {
     .sort((a, b) => a[1].localeCompare(b[1], 'id'));
   const now = Date.now();
   const running = (row: Shift) => Date.parse(row.startsAt) <= now && Date.parse(row.endsAt) > now;
+  const cancellable = (row: Shift) => Date.parse(row.endsAt) > now;
+  /** Centang/lepas sekumpulan shift: semuanya sudah dicentang = dilepas, selain itu dicentang semua. */
+  const flip = (list: Shift[]) => setPicked((old) => {
+    const open = list.filter(cancellable);
+    const next = new Map(old);
+    if (open.length && open.every((row) => next.has(row.id))) open.forEach((row) => next.delete(row.id));
+    else open.forEach((row) => next.set(row.id, row));
+    return next;
+  });
+  const stopSelecting = () => { setSelecting(false); setPicked(new Map()); };
 
   return <>
     <PageHeader title="Jadwal shift petugas" subtitle={manage ? undefined : 'Jadwal jaga Anda.'}
       actions={manage && <button className="btn p" disabled={!options.data?.staff.length} onClick={() => setDraft({ from: week > today ? week : today, to: shiftDate(week, 6) < today ? today : shiftDate(week, 6) })}><Plus size={17} aria-hidden />Atur shift</button>} />
-    <Card title={`${fd(week)} – ${fd(days[6]!, true)}`} subtitle={manage ? 'Klik kotak kosong untuk mengisi, klik shift untuk membatalkannya.' : undefined}
-      actions={<div className="flex gap-2">
+    <Card title={`${fd(week)} – ${fd(days[6]!, true)}`}
+      subtitle={!manage ? undefined : selecting
+        ? 'Klik shift untuk mencentang. Klik nama petugas atau judul hari untuk memilih semuanya sekaligus.'
+        : 'Klik kotak kosong untuk mengisi, klik shift untuk membatalkannya.'}
+      actions={<div className="flex flex-wrap gap-2">
+        {manage && (selecting ? <>
+          <button className="btn s" onClick={stopSelecting}>Selesai</button>
+          <button className="btn s d" disabled={!picked.size} onClick={() => setOpen([...picked.values()])}><Trash2 size={15} aria-hidden />Batalkan {picked.size || ''} shift</button>
+        </> : <button className="btn s" disabled={!rows.some(cancellable)} onClick={() => setSelecting(true)}><ListChecks size={15} aria-hidden />Pilih beberapa</button>)}
         <button className="btn s" aria-label="Minggu sebelumnya" onClick={() => setWeek(shiftDate(week, -7))}><ChevronLeft size={16} aria-hidden /></button>
         <button className="btn s" disabled={week === monday(today)} onClick={() => setWeek(monday(today))}>Minggu ini</button>
         <button className="btn s" aria-label="Minggu berikutnya" onClick={() => setWeek(shiftDate(week, 7))}><ChevronRight size={16} aria-hidden /></button>
@@ -55,28 +75,40 @@ export function ShiftsPage() {
           : <div className="overflow-x-auto"><table className="shift-grid">
             <thead><tr><th scope="col">Petugas</th>{days.map((date) => {
               const count = rows.filter((row) => dateOf(row.startsAt) === date).length;
-              return <th key={date} scope="col" className={date === today ? 'now' : ''}>{DAYS[weekday(date)]}, {fd(date)}
-                {manage && <small className={!count && date >= today ? 'none' : ''}>{count ? `${count} shift` : 'Belum ada'}</small>}</th>;
+              const label = <>{DAYS[weekday(date)]}, {fd(date)}
+                {manage && <small className={!count && date >= today ? 'none' : ''}>{count ? `${count} shift` : 'Belum ada'}</small>}</>;
+              const mine = rows.filter((row) => dateOf(row.startsAt) === date);
+              return <th key={date} scope="col" className={date === today ? 'now' : ''}>
+                {selecting && mine.some(cancellable) ? <button type="button" className="shift-pick" title="Pilih semua shift di hari ini" onClick={() => flip(mine)}>{label}</button> : label}</th>;
             })}</tr></thead>
-            <tbody>{people.map(([userId, name]) => <tr key={userId}><th scope="row">{name}</th>{days.map((date) => {
+            <tbody>{people.map(([userId, name]) => {
+              const theirs = rows.filter((row) => row.userId === userId);
+              return <tr key={userId}><th scope="row">{selecting && theirs.some(cancellable)
+                ? <button type="button" className="shift-pick" title="Pilih semua shift petugas ini di minggu ini" onClick={() => flip(theirs)}>{name}</button> : name}</th>{days.map((date) => {
               const own = rows.filter((row) => row.userId === userId && dateOf(row.startsAt) === date);
               return <td key={date} className={date === today ? 'now' : ''}>
                 {own.map((row) => {
                   const label = <><b>{clock(row.startsAt)}–{clock(row.endsAt)}</b>{row.post && <span>{row.post}</span>}{running(row) && <em>Sedang jaga</em>}</>;
-                  return manage && Date.parse(row.endsAt) > now ? <button key={row.id} type="button" className="shift" onClick={() => setOpen(row)}>{label}</button>
+                  const on = picked.has(row.id);
+                  return manage && cancellable(row) ? <button key={row.id} type="button" className={`shift ${on ? 'sel' : ''}`} aria-pressed={selecting ? on : undefined}
+                    onClick={() => (selecting ? flip([row]) : setOpen([row]))}>{selecting && on && <Check size={14} aria-hidden className="float-right" />}{label}</button>
                     : <div key={row.id} className={`shift ${Date.parse(row.endsAt) <= now ? 'past' : ''}`}>{label}</div>;
                 })}
-                {manage && !own.length && date >= today && options.data?.staff.some((row) => row.id === userId)
+                {manage && !selecting && !own.length && date >= today && options.data?.staff.some((row) => row.id === userId)
                   && <button type="button" className="shift-add" aria-label={`Atur shift ${name} ${fd(date)}`} onClick={() => setDraft({ userId, from: date, to: date })}><Plus size={16} aria-hidden /></button>}
               </td>;
-            })}</tr>)}</tbody>
+            })}</tr>;
+            })}</tbody>
           </table></div>}
       </QueryState>
     </Card>
     <Modal side open={!!draft} title="Atur shift" description="Satu kali simpan bisa untuk beberapa petugas dan beberapa hari." onClose={() => setDraft(undefined)}>
       {draft && options.data && <PlanForm draft={draft} options={options.data} today={today} onDone={() => setDraft(undefined)} />}
     </Modal>
-    <CancelDialog shift={open} text={open && `${open.userName}, ${fd(dateOf(open.startsAt), true)} jam ${clock(open.startsAt)}–${clock(open.endsAt)}`} onClose={() => setOpen(undefined)} />
+    <CancelDialog shifts={open} text={open && (open.length === 1
+      ? `${open[0]!.userName}, ${fd(dateOf(open[0]!.startsAt), true)} jam ${clock(open[0]!.startsAt)}–${clock(open[0]!.endsAt)}`
+      : `${open.length} shift milik ${new Set(open.map((row) => row.userId)).size} petugas akan dibatalkan`)}
+      onClose={(done) => { setOpen(undefined); if (done) stopSelecting(); }} />
   </>;
 }
 
@@ -112,14 +144,18 @@ function PlanForm({ draft, options, today, onDone }: { draft: Draft; options: Op
   </Form>;
 }
 
-function CancelDialog({ shift, text, onClose }: { shift?: Shift; text?: string; onClose: () => void }) {
+function CancelDialog({ shifts, text, onClose }: { shifts?: Shift[]; text?: string; onClose: (done?: boolean) => void }) {
   const toast = useToast();
-  const cancel = useWrite((id: string) => post(`/staff-shifts/${id}/cancel`), () => { toast('Shift dibatalkan'); onClose(); });
+  const many = (shifts?.length ?? 0) > 1;
+  const cancel = useWrite((ids: string[]) => post<{ cancelled: number }>('/staff-shifts/cancel', { ids }), ({ data }) => {
+    toast(data.cancelled > 1 ? `${data.cancelled} shift dibatalkan` : 'Shift dibatalkan');
+    onClose(true);
+  });
   const close = () => { cancel.reset(); onClose(); };
-  return <Modal open={!!shift} title="Batalkan shift ini?" onClose={close} footer={shift && <>
+  return <Modal open={!!shifts?.length} title={many ? `Batalkan ${shifts!.length} shift?` : 'Batalkan shift ini?'} onClose={close} footer={shifts && <>
     <button className="btn" onClick={close}>Kembali</button>
-    <button className="btn d" disabled={cancel.isPending} aria-busy={cancel.isPending} onClick={() => cancel.mutate(shift.id)}>Batalkan shift</button>
+    <button className="btn d" disabled={cancel.isPending} aria-busy={cancel.isPending} onClick={() => cancel.mutate(shifts.map((row) => row.id))}>{many ? `Batalkan ${shifts.length} shift` : 'Batalkan shift'}</button>
   </>}>
-    {cancel.error ? <ErrorState error={cancel.error} /> : <p>{text}. Petugasnya langsung diberi tahu lewat aplikasi. Mau ganti jam? Batalkan dulu, lalu isi lagi.</p>}
+    {cancel.error ? <ErrorState error={cancel.error} /> : <p>{text}. {many ? 'Tiap petugas mendapat satu notifikasi.' : 'Petugasnya langsung diberi tahu lewat aplikasi. Mau ganti jam? Batalkan dulu, lalu isi lagi.'}</p>}
   </Modal>;
 }
